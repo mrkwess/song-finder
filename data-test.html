@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Song data test</title>
+<style>
+:root{--bg:#f4f5f2;--s:#fff;--ink:#1d2421;--mut:#5d6a64;--line:#d9dfdb;--acc:#1f6f6b;--soft:#e3efed;--ok:#2e7d4f;--bad:#b24a3b}
+@media(prefers-color-scheme:dark){:root{--bg:#141917;--s:#1c2320;--ink:#e6ece9;--mut:#9aa8a1;--line:#2e3833;--acc:#5fb3ad;--soft:#1f3331;--ok:#6cc690;--bad:#e58a7b;color-scheme:dark}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+main{max-width:640px;margin:0 auto;padding:24px 16px 60px;display:grid;gap:14px}h1{font-size:24px;margin:0}h2{font-size:20px;margin:0 0 4px}p{margin:0}.mut{color:var(--mut);font-size:14px}
+.card{background:var(--s);border:1px solid var(--line);border-radius:10px;padding:14px}
+button{font:inherit;padding:10px 14px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button.main{background:var(--acc);color:#fff;border:0;font-weight:600;width:100%}@media(prefers-color-scheme:dark){button.main{color:#04121c}}button:disabled{opacity:.5}
+#q{width:100%;font:inherit;font-size:18px;padding:11px 14px;border:1px solid var(--line);border-radius:8px;background:var(--s);color:var(--ink)}
+.bar{height:6px;background:var(--line);border-radius:3px;overflow:hidden}.bar i{display:block;height:100%;width:0;background:var(--acc)}
+table{border-collapse:collapse;width:100%;font-size:15px}td{padding:5px 0;border-bottom:1px solid var(--line)}td+td{text-align:right;font-variant-numeric:tabular-nums}
+.row{display:flex;flex-direction:column;align-items:flex-start;width:100%;text-align:left;border:0;border-top:1px solid var(--line);border-radius:0;background:none;padding:10px 6px;min-height:48px}
+.row b{font-weight:600;overflow-wrap:anywhere}.row small{color:var(--mut);font-size:13px}.row:hover{background:var(--soft)}
+.lk{border:0;background:none;padding:4px 0;color:var(--acc);text-decoration:underline;font-weight:600;font-size:17px;margin-right:14px}
+.ok{color:var(--ok)}.bad{color:var(--bad)}[hidden]{display:none!important}
+</style></head><body><main>
+<header><h1>Song data test</h1><p class="mut">Checks whether your phone can hold MusicBrainz's song list and search it with no network. Data from MusicBrainz (public domain), December 10, 2026.</p></header>
+<section class="card" id="loadc"><p id="ls">Not loaded yet. The first load downloads about 11 MB, so Wi-Fi is best.</p><div class="bar" id="bar" hidden><i></i></div><p style="margin-top:12px"><button class="main" id="go" type="button">Load the song list</button></p></section>
+<section class="card" id="res" hidden><table><tbody id="stats"></tbody></table><p style="margin-top:10px"><button id="forget" type="button">Remove it from this device</button></p></section>
+<section id="find" hidden style="display:grid;gap:14px">
+<input id="q" type="search" placeholder="Song title, then a comma and a name" autocomplete="off" spellcheck="false" aria-label="Search">
+<p class="mut" id="qs" role="status">Try “hard handle, crowes”. Turn on airplane mode first to prove it works offline.</p>
+<div id="list"></div><section class="card" id="card" hidden></section></section>
+</main><script>
+"use strict";
+const $ = id => document.getElementById(id), FILE = "songs.tsv.gz", KEY = "songs-v1";
+const el = (t, x, c) => { const n = document.createElement(t); if (x != null) n.textContent = x; if (c) n.className = c; return n; };
+const ms = t => t >= 1000 ? (t / 1000).toFixed(1) + " s" : Math.round(t) + " ms";
+const stat = [], addStat = (k, v) => { stat.push([k, v]); $("stats").replaceChildren(...stat.map(([a, b]) => { const r = el("tr"); r.append(el("td", a), el("td", b)); return r; })); $("res").hidden = false; };
+const heap = () => performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1e6) + " MB" : "not reported by this browser";
+
+/* Saved copy on this device */
+const idb = () => new Promise((res, rej) => { const o = indexedDB.open("songfinder-data", 1); o.onupgradeneeded = () => o.result.createObjectStore("f"); o.onsuccess = () => res(o.result); o.onerror = () => rej(o.error); });
+async function saved(){ try { const db = await idb(); return await new Promise(r => { const q = db.transaction("f").objectStore("f").get(KEY); q.onsuccess = () => r(q.result || null); q.onerror = () => r(null); }); } catch { return null; } }
+async function save(blob){ const db = await idb(); return new Promise((res, rej) => { const t = db.transaction("f", "readwrite"); t.objectStore("f").put({ blob, at:Date.now() }, KEY); t.oncomplete = res; t.onerror = () => rej(t.error); }); }
+async function forget(){ try { const db = await idb(); db.transaction("f", "readwrite").objectStore("f").delete(KEY); } catch {} location.reload(); }
+
+/* Data, kept as flat arrays so it stays small in memory */
+let T, P, WR, PF, AL, F, A, AF, N = 0;
+const PLAIN = /^[A-Za-z0-9 ]*$/, CHEAP = /^[\x20-\x7e’]*$/;
+// Most titles are plain English, so they skip the slow accent handling.
+const fold = s => PLAIN.test(s) ? " " + s.toLowerCase().replace(/ +/g, " ").trim() + " " : CHEAP.test(s) ? " " + s.toLowerCase().replace(/[’'`]/g, "").replace(/[^a-z0-9]+/g, " ").trim() + " " : " " + s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/[’'`]/g, "").replace(/[^\p{L}\p{N}]+/gu, " ").trim() + " ";
+async function download(){
+  const r = await fetch(FILE, { cache:"no-store" }); if (!r.ok) throw new Error("the server answered " + r.status);
+  const total = +r.headers.get("content-length") || 0, rd = r.body.getReader(), parts = []; let got = 0; $("bar").hidden = false;
+  for (;;){ const { done, value } = await rd.read(); if (done) break; parts.push(value); got += value.length;
+    $("ls").textContent = `Downloading… ${(got / 1e6).toFixed(1)}${total ? " of " + (total / 1e6).toFixed(1) : ""} MB`; if (total) $("bar").firstChild.style.width = (got / total * 100) + "%"; }
+  return new Blob(parts, { type:"application/gzip" });
+}
+async function load(){
+  $("go").disabled = true; stat.length = 0;
+  try {
+    let t0 = performance.now(), s = await saved(), blob;
+    if (s){ blob = s.blob; addStat("Source", "saved on this device"); addStat("Opening the saved copy", ms(performance.now() - t0)); }
+    else { blob = await download(); addStat("Source", "downloaded"); addStat("Download (" + (blob.size / 1e6).toFixed(1) + " MB)", ms(performance.now() - t0));
+      const t1 = performance.now(); try { await save(blob); addStat("Saving to this device", ms(performance.now() - t1)); } catch (e){ addStat("Saving to this device", "failed: " + e.message); } }
+    $("ls").textContent = "Unpacking…"; await new Promise(r => setTimeout(r, 30));
+    let t1 = performance.now(); const text = await new Response(blob.stream().pipeThrough(new DecompressionStream("gzip"))).text(); addStat("Unpacking (" + (text.length / 1e6).toFixed(1) + " MB)", ms(performance.now() - t1));
+    $("ls").textContent = "Reading songs…"; await new Promise(r => setTimeout(r, 30));
+    t1 = performance.now(); const lines = text.split("\n"), head = lines[0].split("\t"); N = +head[3]; const na = +head[4];
+    A = lines.slice(1, 1 + na); T = new Array(N); P = new Int32Array(N); WR = new Array(N); PF = new Array(N); AL = new Array(N); F = new Array(N);
+    for (let i = 0; i < N; i++){ const f = lines[1 + na + i].split("\t"); T[i] = f[0]; P[i] = +f[1]; WR[i] = f[2] || ""; PF[i] = f[3] || ""; AL[i] = f[4] || ""; F[i] = f[4] ? fold(f[0] + " " + f[4].replace(/\|/g, " ")) : fold(f[0]); }
+    AF = A.map(fold); addStat("Reading " + N.toLocaleString() + " songs", ms(performance.now() - t1)); addStat("Memory in use", heap()); addStat("Total time", ms(performance.now() - t0));
+    $("loadc").hidden = true; $("find").hidden = false; $("q").focus();
+  } catch (e){ $("ls").textContent = "It didn't work: " + e.message; $("ls").className = "bad"; $("go").disabled = false; }
+}
+
+/* Search: everything below runs on the phone, with no network */
+const refs = s => s ? s.split(",").map(x => parseInt(x.split(":")[0], 36)) : [];
+const pairs = s => s ? s.split(",").map(x => { const [a, n] = x.split(":"); return [parseInt(a, 36), +n]; }) : [];
+function search(text){
+  const t0 = performance.now(), parts = text.split(","), qw = fold(parts[0]).trim().split(" ").filter(Boolean), names = parts.slice(1).map(x => fold(x).trim().split(" ").filter(w => w && w !== "and" && w !== "the")).filter(x => x.length);
+  if (!qw.length) return { hits:[], t:0 };
+  const last = qw.length - 1, whole = qw.slice(0, last).map(w => " " + w + " "), pre = " " + qw[last], hits = [];
+  const nameOk = i => names.every(ws => refs(WR[i]).concat(pairs(PF[i]).map(p => p[0])).some(a => ws.every(w => AF[a].includes(" " + w))));
+  for (let i = 0; i < N && hits.length < 400; i++){ const f = F[i]; if (!f.includes(pre)) continue; let ok = true; for (const w of whole) if (!f.includes(w)){ ok = false; break; } if (ok && (!names.length || nameOk(i))) hits.push(i); }
+  const exact = fold(parts[0]);
+  const ex = i => fold(T[i]) === exact; hits.sort((a, b) => ex(b) - ex(a) || P[b] - P[a]);
+  return { hits:hits.slice(0, 10), t:performance.now() - t0, more:hits.length >= 400 };
+}
+let timer; $("q").addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(() => {
+  const v = $("q").value.trim(); if (v.length < 3){ $("list").replaceChildren(); $("qs").textContent = ""; return; }
+  const r = search(v); $("qs").textContent = `Searched ${N.toLocaleString()} songs in ${ms(r.t)}, on this device.`;
+  $("list").replaceChildren(...r.hits.map(i => { const b = el("button", null, "row"); b.type = "button"; b.append(el("b", T[i]), el("small", by(i) + " · " + P[i] + " recordings")); b.addEventListener("click", () => song(i)); return b; }));
+  if (!r.hits.length) $("list").append(el("p", "Not in the list. It only has songs recorded 3 or more times.", "mut"));
+}, 120); });
+const by = i => { const w = refs(WR[i]).map(a => A[a]); return w.length ? "by " + w.slice(0, 3).join(", ") + (w.length > 3 ? " and others" : "") : "writer not listed"; };
+function link(a){ const b = el("button", A[a], "lk"); b.type = "button"; b.addEventListener("click", () => person(a)); return b; }
+function song(i){
+  const c = $("card"); c.hidden = false; c.replaceChildren(el("p", "Song", "mut"), el("h2", T[i]));
+  const w = el("p"); w.append(el("span", "Written by ", "mut")); const ws = refs(WR[i]); ws.length ? ws.forEach(a => w.append(link(a))) : w.append(el("em", "not listed")); c.append(w);
+  const ps = pairs(PF[i]); if (ps.length){ c.append(el("p", `Main performers, out of ${P[i]} recordings`, "mut")); ps.forEach(([a, n]) => { const b = el("button", null, "row"); b.type = "button"; b.append(el("b", A[a]), el("small", n + " recordings")); b.addEventListener("click", () => person(a)); c.append(b); }); }
+  c.scrollIntoView({ block:"start" });
+}
+function person(a){
+  const t0 = performance.now(), wrote = [], played = [], k = a.toString(36), re = new RegExp("(^|,)" + k + "(:|,|$)");
+  for (let i = 0; i < N; i++){ if (WR[i] && re.test(WR[i])) wrote.push(i); if (PF[i] && re.test(PF[i])) played.push(i); }
+  const t = performance.now() - t0, c = $("card"); c.replaceChildren(el("p", "Artist", "mut"), el("h2", A[a]), el("p", `Searched all songs in ${ms(t)}, on this device.`, "mut"));
+  for (const [label, list] of [[`Wrote ${wrote.length}`, wrote], [`Main performer on ${played.length}`, played]]){ if (!list.length) continue; c.append(el("h3", label));
+    list.slice(0, 15).forEach(i => { const b = el("button", null, "row"); b.type = "button"; b.append(el("b", T[i]), el("small", P[i] + " recordings")); b.addEventListener("click", () => song(i)); c.append(b); });
+    if (list.length > 15) c.append(el("p", `and ${list.length - 15} more`, "mut")); }
+  c.scrollIntoView({ block:"start" });
+}
+$("go").addEventListener("click", load); $("forget").addEventListener("click", forget);
+saved().then(s => { if (s){ $("ls").textContent = "A copy is already saved on this device."; $("go").textContent = "Open the saved copy"; } });
+</script></body></html>
