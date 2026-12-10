@@ -20,23 +20,27 @@ h1{font-size:24px;margin:0}h2{font-size:17px;margin:0 0 8px}.mut{color:var(--mut
 pre{margin:0;font:13px/1.5 ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
 dl{display:grid;grid-template-columns:max-content 1fr;gap:4px 16px;margin:12px 0 0;font-size:15px}dt{color:var(--mut)}dd{margin:0;overflow-wrap:anywhere}
 table{border-collapse:collapse;width:100%;font-size:14px}th{font-weight:400;text-align:left;color:var(--mut)}thead th{color:var(--ink);font-weight:600;text-align:right}td{text-align:right;font-variant-numeric:tabular-nums}th,td{padding:4px 0 4px 10px;border-bottom:1px solid var(--line)}tbody th{padding-left:0}
+button.mainb{background:var(--acc);color:#fff;border:0;font-weight:600}@media(prefers-color-scheme:dark){button.mainb{color:#04121c}}
 button{font:inherit;font-size:13px;padding:2px 10px;margin-left:6px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);cursor:pointer}
 label{font-size:14px}fieldset{border:0;padding:0;margin:0 0 10px;display:flex;gap:18px}.lk{font:inherit;padding:0;margin:0;border:0;background:none;color:var(--acc);text-decoration:underline;text-align:left}#trail{display:flex;gap:8px;align-items:baseline;overflow-x:auto;white-space:nowrap;font-size:14px;padding:4px 0;margin-bottom:-8px}#trail[hidden]{display:none}#trail span{color:var(--mut)}
 #chosen{min-width:0}#chosen h2{font-size:22px;line-height:1.25;margin:0 0 4px}.tag{font-size:13px;color:var(--mut)}.about{margin:0 0 10px;min-height:0}.about:empty{display:none}
 .by{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;margin:8px 0}.by span{color:var(--mut);font-size:14px;width:100%}.lk.big{font-size:18px;font-weight:600;padding:6px 0}.lk.seen{color:var(--mut)}
 .fold{border-top:1px solid var(--line);margin-top:8px}.fold>summary{padding:12px 0;font-weight:600;font-size:16px}
 .row{display:flex;flex-direction:column;align-items:flex-start;width:100%;text-align:left;font:inherit;font-size:16px;margin:0;padding:10px 8px;border:0;border-top:1px solid var(--line);border-radius:0;background:none;color:var(--ink);min-height:48px}.row span{font-weight:500;overflow-wrap:anywhere}.row small{color:var(--mut);font-size:13px}.row:hover{background:var(--soft)}.row.seen span{color:var(--mut);font-weight:400}.moreb{width:100%;margin:6px 0 4px;padding:10px;color:var(--acc);font-size:15px}.moreb[hidden]{display:none}button:focus-visible,summary:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+.pbar{height:6px;background:var(--line);border-radius:3px;overflow:hidden;margin-top:8px}.pbar i{display:block;height:100%;width:0;background:var(--acc)}#dlbar p{margin:0}#dlbtns button{margin:0 8px 0 0}.mbrow{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}.mbrow button{margin:0}
 .bar{display:flex;justify-content:space-between;align-items:baseline}summary{cursor:pointer}
 </style></head><body><main>
-<header><h1>Song finder</h1><p class="mut">Type what you remember of the title. Add a comma and a performer or writer to narrow it down, like “hard handle, crowes”.</p></header>
-<div><fieldset><label><input type="radio" name="kind" value="work" checked> Song</label><label><input type="radio" name="kind" value="artist"> Artist</label><label style="margin-left:auto"><input type="checkbox" id="showWhy"> Show ranking</label></fieldset>
+<header><h1>Song finder</h1><p class="mut">Type what you remember of a song title. Add a comma and a performer or writer to narrow it down, like “hard handle, crowes”.</p></header>
+<div>
 <div class="box"><input id="q" type="text" autocomplete="off" spellcheck="false" role="combobox" aria-label="Search" aria-autocomplete="list" aria-controls="dd" aria-expanded="false" autofocus><ul id="dd" role="listbox" hidden></ul></div></div>
+<div id="dlbar" class="card" hidden><p id="dltext"></p><div class="pbar" id="pbar" hidden><i></i></div><p id="dlbtns" style="margin-top:10px"></p></div>
 <div id="st" role="status"></div>
 <nav id="trail" aria-label="Where you've been" hidden></nav>
 <section class="card" id="chosen"></section>
 <section class="card"><details><summary>MusicBrainz response stats</summary><p class="mut" style="margin:0 0 8px">Since you opened this page.</p>
 <table><tbody id="stats"></tbody></table>
 <p class="mut" style="margin:12px 0"><span id="csize"></span> <button id="clr" type="button">Clear cache</button> <button id="rst" type="button">Reset stats</button></p>
+<p class="mut" id="dlinfo" style="margin:0 0 12px"></p>
 <details><summary>Recent calls</summary><div style="overflow:auto"><pre id="recent" style="margin-top:8px;white-space:pre"></pre></div></details>
 <details><summary>Queries sent</summary><pre id="log" style="margin-top:8px">Nothing yet.</pre></details></details></section>
 </main><script>
@@ -72,7 +76,7 @@ function drawStats(){
   $("recent").textContent = calls.slice(-25).reverse().map(c => `${new Date(c.at).toLocaleTimeString("en-CA", { hour12:false })}  ${(c.cached ? "cache" : c.status ? String(c.status) : "failed").padEnd(6)}  ${(c.cached ? "" : ms(c.ms)).padEnd(7)}  ${c.what}`).join("\n") || "None yet.";
   $("csize").textContent = `${Cache.size()} saved answer${Cache.size() === 1 ? "" : "s"}` + (Cache.saved() ? "" : " (this browser won't keep them after you close the page)");
 }
-const $ = id => document.getElementById(id), el = (t, x) => { const n = document.createElement(t); if (x != null) n.textContent = x; return n; };
+const $ = id => document.getElementById(id), el = (t, x, c) => { const n = document.createElement(t); if (x != null) n.textContent = x; if (c) n.className = c; return n; };
 const logs = []; function log(m){ logs.unshift(m); logs.length = Math.min(logs.length, 15); $("log").textContent = logs.join("\n\n"); }
 function status(m, bad){ $("st").textContent = m; $("st").className = bad ? "bad" : ""; }
 
@@ -161,7 +165,7 @@ const K = {
     lookup:id => `work/${id}?inc=artist-rels+recording-rels+artist-credits&fmt=json`,
     slimRecord(r){ const rel = r.relations || [], perf = rel.filter(x => x.recording), by = new Map(); let first = null;
       for (const p of perf){ const c = p.recording["artist-credit"]?.[0]?.artist; if (!c) continue; const e = by.get(c.id) || { type:"artist", id:c.id, name:c.name, n:0 }; e.n++; by.set(c.id, e); if (p.begin && (!first || p.begin < first.date)) first = { date:p.begin, name:c.name }; }
-      return { language:r.language, iswcs:r.iswcs || [], count:perf.length, writers:uniq(rel.filter(x => WRITER.has(x.type) && x.artist).map(x => ({ type:"artist", id:x.artist.id, name:x.artist.name }))), performers:[...by.values()].sort((a, b) => b.n - a.n).slice(0, 60), performerCount:by.size, first }; },
+      return { language:r.language, iswcs:r.iswcs || [], count:perf.length, writers:uniq(rel.filter(x => WRITER.has(x.type) && x.artist).map(x => ({ type:"artist", id:x.artist.id, name:x.artist.name }))), performers:[...by.values()].sort((a, b) => b.n - a.n).slice(0, 500), performerCount:by.size, first }; },
     fields:r => [["Written by", r.writers], ["Recorded by", r.performers, r.performerCount], ["Earliest dated recording", r.first && `${r.first.name}, ${r.first.date}`], ["Recordings", r.count], ["ISWC", r.iswcs.join(", ")]] }
 };
 
@@ -320,16 +324,117 @@ async function more(){
   fetchingMore = false;
 }
 
+/* ===== LOCAL LIST: MusicBrainz's songs, saved on this device. It's searched first; live MusicBrainz is the backup. ===== */
+const DATA = "songs.tsv.gz", DKEY = "songs-v1", SHARD = 8192;
+const L = { ready:false };
+const ldb = () => new Promise((res, rej) => { const o = indexedDB.open("songfinder-data", 1); o.onupgradeneeded = () => o.result.createObjectStore("f"); o.onsuccess = () => res(o.result); o.onerror = () => rej(o.error); });
+async function lget(){ try { const db = await ldb(); return await new Promise(r => { const g = db.transaction("f").objectStore("f").get(DKEY); g.onsuccess = () => r(g.result || null); g.onerror = () => r(null); }); } catch { return null; } }
+async function lput(blob){ const db = await ldb(); return new Promise((res, rej) => { const t = db.transaction("f", "readwrite"); t.objectStore("f").put({ blob, at:Date.now() }, DKEY); t.oncomplete = res; t.onerror = () => rej(t.error); }); }
+async function ldel(){ try { const db = await ldb(); db.transaction("f", "readwrite").objectStore("f").delete(DKEY); } catch {} }
+const PLAIN = /^[A-Za-z0-9 ]*$/, CHEAP = /^[\x20-\x7e’]*$/;
+// Most titles are plain English, so they skip the slower accent handling.
+const lfold = s => PLAIN.test(s) ? " " + s.toLowerCase().replace(/ +/g, " ").trim() + " " : CHEAP.test(s) ? " " + s.toLowerCase().replace(/[’'`]/g, "").replace(/[^a-z0-9]+/g, " ").trim() + " " : " " + s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/[’'`]/g, "").replace(/[^\p{L}\p{N}]+/gu, " ").trim() + " ";
+const tick = () => new Promise(r => setTimeout(r, 0));
+function bar(msg, btns, frac){ $("dlbar").hidden = !msg; $("dltext").textContent = msg || ""; $("dlbtns").replaceChildren(...(btns || [])); $("pbar").hidden = frac == null; if (frac != null) $("pbar").firstChild.style.width = frac * 100 + "%"; }
+const btn = (t, f, main) => { const b = el("button", t); b.type = "button"; if (main) b.className = "mainb"; b.addEventListener("click", f); return b; };
+async function fetchList(){
+  const r = await fetch(DATA, { cache:"no-cache" }); if (!r.ok) throw new Error("the server answered " + r.status);
+  const total = +r.headers.get("content-length") || 0, rd = r.body.getReader(), parts = []; let got = 0;
+  for (;;){ const { done, value } = await rd.read(); if (done) break; parts.push(value); got += value.length; bar(`Downloading the song list… ${(got / 1e6).toFixed(1)} MB`, [], total ? got / total : 0); }
+  return new Blob(parts);
+}
+async function openList(fresh){
+  try {
+    let s = fresh ? null : await lget(), blob = s?.blob;
+    if (!blob){ blob = await fetchList(); try { await lput(blob); } catch {} }
+    bar("Getting the song list ready…", [], .05); await tick();
+    const text = await new Response(blob.stream().pipeThrough(new DecompressionStream("gzip"))).text(), lines = text.split("\n"), head = lines[0].split("\t");
+    if (head[0] !== "SONGFINDER") throw new Error("the file isn't a song list");
+    const N = +head[3], na = +head[4], A = lines.slice(1, 1 + na), T = new Array(N), P = new Int32Array(N), WR = new Array(N), PF = new Array(N), F = new Array(N);
+    for (let i = 0; i < N; i++){ const f = lines[1 + na + i].split("\t"); T[i] = f[0]; P[i] = +f[1]; WR[i] = f[2] || ""; PF[i] = f[3] || ""; F[i] = f[4] ? lfold(f[0] + " " + f[4].replace(/\|/g, " ")) : lfold(f[0]);
+      if (i % 25000 === 0){ bar("Getting the song list ready…", [], .05 + .95 * i / N); await tick(); } }   // in pieces, so the page stays usable
+    Object.assign(L, { ready:true, N, A, T, P, WR, PF, F, AF:A.map(lfold), ver:head[2] }); bar("");
+    $("dlinfo").replaceChildren(`Song list on this device: ${N.toLocaleString()} songs, from ${head[2]}. `, btn("Remove it", async () => { await ldel(); location.reload(); }));
+    if (q.value.trim().length >= 3 && document.activeElement === q) typed();
+    if (trail.length) render();
+  } catch (e){ bar("Couldn't load the song list (" + e.message + "). Search still works through MusicBrainz.", [btn("Try again", () => openList(true))]); }
+}
+lget().then(s => s ? openList() : bar("Download the song list (11 MB) to search instantly, even with no signal. Wi-Fi is best.", [btn("Download", () => openList(true), true), btn("Not now", () => bar(""))]));
+
+const lrefs = s => s ? s.split(",").map(x => parseInt(x, 36)) : [];
+const lpairs = s => s ? s.split(",").map(x => { const [a, n] = x.split(":"); return [parseInt(a, 36), +n]; }) : [];
+const lby = i => { const w = lrefs(L.WR[i]).map(a => L.A[a]); return w.length ? "by " + w.slice(0, 3).join(", ") + (w.length > 3 ? " and others" : "") : "writer not listed"; };
+const lsong = (i, same) => ({ src:"L", type:"work", id:"lw" + i, i, name:L.T[i], ...(same ? { same } : {}) });
+const lartist = a => ({ src:"L", type:"artist", id:"la" + a, i:a, name:L.A[a] });
+const lnote = i => `${lby(i)} · ${L.P[i]} recording${L.P[i] === 1 ? "" : "s"}`;
+// Every title word must be in the title; the last can be unfinished. Names after a comma must match a writer or main performer.
+function lscan(title, names){
+  const qw = lfold(title).trim().split(" ").filter(Boolean); if (!qw.length) return [];
+  const nm = names.map(x => lfold(x).trim().split(" ").filter(w => w && w !== "and" && w !== "the")).filter(x => x.length);
+  const last = qw.length - 1, whole = qw.slice(0, last).map(w => " " + w + " "), pre = " " + qw[last], hits = [];
+  const okName = i => nm.every(ws => lrefs(L.WR[i]).concat(lpairs(L.PF[i]).map(p => p[0])).some(a => ws.every(w => L.AF[a].includes(" " + w))));
+  for (let i = 0; i < L.N && hits.length < 1000; i++){ const f = L.F[i]; if (!f.includes(pre)) continue; let ok = true; for (const w of whole) if (!f.includes(w)){ ok = false; break; } if (ok && (!nm.length || okName(i))) hits.push(i); }
+  const exact = lfold(title), start = exact.trimEnd(), rank = i => { const t = lfold(L.T[i]); return t === exact ? 2 : t.startsWith(start) ? 1 : 0; };
+  return hits.map(i => [i, rank(i)]).sort((a, b) => b[1] - a[1] || L.P[b[0]] - L.P[a[0]]).map(x => x[0]);
+}
+function localRank(text){
+  for (const rd of readings(text)){ const hits = lscan(rd.title, rd.names); if (!hits.length) continue;
+    // Same title and a writer in common: show once, with the rest as likely duplicates.
+    const heads = new Map(), out = [];
+    for (const i of hits){ const t = lfold(L.T[i]), ws = lrefs(L.WR[i]), hs = heads.get(t) || [], h = hs.find(h => h.ws.some(w => ws.includes(w)));
+      if (h) h.same.push(i); else { const x = { i, ws, same:[] }; hs.push(x); heads.set(t, hs); out.push(x); } }
+    return out.map(x => ({ a:{ ...lsong(x.i), type:"local" }, same:x.same.map(j => lsong(j)), note:lnote(x.i) + (x.same.length ? ` · +${x.same.length} likely duplicate${x.same.length > 1 ? "s" : ""}` : "") }));
+  }
+  return [];
+}
+const lfile = (k, i) => `ids-${L.ver}/${k}-${String(Math.floor(i / SHARD)).padStart(3, "0")}.txt`, shards = new Map();
+// The MusicBrainz ID lives in a small file beside the song list, fetched only when needed.
+async function lmbid(k, i){ const u = lfile(k, i); if (!shards.has(u)) shards.set(u, fetch(u).then(r => { if (!r.ok) throw new Error("the ID file answered " + r.status); return r.text(); }).then(t => t.split("\n")).catch(e => { shards.delete(u); throw e; }));
+  return (await shards.get(u))[i % SHARD]; }
+function mbRow(h){
+  const k = h.type === "work" ? "w" : "a", path = h.type === "work" ? "work" : "artist", d = el("div"), msg = el("p"); d.className = "mbrow"; msg.className = "mut"; msg.style.width = "100%";
+  const go = f => async () => { msg.textContent = "Looking up its MusicBrainz ID…"; try { const id = await lmbid(k, h.i); msg.textContent = ""; f(id); } catch (e){ msg.textContent = "Couldn't get the ID: " + e.message; } };
+  d.append(btn(h.type === "work" ? "More from MusicBrainz" : "More from MusicBrainz (bio, associated artists)", go(id => hand({ type:h.type, id, name:h.name }))),
+    btn("Open on musicbrainz.org", go(id => window.open(`https://musicbrainz.org/${path}/${id}`, "_blank", "noopener"))), msg);
+  return d;
+}
+function localSongCard(h, c){
+  const i = h.i, by = el("div"); by.className = "by"; by.append(el("span", "Written by"));
+  const ws = lrefs(L.WR[i]); ws.length ? ws.forEach(a => by.append(nameBtn(lartist(a)))) : by.append(el("em", "MusicBrainz doesn't say")); c.append(by);
+  const ps = lpairs(L.PF[i]);
+  c.append(el("p", `${L.P[i]} recording${L.P[i] === 1 ? "" : "s"} known.`, "mut"));
+  if (ps.length) c.append(section(`Main performers (${ps.length})`, false, b => { const rows = () => ps.map(([a, n]) => () => row(L.A[a], `${n} recordings`, () => open1(lartist(a)), "la" + a)); pager(b, rows, () => ps.length)(); }));
+  if (h.same?.length) c.append(section(`${h.same.length} likely duplicate${h.same.length > 1 ? "s" : ""}`, false, b => h.same.forEach(y => b.append(row(y.name, lnote(y.i), () => open1(y), y.id)))));
+  c.append(mbRow(h));
+}
+function localPersonCard(h, c){
+  const a = h.i, k = a.toString(36), re = new RegExp("(^|,)" + k + "(:|,|$)"), wrote = [], played = [];
+  for (let i = 0; i < L.N; i++){ if (L.WR[i] && re.test(L.WR[i])) wrote.push(i); if (L.PF[i] && re.test(L.PF[i])) played.push(i); }
+  const list = (ids) => { const rows = () => ids.map(i => () => row(L.T[i], lnote(i), () => open1(lsong(i)), "lw" + i)); return b => pager(b, rows, () => ids.length)(); };
+  c.append(section(`Wrote ${wrote.length.toLocaleString()} song${wrote.length === 1 ? "" : "s"}`, true, wrote.length ? list(wrote) : b => b.append(el("p", "MusicBrainz doesn't list any songs written by them.", "mut"))));
+  if (played.length) c.append(section(`A main performer on ${played.length.toLocaleString()} song${played.length === 1 ? "" : "s"}`, false, list(played)));
+  c.append(el("p", "Lists include songs recorded 3 or more times.", "mut"), mbRow(h));
+}
+
 /* ===== 6. DROPDOWN ===== */
 let open = false, cur = -1, shown = [], timer;
 function close(){ open = false; cur = -1; dd.hidden = true; q.setAttribute("aria-expanded", "false"); q.removeAttribute("aria-activedescendant"); clearTimeout(timer); }
+let live = false;   // true once a search goes to MusicBrainz instead of the local list
+function drawLocal(force){
+  const t = entry(), all = t.length >= 3 || force ? localRank(t) : []; shown = all.slice(0, maxRows); hasMore = all.length > maxRows; cur = -1;
+  dd.replaceChildren(...shown.map((r, i) => { const li = el("li"), n = el("span"); li.id = "o" + i; li.setAttribute("role", "option"); n.className = "n"; n.append(el("b", r.a.name), el("small", r.note)); li.append(n);
+    li.addEventListener("mousedown", e => { e.preventDefault(); choose(r); }); return li; }));
+  if (hasMore){ const li = el("li", "Show more"); li.className = "more"; li.addEventListener("mousedown", e => { e.preventDefault(); more(); }); dd.append(li); }
+  const lv = el("li", shown.length ? "Not here? Search MusicBrainz" : "Not in the song list. Search MusicBrainz"); lv.className = "more"; lv.addEventListener("mousedown", e => { e.preventDefault(); goLive(); }); dd.append(lv);
+  mark(); dd.hidden = false; q.setAttribute("aria-expanded", "true"); return all.length;
+}
+function goLive(){ live = true; clearTimeout(timer); open = true; draw(); fetchFor(kind, entry()); }
 function draw(){
-  if (!open) return; const keep = cur >= 0 ? shown[cur]?.a.id : null;
+  if (!open) return; if (L.ready && !live) return drawLocal(); const keep = cur >= 0 ? shown[cur]?.a.id : null;
   shown = rank(kind, entry()); const d0 = hasClue(kind, entry()) ? null : done[kind].get(entry().toLowerCase());
   hasMore = shown.length > maxRows || !!(d0 && d0.loaded < d0.count); shown = shown.slice(0, maxRows); cur = keep ? shown.findIndex(r => r.a.id === keep) : -1;
   dd.replaceChildren(...shown.map((r, i) => { const li = el("li"), n = el("span"); li.id = "o" + i; li.setAttribute("role", "option"); n.className = "n";
     n.append(el("b", r.a.name), el("small", K[r.a.type].note(r.a) + (r.same.length ? ` · +${r.same.length} likely duplicate${r.same.length > 1 ? "s" : ""}` : ""))); li.append(n);
-    if ($("showWhy").checked){ const w = el("span", `${r.kind} · ${r.score.toFixed(2)}`); w.className = "why"; li.append(w); }
     li.addEventListener("mousedown", e => { e.preventDefault(); choose(r); }); return li; }));
   if (hasMore && shown.length){ const li = el("li", "Show more"); li.className = "more"; li.addEventListener("mousedown", e => { e.preventDefault(); more(); }); dd.append(li); }
   mark(); dd.hidden = !shown.length; q.setAttribute("aria-expanded", String(!!shown.length));
@@ -337,11 +442,13 @@ function draw(){
 function mark(){ [...dd.children].forEach((li, i) => { li.classList.toggle("on", i === cur); li.setAttribute("aria-selected", String(i === cur)); }); if (cur >= 0) dd.children[cur]?.scrollIntoView({ block:"nearest" }); cur >= 0 ? q.setAttribute("aria-activedescendant", "o" + cur) : q.removeAttribute("aria-activedescendant"); }
 function typed(){ clearTimeout(timer); cur = -1; maxRows = 8; dd.scrollTop = 0; const t = entry(), k = kind;
   if (t.length < 3){ close(); status(t ? "Keep typing, or press Enter to search now." : ""); return; }
-  open = true; status(""); draw(); timer = setTimeout(() => fetchFor(k, t), 700); }
+  open = true; status(""); live = !L.ready;
+  if (!live){ if (!drawLocal()) goLive(); return; }
+  draw(); timer = setTimeout(() => fetchFor(k, t), 700); }
 q.addEventListener("input", typed);
 q.addEventListener("keydown", e => {
   if ((e.key === "ArrowDown" || e.key === "ArrowUp") && open && shown.length){ e.preventDefault(); if (e.key === "ArrowDown" && hasMore && cur === shown.length - 1){ more(); if (cur < shown.length - 1){ cur++; mark(); } } else cur = (cur + (e.key === "ArrowDown" ? 1 : cur < 0 ? 0 : -1) + shown.length) % shown.length; mark(); }
-  else if (e.key === "Enter"){ if (open && cur >= 0) choose(shown[cur]); else if (entry()){ clearTimeout(timer); open = true; draw(); fetchFor(kind, entry()); } }
+  else if (e.key === "Enter"){ if (open && cur >= 0) choose(shown[cur]); else if (entry()){ clearTimeout(timer); open = true; if (L.ready && !live){ if (!drawLocal(true)) goLive(); } else { draw(); fetchFor(kind, entry()); } } }
   else if (e.key === "Escape") close(); });
 q.addEventListener("blur", close);
 q.addEventListener("focus", () => { if (q.value.trim().length >= 3 && q.value !== chosenName){ open = true; draw(); if (!shown.length) dd.hidden = true; } });
@@ -353,6 +460,7 @@ hint();
 let chosenName = null;
 const hand = h => window.dispatchEvent(new CustomEvent("search:chosen", { detail:h }));
 function choose(r){
+  if (r.a.type === "local"){ const { type:_, ...h } = r.a; close(); q.blur(); q.value = chosenName = h.name; status(""); return hand({ ...h, type:"work", fresh:true, same:r.same }); }
   const a = r.a, k = a.type; if (k === "recording") return resolve(a, true); close(); q.blur(); q.value = chosenName = a.name; status("");
   recents[k] = [a.id, ...recents[k].filter(i => i !== a.id)].slice(0, 20);
   try { localStorage.setItem("ms.recent." + k, JSON.stringify(recents[k].map(i => pools[k].get(i)).filter(Boolean))); } catch {}
@@ -384,7 +492,7 @@ window.addEventListener("popstate", e => { trail = e.state?.trail || []; resolvi
 window.addEventListener("search:chosen", e => { const { fresh, ...h } = e.detail; resolving = null;
   if (trail.at(-1)?.id === h.id) return render(); trail = fresh ? [h] : [...trail, h].slice(-40); push(); });
 
-const open1 = h => hand({ type:h.type, id:h.id, name:h.name });
+const open1 = h => hand(h.src ? { src:h.src, i:h.i, type:h.type, id:h.id, name:h.name } : { type:h.type, id:h.id, name:h.name });
 function nameBtn(h){ const b = el("button", h.name); b.type = "button"; b.className = "lk big" + (seen.has(h.id) ? " seen" : ""); b.addEventListener("click", () => open1(h)); return b; }
 function row(name, note, go, id){ const b = el("button"), n = el("span", name); b.type = "button"; b.className = "row" + (id && seen.has(id) ? " seen" : ""); b.append(n, el("small", note)); b.addEventListener("click", go); return b; }
 // A heading with a count that opens and closes a list. fill() runs the first time it opens.
@@ -470,13 +578,13 @@ function render(){
   if (!h){ const p = el("p", "Search for a song, then tap a writer to see what else they wrote."); p.className = "mut"; p.style.margin = 0; c.replaceChildren(p); return; }
   seen.add(h.id); try { localStorage.setItem("ms.seen", JSON.stringify([...seen].slice(-1500))); } catch {}
   const k = el("span", h.type === "work" ? "Song" : "Artist"); k.className = "tag"; c.replaceChildren(k, el("h2", h.name));
-  (h.type === "work" ? songCard : personCard)(h, c, tok);
+  if (h.src === "L"){ if (!L.ready){ c.append(el("p", "Opening the song list…", "mut")); } else (h.type === "work" ? localSongCard : localPersonCard)(h, c); }
+  else (h.type === "work" ? songCard : personCard)(h, c, tok);
   const top = (t.hidden ? c : t).getBoundingClientRect().top; if (top < 0 || top > innerHeight * .6) (t.hidden ? c : t).scrollIntoView({ block:"start" });
 }
 try { trail = history.state?.trail || []; history.replaceState({ trail }, ""); } catch {}
 loaded.then(render);
 
-$("showWhy").addEventListener("change", () => { q.focus(); draw(); });
 $("clr").addEventListener("click", () => { Cache.clear(); for (const k in pools){ pools[k].clear(); done[k].clear(); recents[k] = []; try { localStorage.removeItem("ms.recent." + k); } catch {} } drawStats(); });
 $("rst").addEventListener("click", () => { calls = []; drawStats(); });
 drawStats(); loaded.then(drawStats);
