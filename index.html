@@ -41,10 +41,11 @@ label{font-size:14px}fieldset{border:0;padding:0;margin:0 0 10px;display:flex;ga
 .pi.kept b{color:var(--mut)}.pi .k{flex:none;font-size:13px;color:var(--acc);font-weight:600;margin-top:2px}
 .pfoot{position:sticky;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding:10px 16px calc(10px + env(safe-area-inset-bottom));display:flex;gap:12px;align-items:center;flex-wrap:wrap}.pfoot button{margin:0;padding:11px 20px;font-size:16px;border-radius:8px}.pfoot button:disabled{opacity:.45}
 .allb{width:100%;margin:4px 0 6px;padding:10px;font-size:15px;color:var(--acc);background:var(--s)}
+.mem{margin:6px 0 10px}.mem .lab{display:block;color:var(--mut);font-size:14px}.mem>div{display:inline-block;margin-right:16px}.mem small{color:var(--mut);font-size:13px}.mem .lk.big{font-size:17px}
 .pbar{height:6px;background:var(--line);border-radius:3px;overflow:hidden;margin-top:8px}.pbar i{display:block;height:100%;width:0;background:var(--acc)}#dlbar p{margin:0}#dlbtns button{margin:0 8px 0 0}.mbrow{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}.mbrow button{margin:0}
 .bar{display:flex;justify-content:space-between;align-items:baseline}summary{cursor:pointer}
 </style></head><body><main>
-<header><h1>Song finder</h1><p class="mut">Type what you remember of a song title. Add a comma and a performer or writer to narrow it down, like “hard handle, crowes”.</p></header>
+<header><h1>Song finder</h1><p class="mut">Type a song title or an artist. For a song, add a comma and a performer or writer to narrow it down, like “hard handle, crowes”.</p></header>
 <div>
 <div class="box"><input id="q" type="text" autocomplete="off" spellcheck="false" role="combobox" aria-label="Search" aria-autocomplete="list" aria-controls="dd" aria-expanded="false" autofocus><ul id="dd" role="listbox" hidden></ul></div></div>
 <div id="dlbar" class="card" hidden><p id="dltext"></p><div class="pbar" id="pbar" hidden><i></i></div><p id="dlbtns" style="margin-top:10px"></p></div>
@@ -382,7 +383,7 @@ async function openList(fresh){
     $("dlinfo").replaceChildren(`Song list on this device: ${N.toLocaleString()} songs, from ${head[2]}. `, btn("Remove it", async () => { await ldel(); location.reload(); }));
     if (q.value.trim().length >= 3 && document.activeElement === q) typed();
     if (trail.length) render();
-    flush();
+    flush(); loadArtists();
   } catch (e){ bar("Couldn't load the song list (" + e.message + "). Search still works through MusicBrainz.", [btn("Try again", () => openList(true))]); }
 }
 lget().then(s => s ? openList() : bar("Download the song list (11 MB) to search instantly, even with no signal. Wi-Fi is best.", [btn("Download", () => openList(true), true), btn("Not now", () => bar(""))]));
@@ -392,6 +393,43 @@ const lpairs = s => s ? s.split(",").map(x => { const [a, n] = x.split(":"); ret
 const lby = i => { const w = lrefs(L.WR[i]).map(a => L.A[a]); return w.length ? "by " + w.slice(0, 3).join(", ") + (w.length > 3 ? " and others" : "") : "writer not listed"; };
 const lsong = (i, same) => ({ src:"L", type:"work", id:"lw" + i, i, name:L.T[i], ...(same ? { same } : {}) });
 const lartist = a => ({ src:"L", type:"artist", id:"la" + a, i:a, name:L.A[a] });
+/* ===== ARTIST DETAILS: type, place, years, members, bands, related bands. A second, smaller file beside the song list.
+   If it's missing or from a different date, cards simply show what they showed before. ===== */
+async function loadArtists(){
+  if (L.I || !L.ready) return; const key = "artists-" + L.ver, file = `artists-${L.ver}.tsv.gz`;
+  try {
+    let blob = null; try { const db = await ldb(); blob = await new Promise(r => { const g = db.transaction("f").objectStore("f").get(key); g.onsuccess = () => r(g.result?.blob || null); g.onerror = () => r(null); }); } catch {}
+    if (!blob){ const res = await fetch(file, { cache:"no-cache" }); if (!res.ok) return; blob = await res.blob();
+      try { const db = await ldb(); db.transaction("f", "readwrite").objectStore("f").put({ blob, at:Date.now() }, key); } catch {} }
+    const lines = (await new Response(blob.stream().pipeThrough(new DecompressionStream("gzip"))).text()).split("\n"), head = lines[0].split("\t");
+    if (head[0] !== "SFARTISTS" || head[2] !== L.ver || +head[3] !== L.AF.length) return;   // must match this song list exactly
+    const NX = +head[4], xs = lines.slice(1, 1 + NX).map(x => x.split("\t"));
+    L.NA = +head[3]; L.XG = xs.map(x => x[1]); for (const x of xs){ L.A.push(x[0]); L.AF.push(lfold(x[0])); }
+    L.I = lines.slice(1 + NX, 1 + NX + L.NA + NX);
+    if (trail.at(-1)?.src === "L" && trail.at(-1).type === "artist") render();
+    if (open && !live) drawLocal();
+  } catch {}
+}
+const yrs = (b, e, op) => b || e ? `${b || "?"}–${op ? "now" : e || "?"}` : "";
+function ainfo(a){
+  const x = L.I?.[a]; if (x == null) return null; const f = x.split("\t");
+  const refs = (s, fn) => s ? s.split(",").map(fn) : [];
+  return { type:f[0] || "", place:f[1] || "", by:f[2] || "", ey:f[3] || "", w:+f[4] || 0, known:refs(f[5], v => parseInt(v, 16)),
+    members:refs(f[6], v => { const [a, span, m] = v.split(":"), op = span.endsWith("+"), [b, e] = span.replace("+", "").split("-"); return { a:parseInt(a, 16), by:b, ey:e, op, main:m === "1" }; }),
+    bands:refs(f[7], v => { const [a, span] = v.split(":"), op = span.endsWith("+"), [b, e] = span.replace("+", "").split("-"); return { a:parseInt(a, 16), by:b, ey:e, op }; }),
+    related:refs(f[8], v => { const [a, ...via] = v.split("/"); return { a:parseInt(a, 16), via:via.map(x => parseInt(x, 16)) }; }) };
+}
+const knownFor = inf => inf?.known?.length ? "known for " + inf.known.slice(0, 2).map(i => L.T[i]).join(", ") : "";
+function anote(a){ const inf = ainfo(a); return [inf?.type || "Artist", inf?.place, knownFor(inf)].filter(Boolean).join(" · "); }
+// Artists whose name has every typed word (the last may be unfinished). "Strong" = the typed words cover the whole name, apart from "the".
+function artistRank(text){
+  if (!L.AF || /[,+]/.test(text)) return [];
+  const qw = lfold(text).trim().split(" ").filter(Boolean); if (!qw.length) return [];
+  const last = qw.length - 1, whole = qw.slice(0, last).map(w => " " + w + " "), pre = " " + qw[last], hits = [];
+  for (let a = 0; a < L.AF.length && hits.length < 300; a++){ const f = L.AF[a]; if (!f.includes(pre)) continue; let ok = true; for (const w of whole) if (!f.includes(w)){ ok = false; break; } if (ok) hits.push(a); }
+  const out = hits.map(a => { const nw = L.AF[a].trim().split(" ").filter(w => w !== "the"), strong = nw.every(w => qw.some((q, i) => q === w || (i === last && w.startsWith(q)))), exact = nw.join(" ") === qw.filter(w => w !== "the").join(" "); return { a, strong, exact, w:ainfo(a)?.w || 0 }; });
+  return out.sort((x, y) => (y.strong ? y.w + 3 : y.w) - (x.strong ? x.w + 3 : x.w)).slice(0, 2);
+}
 const lnote = i => `${lby(i)} · ${L.P[i]} recording${L.P[i] === 1 ? "" : "s"}`;
 // Every title word must be in the title; the last can be unfinished. Names after a comma must match a writer or main performer.
 function lscan(title, names){
@@ -415,7 +453,7 @@ function localRank(text){
 }
 const lfile = (k, i) => `ids-${L.ver}/${k}-${String(Math.floor(i / SHARD)).padStart(3, "0")}.txt`, shards = new Map();
 // The MusicBrainz ID lives in a small file beside the song list, fetched only when needed.
-async function lmbid(k, i){ const u = lfile(k, i); if (!shards.has(u)) shards.set(u, fetch(u).then(r => { if (!r.ok) throw new Error("the ID file answered " + r.status); return r.text(); }).then(t => t.split("\n")).catch(e => { shards.delete(u); throw e; }));
+async function lmbid(k, i){ if (k === "a" && L.NA != null && i >= L.NA) return L.XG[i - L.NA]; const u = lfile(k, i); if (!shards.has(u)) shards.set(u, fetch(u).then(r => { if (!r.ok) throw new Error("the ID file answered " + r.status); return r.text(); }).then(t => t.split("\n")).catch(e => { shards.delete(u); throw e; }));
   return (await shards.get(u))[i % SHARD]; }
 function mbRow(h){
   const k = h.type === "work" ? "w" : "a", path = h.type === "work" ? "work" : "artist", d = el("div"), msg = el("p"); d.className = "mbrow"; msg.className = "mut"; msg.style.width = "100%";
@@ -435,12 +473,26 @@ function localSongCard(h, c){
   c.append(mbRow(h));
 }
 function localPersonCard(h, c){
-  const a = h.i, k = a.toString(36), re = new RegExp("(^|,)" + k + "(:|,|$)"), wrote = [], played = [];
-  for (let i = 0; i < L.N; i++){ if (L.WR[i] && re.test(L.WR[i])) wrote.push(i); if (L.PF[i] && re.test(L.PF[i])) played.push(i); }
+  const a = h.i, inf = ainfo(a), band = inf && (inf.members.length || /Band|Orchestra|Choir/.test(inf.type)), wrote = [], played = [];
+  if (a < (L.NA ?? L.A.length)){ const k = a.toString(36), re = new RegExp("(^|,)" + k + "(:|,|$)"); for (let i = 0; i < L.N; i++){ if (L.WR[i] && re.test(L.WR[i])) wrote.push(i); if (L.PF[i] && re.test(L.PF[i])) played.push(i); } }
   const list = (ids, what) => { const rows = () => ids.map(i => () => row(L.T[i], lnote(i), () => open1(lsong(i)), "lw" + i)); return b => { pager(b, rows, () => ids.length)(); b.append(btn(`Show all ${ids.length.toLocaleString()} to pick and add`, () => openPanel(`${what} ${h.name}`, ids), false, "allb")); }; };
-  c.append(section(`Wrote ${wrote.length.toLocaleString()} song${wrote.length === 1 ? "" : "s"}`, true, wrote.length ? list(wrote, "Songs written by") : b => b.append(el("p", "MusicBrainz doesn't list any songs written by them.", "mut"))));
-  if (played.length) c.append(section(`A main performer on ${played.length.toLocaleString()} song${played.length === 1 ? "" : "s"}`, false, list(played, "Songs performed by")));
-  c.append(el("p", "Lists include songs recorded 3 or more times.", "mut"), mbRow(h));
+  if (inf){ const about = [inf.type, inf.place, band || inf.type !== "Person" ? yrs(inf.by, inf.ey, !inf.ey) : ""].filter(Boolean).join(" · "); if (about) c.append(el("p", about, "mut about")); }
+  const wroteSec = () => section(`Wrote ${wrote.length.toLocaleString()} song${wrote.length === 1 ? "" : "s"}`, !band, wrote.length ? list(wrote, "Songs written by") : b => b.append(el("p", "MusicBrainz doesn't list any songs written by them.", "mut")));
+  const playedSec = open => section(`A main performer on ${played.length.toLocaleString()} song${played.length === 1 ? "" : "s"}`, open, list(played, "Songs performed by"));
+  if (band){
+    if (inf.members.length){ const main = inf.members.filter(m => m.main), box = el("div", null, "mem"); box.append(el("span", "Members", "lab"));
+      main.forEach(m => { const d = el("div"); d.append(nameBtn(lartist(m.a)), el("small", " " + yrs(m.by, m.ey, m.op))); box.append(d); }); c.append(box);
+      if (inf.members.length > main.length) c.append(section(`All ${inf.members.length} members, with years`, false, b => { const ms = [...inf.members].sort((x, y) => (x.by || "9999").localeCompare(y.by || "9999")); const rows = () => ms.map(m => () => row(L.A[m.a], yrs(m.by, m.ey, m.op) || "years not listed", () => open1(lartist(m.a)), "la" + m.a)); pager(b, rows, () => ms.length)(); })); }
+    if (played.length){ const kf = el("div", null, "mem"); kf.append(el("span", "Known for", "lab")); const own = i => (lpairs(L.PF[i]).find(p => p[0] === a) || [0, 0])[1]; [...played].sort((x, y) => own(y) - own(x) || x - y).slice(0, 5).forEach(i => kf.append(nameBtn(lsong(i)))); c.append(kf); }
+    if (inf.related.length) c.append(section(`Related bands (${inf.related.length})`, false, b => inf.related.forEach(x => b.append(row(L.A[x.a], "shares " + x.via.map(v => L.A[v]).join(", "), () => open1(lartist(x.a)), "la" + x.a)))));
+    if (played.length) c.append(playedSec(false));
+    if (wrote.length) c.append(wroteSec());
+  } else {
+    if (wrote.length || !inf?.bands.length) c.append(wroteSec());
+    if (inf?.bands.length) c.append(section(`Member of ${inf.bands.length} band${inf.bands.length === 1 ? "" : "s"}`, true, b => inf.bands.forEach(x => b.append(row(L.A[x.a], yrs(x.by, x.ey, x.op) || "years not listed", () => open1(lartist(x.a)), "la" + x.a)))));
+    if (played.length) c.append(playedSec(false));
+  }
+  c.append(el("p", "Song lists include songs recorded 3 or more times." + (L.I ? "" : " Band details appear once the artist list has loaded."), "mut"), mbRow(h));
 }
 
 /* ===== 6. DROPDOWN ===== */
@@ -448,14 +500,20 @@ let open = false, cur = -1, shown = [], timer;
 function close(){ open = false; cur = -1; dd.hidden = true; q.setAttribute("aria-expanded", "false"); q.removeAttribute("aria-activedescendant"); clearTimeout(timer); }
 let live = false;   // true once a search goes to MusicBrainz instead of the local list
 function drawLocal(force){
-  const t = entry(), all = t.length >= 3 || force ? localRank(t) : []; shown = all.slice(0, maxRows); hasMore = all.length > maxRows; cur = -1;
+  const t = entry(), songs = t.length >= 3 || force ? localRank(t) : [], arts = t.length >= 3 || force ? artistRank(t) : [];
+  // An artist goes on top only for a strong name match that's at least as well known as the top song. Otherwise artists follow the first few songs.
+  const ar = arts.map(x => ({ a:{ ...lartist(x.a), type:"lartist" }, same:[], note:anote(x.a) })), top = songs[0] ? L.P[songs[0].a.i] : 0;
+  // A partial name only leads when the words are rare in song titles ("jagger" yes, "love" no).
+  const first = arts[0] && 2 ** arts[0].w >= (arts[0].strong ? 1 : 3) * top && (arts[0].exact || (arts[0].strong && lfold(t).trim().split(" ").length > 1) || songs.length < 20);
+  const all = first ? [...ar, ...songs] : [...songs.slice(0, 6), ...ar, ...songs.slice(6)]; shown = all.slice(0, maxRows); hasMore = all.length > maxRows; cur = -1;
   dd.replaceChildren(...shown.map((r, i) => { const li = el("li"), n = el("span"); li.id = "o" + i; li.setAttribute("role", "option"); n.className = "n"; n.append(el("b", r.a.name), el("small", r.note)); li.append(n);
     li.addEventListener("mousedown", e => { e.preventDefault(); choose(r); }); return li; }));
   if (hasMore){ const li = el("li", "Show more"); li.className = "more"; li.addEventListener("mousedown", e => { e.preventDefault(); more(); }); dd.append(li); }
   const lv = el("li", shown.length ? "Not here? Search MusicBrainz" : "Not in the song list. Search MusicBrainz"); lv.className = "more"; lv.addEventListener("mousedown", e => { e.preventDefault(); goLive(); }); dd.append(lv);
+  if (!/[,+]/.test(t) && t.length >= 2){ const la = el("li", "Search MusicBrainz for an artist"); la.className = "more"; la.addEventListener("mousedown", e => { e.preventDefault(); goLive("artist"); }); dd.append(la); }
   mark(); dd.hidden = false; q.setAttribute("aria-expanded", "true"); return all.length;
 }
-function goLive(){ live = true; clearTimeout(timer); open = true; draw(); fetchFor(kind, entry()); }
+function goLive(k = "work"){ kind = k; live = true; clearTimeout(timer); open = true; draw(); fetchFor(kind, entry()); }
 function draw(){
   if (!open) return; if (L.ready && !live) return drawLocal(); const keep = cur >= 0 ? shown[cur]?.a.id : null;
   shown = rank(kind, entry()); const d0 = hasClue(kind, entry()) ? null : done[kind].get(entry().toLowerCase());
@@ -464,10 +522,11 @@ function draw(){
     n.append(el("b", r.a.name), el("small", K[r.a.type].note(r.a) + (r.same.length ? ` · +${r.same.length} likely duplicate${r.same.length > 1 ? "s" : ""}` : ""))); li.append(n);
     li.addEventListener("mousedown", e => { e.preventDefault(); choose(r); }); return li; }));
   if (hasMore && shown.length){ const li = el("li", "Show more"); li.className = "more"; li.addEventListener("mousedown", e => { e.preventDefault(); more(); }); dd.append(li); }
-  mark(); dd.hidden = !shown.length; q.setAttribute("aria-expanded", String(!!shown.length));
+  if (kind === "work" && !/[,+]/.test(entry()) && entry().length >= 2){ const la = el("li", "Search MusicBrainz for an artist instead"); la.className = "more"; la.addEventListener("mousedown", e => { e.preventDefault(); goLive("artist"); }); dd.append(la); }
+  mark(); dd.hidden = !dd.children.length; q.setAttribute("aria-expanded", String(!!shown.length));
 }
 function mark(){ [...dd.children].forEach((li, i) => { li.classList.toggle("on", i === cur); li.setAttribute("aria-selected", String(i === cur)); }); if (cur >= 0) dd.children[cur]?.scrollIntoView({ block:"nearest" }); cur >= 0 ? q.setAttribute("aria-activedescendant", "o" + cur) : q.removeAttribute("aria-activedescendant"); }
-function typed(){ clearTimeout(timer); cur = -1; maxRows = 8; dd.scrollTop = 0; const t = entry(), k = kind;
+function typed(){ clearTimeout(timer); cur = -1; if (!live || kind !== "work"){ kind = "work"; } maxRows = 8; dd.scrollTop = 0; const t = entry(), k = kind;
   if (t.length < 3){ close(); status(t ? "Keep typing, or press Enter to search now." : ""); return; }
   open = true; status(""); live = !L.ready;
   if (!live){ if (!drawLocal()) goLive(); return; }
@@ -487,6 +546,7 @@ hint();
 let chosenName = null;
 const hand = h => window.dispatchEvent(new CustomEvent("search:chosen", { detail:h }));
 function choose(r){
+  if (r.a.type === "lartist"){ const { type:_, ...h } = r.a; close(); q.blur(); q.value = chosenName = h.name; status(""); return hand({ ...h, type:"artist", fresh:true }); }
   if (r.a.type === "local"){ const { type:_, ...h } = r.a; close(); q.blur(); q.value = chosenName = h.name; status(""); return hand({ ...h, type:"work", fresh:true, same:r.same }); }
   const a = r.a, k = a.type; if (k === "recording") return resolve(a, true); close(); q.blur(); q.value = chosenName = a.name; status("");
   recents[k] = [a.id, ...recents[k].filter(i => i !== a.id)].slice(0, 20);
@@ -600,7 +660,7 @@ function songCard(h, c, tok){
 
 /* ===== KEEP: one tap sends a song to your Google Sheet. Songs wait on this device until they're sent. ===== */
 const lsj = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } }, lss = (k, v) => { try { localStorage.setItem(k, typeof v === "string" ? v : JSON.stringify(v)); } catch {} };
-let sheetUrl = lsj("ms.sheet", ""), kept = new Set(lsj("ms.kept", [])), queue = lsj("ms.keepq", []), flushing = false, pendingKeep = null;
+let sheetUrl = (() => { try { const v = localStorage.getItem("ms.sheet") || ""; return v.startsWith('"') ? JSON.parse(v) : v; } catch { return ""; } })(), kept = new Set(lsj("ms.kept", [])), queue = lsj("ms.keepq", []), flushing = false, pendingKeep = null;
 const keepButtons = new Set();
 const saveKeep = () => { lss("ms.kept", [...kept].slice(-20000)); lss("ms.keepq", queue); };
 async function sheetCall(opt){
@@ -608,8 +668,11 @@ async function sheetCall(opt){
   let d; try { d = JSON.parse(txt); } catch { throw new Error("Google answered with a web page instead of data. Check that the script's access is set to Anyone"); }
   if (!d.ok) throw new Error("the sheet's script said: " + d.error); return d;
 }
+// The sheet is the truth: rebuild "kept" from its rows, plus songs still waiting to send. Deleting a row frees the song again.
+function applyRows(d){ const k = new Set(); for (const x of d.songs){ if (x.mbid) k.add(x.mbid); if (x.id) k.add(x.id); }
+  for (const it of queue){ k.add(it.id); if (it.mbid) k.add(it.mbid); if (it.i != null) k.add("lw" + it.i + "@" + it.ver); } kept = k; saveKeep(); }
 async function refreshKept(){
-  if (!sheetUrl) return; try { const d = await sheetCall(); for (const x of d.songs){ if (x.mbid) kept.add(x.mbid); if (x.id) kept.add(x.id); } saveKeep(); sheetInfo(`Connected to your sheet: ${d.count} song${d.count === 1 ? "" : "s"} kept.`); paintKeep(); }
+  if (!sheetUrl) return; try { const d = await sheetCall(); applyRows(d); sheetInfo(`Connected to your sheet: ${d.count} song${d.count === 1 ? "" : "s"} kept.`); paintKeep(); paintPanel(); }
   catch (e){ sheetInfo("Connected to your sheet, but couldn't read it just now (" + e.message + ")."); }
 }
 async function flush(){
@@ -655,7 +718,7 @@ $("sheetsave").addEventListener("click", async () => {
   const u = $("sheeturl").value.trim(), m = $("sheetmsg");
   if (!/^https:\/\/script\.google\.com\/.+\/exec$/.test(u)){ m.textContent = "That doesn't look right. It should start with https://script.google.com and end with /exec."; m.className = "bad"; return; }
   m.textContent = "Checking…"; m.className = "mut"; const old = sheetUrl; sheetUrl = u;
-  try { const d = await sheetCall(); lss("ms.sheet", u); for (const x of d.songs){ if (x.mbid) kept.add(x.mbid); if (x.id) kept.add(x.id); } saveKeep();
+  try { const d = await sheetCall(); lss("ms.sheet", u); applyRows(d);
     $("sheetset").hidden = true; sheetInfo(`Connected to your sheet: ${d.count} song${d.count === 1 ? "" : "s"} kept.`);
     const p = pendingKeep; pendingKeep = null; paintKeep(); if (p) [...keepButtons].find(k => k.song === p)?.b.click(); else flush(); }
   catch (e){ sheetUrl = old; m.textContent = "That didn't work: " + e.message + "."; m.className = "bad"; }
