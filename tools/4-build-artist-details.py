@@ -1,0 +1,128 @@
+import numpy as np, pandas as pd, gzip, time, collections, re
+t=time.time(); M='/home/claude/dump/x/mbdump/'
+SKIP={'Prose','Audio drama','Play','Poem'}; MIN=3
+def rd(n,cols,names,**k): return pd.read_csv(M+n,sep='\t',header=None,usecols=cols,names=names,quoting=3,na_values=['\\N'],keep_default_na=False,engine='c',**k)
+W=[]
+for l in open('/home/claude/dump/works.tsv'):
+    f=l.rstrip('\n').split('\t')
+    if int(f[1])>=MIN and f[5] not in SKIP: W.append(f)
+W.sort(key=lambda f:-int(f[1]))
+wk=rd('work',[0,1],['id','gid'],dtype={'id':np.int32}); g2w=dict(zip(wk.gid,wk.id)); del wk
+n0=len(W); W=[f for f in W if f[0] in g2w]; print('dropped (changed since dump)',n0-len(W))
+ar=rd('artist',[0,1,2],['id','gid','name'],dtype={'id':np.int32}); g2a=dict(zip(ar.gid,ar.id)); aname=dict(zip(ar.id,ar.name)); agid=dict(zip(ar.id,ar.gid)); del ar
+c=pd.read_pickle('/home/claude/dump/workperf.pkl'); keep=set(g2w[f[0]] for f in W)
+c=c[c.work.isin(keep)&(c.n>=2)].sort_values(['work','n'],ascending=[True,False]).groupby('work').head(8)
+perf=collections.defaultdict(list)
+bad={i for i,n in aname.items() if n in ('[unknown]','[traditional]','Various Artists','[no artist]')}
+for w,a,n in zip(c.work.values,c.artist.values,c.n.values):
+    if a not in bad: perf[w].append((int(a),int(n)))
+print('loaded',time.time()-t)
+rows=[];wgid=[];use=collections.Counter()
+for f in W:
+    wid=g2w[f[0]]; wr=[g2a[x] for x in f[3].split(',') if x and x in g2a]; pf=perf.get(wid,[])
+    for a in wr: use[a]+=1
+    for a,_ in pf: use[a]+=1
+    al='|'.join(x for x in f[4].split('|')[:3] if x and x.lower()!=f[2].lower()) if f[4] else ''
+    rows.append((f[2],int(f[1]),wr,pf,al)); wgid.append(f[0])
+order=[a for a,_ in use.most_common()]; ref={a:np.base_repr(i,36).lower() for i,a in enumerate(order)}
+clean=lambda s:re.sub(r'[\t\n\r]',' ',s)
+out=[f'SONGFINDER\t1\t2026-12-10\t{len(rows)}\t{len(order)}']
+out+= [clean(aname[a]) for a in order]
+for ti,p,wr,pf,al in rows:
+    out.append('\t'.join([clean(ti),str(p),','.join(ref[a] for a in wr),','.join(f'{ref[a]}:{n}' for a,n in pf),clean(al)]).rstrip('\t'))
+txt=('\n'.join(out)+'\n').encode()
+
+import hashlib
+assert hashlib.md5(txt).hexdigest()=="9919c03904a10ae83ff447cedcad9ca2", "song list doesn't match the uploaded one"
+print("song list matches the uploaded file")
+# ===== Artist details, aligned with the uploaded song list's artist order =====
+import math
+ref_of={a:i for i,a in enumerate(order)}; NA=len(order)
+art=rd('artist',[0,1,2,4,7,10,11,16,17],['id','gid','name','by','ey','type','area','ended','barea'],dtype={'id':np.int32}).set_index('id')
+area=rd('area',[0,2],['id','name']).set_index('id')['name'].to_dict()
+link=rd('link',[0,1,2,5,10],['id','lt','by','ey','ended']); mem_links=link[link['lt']==103].set_index('id'); del link
+la=rd('l_artist_artist',[1,2,3],['link','a','b']); la=la[la['link'].isin(mem_links.index)].join(mem_links,on='link')
+print('member links',len(la),time.time()-t)
+# songs each artist performs / writes, by song position (rows are sorted by plays, so lower = better known)
+perf_n=collections.defaultdict(list); perf_of=collections.defaultdict(list); wrote_of=collections.defaultdict(set)
+for si,(ti,p,wr,pf,al) in enumerate(rows):
+    for a,n in pf: perf_of[a].append(si); perf_n[a].append((n,si))
+    for a in wr: wrote_of[a].add(si)
+weight={a:sum(rows[si][1] for si in perf_of[a])+sum(rows[si][1] for si in wrote_of[a]) for a in set(perf_of)|set(wrote_of)}
+# merge each person's stints in each band
+stints=collections.defaultdict(lambda:[None,None,False])  # (member,band)->[begin,end,open]
+for a,b,by,ey,en in zip(la.a.values,la.b.values,la['by'].values,la['ey'].values,la['ended'].values):
+    s=stints[(a,b)]
+    if by==by: s[0]=by if s[0] is None else min(s[0],by)
+    if ey==ey: s[1]=ey if s[1] is None else max(s[1],ey)
+    if not(ey==ey) and en!='t': s[2]=True
+members=collections.defaultdict(list); bands_of=collections.defaultdict(list)
+for (a,b),s in stints.items(): members[b].append((a,*s)); bands_of[a].append((b,*s))
+NOW=2026
+extra=[]; ref=dict(ref_of)
+def R(a):
+    if a not in ref: ref[a]=NA+len(extra); extra.append(a)
+    return ref[a]
+def yr(x): return '' if x is None or x!=x else str(int(x))
+def score_members(b):
+    bb=art['by'].get(b); be=art['ey'].get(b); bend=be if be==be else NOW
+    band_songs=set(perf_of.get(b,[])); out=[]
+    for a,by,ey,op in members[b]:
+        end=NOW if op else (ey if ey is not None else (bend if by is not None else None))
+        ten=(end-by) if (by is not None and end is not None) else 0
+        orig=1 if (by is not None and bb==bb and by==bb) else 0
+        wr=len(wrote_of.get(a,set())&band_songs)
+        out.append([a,by,None if op else ey,op,ten,orig,wr])
+    mx=max([m[4] for m in out]+[1])
+    for m in out: m.append((1 if m[6] else 0)+0.5*m[5]+1.5*m[4]/mx)
+    out.sort(key=lambda m:(-m[7],-(m[6]),m[1] if m[1] is not None else 9999))
+    main=[m for m in out[:5] if m[7]>=1.0] or out[:min(3,len(out))]
+    return out,{m[0] for m in main}
+lines=[]
+info={}
+groups=set(members)
+for b in groups:
+    if b not in ref_of: continue   # only bands that are on the phone's song list
+    out,main=score_members(b)
+    # related bands: share at least one main member; pseudonym-like groups (all members are in this band, no songs of their own) are left out
+    rel=collections.Counter(); via=collections.defaultdict(list); mine={m[0] for m in out}
+    for m in out:
+        for ob,_,_,_ in bands_of[m[0]]:
+            if ob==b: continue
+            rel[ob]+=2 if m[0] in main else 0.5; via[ob].append(m[0])
+    keep=[]
+    for ob,w in rel.most_common():
+        if not any(v in main for v in via[ob]): continue
+        if len(members[ob])>25: continue   # charity collectives and big ensembles
+        if {x[0] for x in members[ob]}<=mine and len(perf_of.get(ob,[]))<3: continue   # pseudonyms and side names of this same band
+        keep.append((ob,via[ob]))
+        if len(keep)>=8: break
+    info.setdefault(b,{})['m']=','.join(f"{R(m[0]):x}:{yr(m[1])}-{'' if m[3] else yr(m[2])}{'+' if m[3] else ''}:{'1' if m[0] in main else '0'}" for m in out)
+    info[b]['r']=','.join(f"{R(ob):x}" + ''.join(f"/{R(v):x}" for v in vs[:3]) for ob,vs in keep)
+for a in list(ref_of):
+    bl=[x for x in bands_of.get(a,[]) if x[0] in ref_of]   # only bands on the song list
+    if bl:
+        bl.sort(key=lambda x:(x[1] if x[1] is not None else 9999))
+        info.setdefault(a,{})['b']=','.join(f"{R(bb):x}:{yr(by)}-{'' if op else yr(ey)}{'+' if op else ''}" for bb,by,ey,op in bl[:12])
+TYPE={1:'Person',2:'Band',3:'Other',4:'Character',5:'Orchestra',6:'Choir'}
+out=[f'SFARTISTS\t1\t2026-12-10\t{NA}\t{len(extra)}']
+out+=[f"{clean(aname[a])}\t{agid[a]}" for a in extra]
+for idx in range(NA+len(extra)):
+    a=order[idx] if idx<NA else extra[idx-NA]
+    ty=art['type'].get(a); ar_=art['barea'].get(a); ar_=ar_ if ar_==ar_ else art['area'].get(a)
+    place=area.get(int(ar_),'') if ar_==ar_ else ''
+    by=art['by'].get(a); ey=art['ey'].get(a); en=art['ended'].get(a)
+    known=','.join(f"{si:x}" for n,si in sorted(perf_n.get(a,[]),key=lambda x:(-x[0],x[1]))[:3]) if idx<NA else ''
+    w=int(math.log2(weight.get(a,0)+1)) if idx<NA else 0
+    I=info.get(a,{})
+    f=[TYPE.get(int(ty),'') if ty==ty else '',clean(place),yr(by),yr(ey) if ey==ey else ('?' if en=='t' else ''),str(w),known,I.get('m',''),I.get('b',''),I.get('r','')]
+    out.append('\t'.join(f).rstrip('\t'))
+txt2=('\n'.join(out)+'\n').encode(); gz2=gzip.compress(txt2,9)
+open('/home/claude/dump/site/artists-2026-12-10.tsv.gz','wb').write(gz2)
+print(f'artists file: {NA}+{len(extra)} artists, raw {len(txt2)/1e6:.1f} MB, gz {len(gz2)/1e6:.2f} MB',time.time()-t)
+nm=lambda a:aname[a]
+for band in ['The Rolling Stones','The Black Crowes','Fleetwood Mac','Blood, Sweat & Tears','The Beatles']:
+    b=next(x for x in ref_of if aname[x]==band and x in members)
+    o,main=score_members(b); print(band,'MAIN:',[(nm(m[0]),yr(m[1]),'now' if m[3] else yr(m[2])) for m in o if m[0] in main])
+    ids=lambda k:order[k] if k<NA else extra[k-NA]
+    print('   related:',[(nm(ids(int(x.split('/')[0],16))),[nm(ids(int(v,16))) for v in x.split('/')[1:]]) for x in info[b]['r'].split(',') if x][:6])
