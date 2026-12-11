@@ -1,17 +1,21 @@
+# Paths and date come from the environment, so the same script runs here and on GitHub:
+#   WORK = folder with works.tsv and workperf.pkl · MB = the extracted mbdump folder · OUT = the site folder · DATE = YYYY-MM-DD
+import os
+WORK=os.environ.get('WORK','.').rstrip('/'); MBD=os.environ.get('MB','mbdump').rstrip('/')+'/'; OUT=os.environ.get('OUT','site').rstrip('/'); DATE=os.environ['DATE']
 import numpy as np, pandas as pd, gzip, time, collections, re
-t=time.time(); M='/home/claude/dump/x/mbdump/'
+t=time.time(); M=MBD
 SKIP={'Prose','Audio drama','Play','Poem'}; MIN=3
 def rd(n,cols,names,**k): return pd.read_csv(M+n,sep='\t',header=None,usecols=cols,names=names,quoting=3,na_values=['\\N'],keep_default_na=False,engine='c',**k)
 W=[]
-for l in open('/home/claude/dump/works.tsv'):
+for l in open(WORK+'/works.tsv'):
     f=l.rstrip('\n').split('\t')
     if int(f[1])>=MIN and f[5] not in SKIP: W.append(f)
 W.sort(key=lambda f:-int(f[1]))
 wk=rd('work',[0,1],['id','gid'],dtype={'id':np.int32}); g2w=dict(zip(wk.gid,wk.id)); del wk
 n0=len(W); W=[f for f in W if f[0] in g2w]; print('dropped (changed since dump)',n0-len(W))
 ar=rd('artist',[0,1,2],['id','gid','name'],dtype={'id':np.int32}); g2a=dict(zip(ar.gid,ar.id)); aname=dict(zip(ar.id,ar.name)); agid=dict(zip(ar.id,ar.gid)); del ar
-c=pd.read_pickle('/home/claude/dump/workperf.pkl'); keep=set(g2w[f[0]] for f in W)
-c=c[c.work.isin(keep)&(c.n>=2)].sort_values(['work','n'],ascending=[True,False]).groupby('work').head(8)
+c=pd.read_pickle(WORK+'/workperf.pkl'); keep=set(g2w[f[0]] for f in W)
+c=c[c.work.isin(keep)&(c.n>=2)].sort_values(['work','n'],ascending=[True,False])
 perf=collections.defaultdict(list)
 bad={i for i,n in aname.items() if n in ('[unknown]','[traditional]','Various Artists','[no artist]')}
 for w,a,n in zip(c.work.values,c.artist.values,c.n.values):
@@ -26,15 +30,18 @@ for f in W:
     rows.append((f[2],int(f[1]),wr,pf,al)); wgid.append(f[0])
 order=[a for a,_ in use.most_common()]; ref={a:np.base_repr(i,36).lower() for i,a in enumerate(order)}
 clean=lambda s:re.sub(r'[\t\n\r]',' ',s)
-out=[f'SONGFINDER\t1\t2026-12-10\t{len(rows)}\t{len(order)}']
+out=[f'SONGFINDER\t1\t{DATE}\t{len(rows)}\t{len(order)}']
 out+= [clean(aname[a]) for a in order]
 for ti,p,wr,pf,al in rows:
     out.append('\t'.join([clean(ti),str(p),','.join(ref[a] for a in wr),','.join(f'{ref[a]}:{n}' for a,n in pf),clean(al)]).rstrip('\t'))
 txt=('\n'.join(out)+'\n').encode()
 
-import hashlib
-assert hashlib.md5(txt).hexdigest()=="9919c03904a10ae83ff447cedcad9ca2", "song list doesn't match the uploaded one"
-print("song list matches the uploaded file")
+gz=gzip.compress(txt,9); os.makedirs(OUT,exist_ok=True); open(f'{OUT}/songs.tsv.gz','wb').write(gz)
+print(f'songs: {len(rows)} songs, {len(order)} artists, {len(gz)/1e6:.1f} MB',time.time()-t)
+D=f'{OUT}/ids-{DATE}'; os.makedirs(D,exist_ok=True); S=8192
+for k,ids in (('w',wgid),('a',[agid[a] for a in order])):
+    for j in range(0,len(ids),S): open(f'{D}/{k}-{j//S:03d}.txt','w').write('\n'.join(ids[j:j+S])+'\n')
+print('ID files',len(os.listdir(D)))
 # ===== Artist details, aligned with the uploaded song list's artist order =====
 import math
 ref_of={a:i for i,a in enumerate(order)}; NA=len(order)
@@ -105,7 +112,7 @@ for a in list(ref_of):
         bl.sort(key=lambda x:(x[1] if x[1] is not None else 9999))
         info.setdefault(a,{})['b']=','.join(f"{R(bb):x}:{yr(by)}-{'' if op else yr(ey)}{'+' if op else ''}" for bb,by,ey,op in bl[:12])
 TYPE={1:'Person',2:'Band',3:'Other',4:'Character',5:'Orchestra',6:'Choir'}
-out=[f'SFARTISTS\t1\t2026-12-10\t{NA}\t{len(extra)}']
+out=[f'SFARTISTS\t1\t{DATE}\t{NA}\t{len(extra)}']
 out+=[f"{clean(aname[a])}\t{agid[a]}" for a in extra]
 for idx in range(NA+len(extra)):
     a=order[idx] if idx<NA else extra[idx-NA]
@@ -118,11 +125,11 @@ for idx in range(NA+len(extra)):
     f=[TYPE.get(int(ty),'') if ty==ty else '',clean(place),yr(by),yr(ey) if ey==ey else ('?' if en=='t' else ''),str(w),known,I.get('m',''),I.get('b',''),I.get('r','')]
     out.append('\t'.join(f).rstrip('\t'))
 txt2=('\n'.join(out)+'\n').encode(); gz2=gzip.compress(txt2,9)
-open('/home/claude/dump/site/artists-2026-12-10.tsv.gz','wb').write(gz2)
+open(f'{OUT}/artists-{DATE}.tsv.gz','wb').write(gz2)
 print(f'artists file: {NA}+{len(extra)} artists, raw {len(txt2)/1e6:.1f} MB, gz {len(gz2)/1e6:.2f} MB',time.time()-t)
-nm=lambda a:aname[a]
-for band in ['The Rolling Stones','The Black Crowes','Fleetwood Mac','Blood, Sweat & Tears','The Beatles']:
-    b=next(x for x in ref_of if aname[x]==band and x in members)
-    o,main=score_members(b); print(band,'MAIN:',[(nm(m[0]),yr(m[1]),'now' if m[3] else yr(m[2])) for m in o if m[0] in main])
-    ids=lambda k:order[k] if k<NA else extra[k-NA]
-    print('   related:',[(nm(ids(int(x.split('/')[0],16))),[nm(ids(int(v,16))) for v in x.split('/')[1:]]) for x in info[b]['r'].split(',') if x][:6])
+# version.json: what the app checks to see whether a newer song list exists
+import json
+sz=lambda p: os.path.getsize(p)
+json.dump({"date":DATE,"source":os.environ.get('SOURCE',''),"songs":len(rows),"artists":NA,
+           "bytes":sz(f'{OUT}/songs.tsv.gz')+sz(f'{OUT}/artists-{DATE}.tsv.gz')},open(f'{OUT}/version.json','w'))
+print('done',time.time()-t)

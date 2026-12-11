@@ -1,0 +1,87 @@
+name: Rebuild song data
+# Builds the song list and artist details from the newest MusicBrainz data, then publishes them with the app.
+# Started by hand (Actions tab → Rebuild song data → Run workflow) or by the app through the sheet's script.
+on:
+  workflow_dispatch:
+    inputs:
+      force:
+        description: Rebuild even if MusicBrainz has nothing newer
+        type: boolean
+        default: false
+permissions:
+  contents: write
+  pages: write
+concurrency:
+  group: rebuild
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    env:
+      B: https://data.metabrainz.org/pub/musicbrainz/data
+      W: /mnt/work
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Is there newer MusicBrainz data?
+        id: check
+        run: |
+          FULL=$(curl -fsS "$B/fullexport/LATEST" | tr -d '[:space:]')
+          JSON=$(curl -fsS "$B/json-dumps/LATEST" | tr -d '[:space:]')
+          HAVE=$(python3 -c "import json;print(json.load(open('version.json')).get('source',''))" 2>/dev/null || true)
+          OLD=$(python3 -c "import json;print(json.load(open('version.json')).get('date',''))" 2>/dev/null || true)
+          DATE="${FULL:0:4}-${FULL:4:2}-${FULL:6:2}"
+          echo "full=$FULL" >> "$GITHUB_OUTPUT"; echo "json=$JSON" >> "$GITHUB_OUTPUT"; echo "date=$DATE" >> "$GITHUB_OUTPUT"; echo "old=$OLD" >> "$GITHUB_OUTPUT"
+          if [ "$HAVE" = "$FULL" ] && [ "${{ inputs.force }}" != "true" ]; then
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            echo "Already up to date: the song list was built from MusicBrainz data $FULL. Nothing to do." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Set up
+        if: steps.check.outputs.skip != 'true'
+        run: |
+          sudo apt-get update -q >/dev/null && sudo apt-get install -y -q lbzip2 >/dev/null
+          pip install -q pandas numpy orjson
+          sudo mkdir -p "$W" && sudo chown "$USER" "$W"
+          df -h /mnt | tail -1
+
+      - name: Download and extract songs (about 650 MB)
+        if: steps.check.outputs.skip != 'true'
+        run: |
+          set -o pipefail
+          curl -fsS --retry 5 "$B/json-dumps/${{ steps.check.outputs.json }}/work.tar.xz" | xz -dc | tar -xOf - mbdump/work | WORK="$W" python3 tools/1-extract-works.py
+
+      - name: Download and extract the database tables (about 7.8 GB, streamed)
+        if: steps.check.outputs.skip != 'true'
+        run: |
+          set -o pipefail
+          curl -fsS --retry 5 "$B/fullexport/${{ steps.check.outputs.full }}/mbdump.tar.bz2" | lbzip2 -dc | tar -xf - -C "$W" mbdump/artist mbdump/artist_credit_name mbdump/recording mbdump/l_recording_work mbdump/l_artist_artist mbdump/link mbdump/work mbdump/area
+          du -sh "$W"/mbdump
+
+      - name: Count who recorded each song
+        if: steps.check.outputs.skip != 'true'
+        run: WORK="$W" MB="$W/mbdump" python3 tools/2-count-performers.py
+
+      - name: Build the song list, ID files and artist details
+        if: steps.check.outputs.skip != 'true'
+        run: WORK="$W" MB="$W/mbdump" OUT=. DATE="${{ steps.check.outputs.date }}" SOURCE="${{ steps.check.outputs.full }}" python3 tools/3-build-files.py
+
+      - name: Keep this version and the previous one, remove older ones
+        if: steps.check.outputs.skip != 'true'
+        run: |
+          NEW="${{ steps.check.outputs.date }}"; OLD="${{ steps.check.outputs.old }}"
+          for p in ids-* artists-*; do
+            case "$p" in *"$NEW"*|*"$OLD"*) ;; *) git rm -rq "$p" ;; esac
+          done
+
+      - name: Publish
+        if: steps.check.outputs.skip != 'true'
+        run: |
+          git config user.name "song-finder rebuild"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A songs.tsv.gz version.json ids-* artists-*
+          git commit -q -m "Song data from MusicBrainz ${{ steps.check.outputs.full }}"
+          git push
+          curl -fsS -X POST -H "Authorization: Bearer ${{ secrets.GITHUB_TOKEN }}" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/${{ github.repository }}/pages/builds" >/dev/null || echo "Pages will publish on its own"
+          python3 -c "import json;v=json.load(open('version.json'));print(f\"Published: {v['songs']:,} songs from MusicBrainz data {v['source']}, {v['bytes']/1e6:.1f} MB.\")" >> "$GITHUB_STEP_SUMMARY"

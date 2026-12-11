@@ -9,12 +9,15 @@ function doGet() {
   return reply_({ ok: true, count: rows.length, songs: rows.map(r => ({ title: r[1], writers: r[2], mbid: r[4], id: r[5] })) });
 }
 
-// The app calls this to add songs. A song already on the list is skipped, so sending twice is harmless.
+// The app calls this to add songs, or to start or check a rebuild of the song list on GitHub. A song already on the list is skipped, so sending twice is harmless.
 function doPost(e) {
   const lock = LockService.getScriptLock();
   try {
     lock.waitLock(20000); // two devices saving at once take turns
-    const songs = JSON.parse(e.postData.contents).songs;
+    const body = JSON.parse(e.postData.contents);
+    if (body.action === "status") return reply_(Object.assign({ ok: true }, status_()));
+    if (body.action === "rebuild") return reply_(rebuild_());
+    const songs = body.songs;
     if (!Array.isArray(songs) || songs.length > 500) throw new Error("Expected a list of up to 500 songs");
     const sh = tab_(), n = sh.getLastRow() - 1, have = {};
     if (n > 0) sh.getRange(2, 5, n, 2).getDisplayValues().forEach(r => r.forEach(x => { if (x) have[x] = true; }));
@@ -47,3 +50,33 @@ function tab_() {
 }
 function text_(x) { return x == null ? "" : String(x).slice(0, 500); }
 function reply_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
+
+// ===== Rebuilding the song list on GitHub =====
+// The GitHub key lives in Project Settings → Script properties as GITHUB_TOKEN, never in this code.
+// It only needs permission to start and read workflows on mrkwess/song-finder.
+const REPO = "mrkwess/song-finder", WORKFLOW = "rebuild.yml";
+function gh_(path, opt) {
+  const token = PropertiesService.getScriptProperties().getProperty("GITHUB_TOKEN");
+  if (!token) throw new Error("the GitHub key isn't set (Script properties → GITHUB_TOKEN)");
+  const r = UrlFetchApp.fetch("https://api.github.com/repos/" + REPO + path, Object.assign({
+    muteHttpExceptions: true,
+    headers: { Authorization: "Bearer " + token, Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28" }
+  }, opt || {}));
+  return { code: r.getResponseCode(), body: r.getContentText() };
+}
+function status_() {
+  const r = gh_("/actions/workflows/" + WORKFLOW + "/runs?per_page=1");
+  if (r.code !== 200) throw new Error("GitHub answered " + r.code + " when asked about rebuilds. Check the key's permissions");
+  const x = JSON.parse(r.body).workflow_runs[0];
+  return x ? { status: x.status, conclusion: x.conclusion, started: x.run_started_at || x.created_at, url: x.html_url } : { status: "never" };
+}
+// Starts a rebuild, unless one is already running. GitHub itself skips the work if MusicBrainz has nothing newer.
+function rebuild_() {
+  const now = status_();
+  if (now.status === "queued" || now.status === "in_progress") return { ok: true, started: false, running: true, started_at: now.started, url: now.url };
+  const r = gh_("/actions/workflows/" + WORKFLOW + "/dispatches", { method: "post", contentType: "application/json", payload: JSON.stringify({ ref: "main", inputs: { force: "false" } }) });
+  if (r.code !== 204) throw new Error("GitHub answered " + r.code + " when asked to rebuild: " + r.body.slice(0, 200));
+  return { ok: true, started: true };
+}
+// Run this once from the editor (select it, then Run) to grant the new permission and check the key works.
+function testGitHub() { Logger.log(JSON.stringify(status_())); }

@@ -60,10 +60,10 @@ label{font-size:14px}fieldset{border:0;padding:0;margin:0 0 10px;display:flex;ga
 <section class="card"><details><summary>MusicBrainz response stats</summary><p class="mut" style="margin:0 0 8px">Since you opened this page.</p>
 <table><tbody id="stats"></tbody></table>
 <p class="mut" style="margin:12px 0"><span id="csize"></span> <button id="clr" type="button">Clear cache</button> <button id="rst" type="button">Reset stats</button></p>
-<p class="mut" id="dlinfo" style="margin:0 0 12px"></p>
 <p class="mut" id="sheetinfo" style="margin:0 0 12px"></p>
 <details><summary>Recent calls</summary><div style="overflow:auto"><pre id="recent" style="margin-top:8px;white-space:pre"></pre></div></details>
 <details><summary>Queries sent</summary><pre id="log" style="margin-top:8px">Nothing yet.</pre></details></details></section>
+<p class="mut" id="dlinfo" style="margin:0"></p>
 </main>
 <section id="panel" hidden aria-labelledby="ptitle"><div class="phead"><div class="ptop"><h2 id="ptitle"></h2><button id="pclose" type="button" aria-label="Close">✕</button></div>
 <input id="pfilter" type="search" placeholder="Filter by title" autocomplete="off" spellcheck="false" aria-label="Filter by title">
@@ -380,7 +380,8 @@ async function openList(fresh){
     for (let i = 0; i < N; i++){ const f = lines[1 + na + i].split("\t"); T[i] = f[0]; P[i] = +f[1]; WR[i] = f[2] || ""; PF[i] = f[3] || ""; F[i] = f[4] ? lfold(f[0] + " " + f[4].replace(/\|/g, " ")) : lfold(f[0]);
       if (i % 25000 === 0){ bar("Getting the song list ready…", [], .05 + .95 * i / N); await tick(); } }   // in pieces, so the page stays usable
     Object.assign(L, { ready:true, N, A, T, P, WR, PF, F, AF:A.map(lfold), ver:head[2] }); bar("");
-    $("dlinfo").replaceChildren(`Song list on this device: ${N.toLocaleString()} songs, from ${head[2]}. `, btn("Remove it", async () => { await ldel(); location.reload(); }));
+    $("dlinfo").replaceChildren(`Song list on this device: ${N.toLocaleString()} songs, from ${fmtDate(head[2])}. `, btn("Check for update", () => checkVersion(true)), " ", btn("Remove it", async () => { await ldel(); location.reload(); }));
+    checkVersion(false);
     if (q.value.trim().length >= 3 && document.activeElement === q) typed();
     if (trail.length) render();
     flush(); loadArtists();
@@ -395,6 +396,39 @@ const lsong = (i, same) => ({ src:"L", type:"work", id:"lw" + i, i, name:L.T[i],
 const lartist = a => ({ src:"L", type:"artist", id:"la" + a, i:a, name:L.A[a] });
 /* ===== ARTIST DETAILS: type, place, years, members, bands, related bands. A second, smaller file beside the song list.
    If it's missing or from a different date, cards simply show what they showed before. ===== */
+/* ===== UPDATES: the phone keeps its song list until you choose to replace it. A newer one is offered, never forced. ===== */
+const fmtDate = d => new Date(d + "T12:00:00").toLocaleDateString("en-CA", { year:"numeric", month:"short", day:"numeric" });
+const since = d => { if (!d) return ""; const m = Math.round((Date.now() - new Date(d)) / 60000); return m < 60 ? `${Math.max(1, m)} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : "on " + new Date(d).toLocaleDateString("en-CA", { month:"short", day:"numeric" }); };
+async function latestVersion(){ try { const r = await fetch("version.json", { cache:"no-cache" }); return r.ok ? await r.json() : null; } catch { return null; } }
+async function checkVersion(asked){
+  if (!L.ready) return; if (asked) bar("Checking…");
+  const v = await latestVersion();
+  if (v && v.date > L.ver){ bar(`A newer song list is ready: ${v.songs.toLocaleString()} songs from ${fmtDate(v.date)}, about ${Math.round(v.bytes / 1e6)} MB to download.`, [btn("Update", updateList, true), btn("Later", () => bar(""))]); return; }
+  if (asked) offerRebuild(v);
+}
+async function updateList(){
+  try { const blob = await fetchList(); await lput(blob); bar("Updated. Reopening…"); setTimeout(() => location.reload(), 300); }
+  catch (e){ bar("Couldn't update (" + e.message + "). Your current song list still works.", [btn("Try again", updateList), btn("Later", () => bar(""))]); }
+}
+const asSheet = o => ({ method:"POST", headers:{ "Content-Type":"text/plain;charset=utf-8" }, body:JSON.stringify(o) });
+const rebuildError = e => /Expected a list|500 songs/.test(e.message) ? "Your sheet's script doesn't know how to rebuild yet. It needs the update from the setup steps." : "Couldn't reach GitHub through your sheet: " + e.message + ".";
+async function offerRebuild(){
+  const latest = `Your song list is the newest one published (from ${fmtDate(L.ver)}).`, ok = btn("OK", () => bar(""));
+  if (!sheetUrl) return bar(latest + " To ask for a fresh one from MusicBrainz, connect your sheet first.", [ok]);
+  bar(latest + " Checking for a rebuild in progress…");
+  try {
+    const s = await sheetCall(asSheet({ action:"status" }));
+    if (s.status === "queued" || s.status === "in_progress") return bar(`A rebuild started ${since(s.started)} and is still running. It usually takes about an hour. When it's done, this page offers the new list the next time it opens.`, [ok]);
+    const last = s.status === "completed" ? ` The last rebuild ${s.conclusion === "success" ? "finished" : "didn't finish"} ${since(s.started)}.` : "";
+    bar(latest + last + " Ask GitHub to rebuild it from MusicBrainz's newest data? It takes about an hour, and stops early if there's nothing newer.", [btn("Rebuild", startRebuild, true), btn("Not now", () => bar(""))]);
+  } catch (e){ bar(latest + " " + rebuildError(e), [ok]); }
+}
+async function startRebuild(){
+  bar("Asking GitHub…"); const ok = btn("OK", () => bar(""));
+  try { const r = await sheetCall(asSheet({ action:"rebuild" })); bar(r.running ? `A rebuild is already running (started ${since(r.started_at)}).` : "Rebuild started. It takes about an hour. Each device offers the new song list the next time it opens.", [ok]); }
+  catch (e){ bar(rebuildError(e), [ok]); }
+}
+
 async function loadArtists(){
   if (L.I || !L.ready) return; const key = "artists-" + L.ver, file = `artists-${L.ver}.tsv.gz`;
   try {
@@ -406,6 +440,7 @@ async function loadArtists(){
     const NX = +head[4], xs = lines.slice(1, 1 + NX).map(x => x.split("\t"));
     L.NA = +head[3]; L.XG = xs.map(x => x[1]); for (const x of xs){ L.A.push(x[0]); L.AF.push(lfold(x[0])); }
     L.I = lines.slice(1 + NX, 1 + NX + L.NA + NX);
+    try { const db = await ldb(), st = db.transaction("f", "readwrite").objectStore("f"), ks = st.getAllKeys(); ks.onsuccess = () => ks.result.forEach(x => { if (String(x).startsWith("artists-") && x !== key) st.delete(x); }); } catch {}   // older artist files
     if (trail.at(-1)?.src === "L" && trail.at(-1).type === "artist") render();
     if (open && !live) drawLocal();
   } catch {}
