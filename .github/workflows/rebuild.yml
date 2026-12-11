@@ -32,6 +32,8 @@ jobs:
           HAVE=$(python3 -c "import json;print(json.load(open('version.json')).get('source',''))" 2>/dev/null || true)
           OLD=$(python3 -c "import json;print(json.load(open('version.json')).get('date',''))" 2>/dev/null || true)
           DATE="${FULL:0:4}-${FULL:4:2}-${FULL:6:2}"
+          # Same MusicBrainz data rebuilt (e.g. after a change to the build): add a revision number, so phones see it as newer
+          if [ "${OLD:0:10}" = "$DATE" ]; then S=${OLD:11:2}; R=$(( 10#${S:-0} + 1 )); [ "$R" -lt 2 ] && R=2; DATE=$(printf "%s.%02d" "$DATE" "$R"); fi
           echo "full=$FULL" >> "$GITHUB_OUTPUT"; echo "json=$JSON" >> "$GITHUB_OUTPUT"; echo "date=$DATE" >> "$GITHUB_OUTPUT"; echo "old=$OLD" >> "$GITHUB_OUTPUT"
           if [ "$HAVE" = "$FULL" ] && [ "${{ inputs.force }}" != "true" ]; then
             echo "skip=true" >> "$GITHUB_OUTPUT"
@@ -56,7 +58,12 @@ jobs:
         if: steps.check.outputs.skip != 'true'
         run: |
           set -o pipefail
-          curl -fsS --retry 5 "$B/fullexport/${{ steps.check.outputs.full }}/mbdump.tar.bz2" | lbzip2 -dc | tar -xf - -C "$W" mbdump/artist mbdump/artist_credit_name mbdump/recording mbdump/l_recording_work mbdump/l_artist_artist mbdump/link mbdump/work mbdump/area
+          mkdir -p "$W/mbdump"
+          # The track table (8 GB) is cut to its recording and disc columns as it comes out; the rest are saved whole
+          curl -fsS --retry 5 "$B/fullexport/${{ steps.check.outputs.full }}/mbdump.tar.bz2" | lbzip2 -dc | tar -xf - -C "$W" \
+            --to-command='if [ "$TAR_FILENAME" = mbdump/track ]; then cut -f3,4; else cat; fi > "$W/$TAR_FILENAME"' \
+            mbdump/artist mbdump/artist_credit_name mbdump/recording mbdump/l_recording_work mbdump/l_artist_artist mbdump/link mbdump/work mbdump/area \
+            mbdump/track mbdump/medium mbdump/release_country mbdump/release_unknown_country
           du -sh "$W"/mbdump
 
       - name: Count who recorded each song

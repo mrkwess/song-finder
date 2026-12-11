@@ -24,7 +24,7 @@ button.mainb{background:var(--acc);color:#fff;border:0;font-weight:600}@media(pr
 button{font:inherit;font-size:13px;padding:2px 10px;margin-left:6px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);cursor:pointer}
 label{font-size:14px}fieldset{border:0;padding:0;margin:0 0 10px;display:flex;gap:18px}.lk{font:inherit;padding:0;margin:0;border:0;background:none;color:var(--acc);text-decoration:underline;text-align:left}#trail{display:flex;gap:8px;align-items:baseline;overflow-x:auto;white-space:nowrap;font-size:14px;padding:4px 0;margin-bottom:-8px}#trail[hidden]{display:none}#trail span{color:var(--mut)}
 #chosen{min-width:0}#chosen h2{font-size:22px;line-height:1.25;margin:0 0 4px}.tag{font-size:13px;color:var(--mut)}.about{margin:0 0 10px;min-height:0}.about:empty{display:none}
-.by{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;margin:8px 0}.by span{color:var(--mut);font-size:14px;width:100%}.lk.big{font-size:18px;font-weight:600;padding:6px 0}.lk.seen{color:var(--mut)}
+.by{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;margin:8px 0}.by span{color:var(--mut);font-size:14px;width:100%}.by small{color:var(--mut);font-size:15px}a.ext{color:var(--acc);font-size:16px;padding:4px 0}.lk.big{font-size:18px;font-weight:600;padding:6px 0}.lk.seen{color:var(--mut)}
 .fold{border-top:1px solid var(--line);margin-top:8px}.fold>summary{padding:12px 0;font-weight:600;font-size:16px}
 .row{display:flex;flex-direction:column;align-items:flex-start;width:100%;text-align:left;font:inherit;font-size:16px;margin:0;padding:10px 8px;border:0;border-top:1px solid var(--line);border-radius:0;background:none;color:var(--ink);min-height:48px}.row span{font-weight:500;overflow-wrap:anywhere}.row small{color:var(--mut);font-size:13px}.row:hover{background:var(--soft)}.row.seen span{color:var(--mut);font-weight:400}.moreb{width:100%;margin:6px 0 4px;padding:10px;color:var(--acc);font-size:15px}.moreb[hidden]{display:none}button:focus-visible,summary:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
 #navbar{display:flex;gap:8px;margin-bottom:-6px}#navbar[hidden]{display:none}#navbar button{margin:0;padding:8px 14px;font-size:15px}#navbar button:disabled{opacity:.35}
@@ -376,10 +376,10 @@ async function openList(fresh){
     bar("Getting the song list ready…", [], .05); await tick();
     const text = await new Response(blob.stream().pipeThrough(new DecompressionStream("gzip"))).text(), lines = text.split("\n"), head = lines[0].split("\t");
     if (head[0] !== "SONGFINDER") throw new Error("the file isn't a song list");
-    const N = +head[3], na = +head[4], A = lines.slice(1, 1 + na), T = new Array(N), P = new Int32Array(N), WR = new Array(N), PF = new Array(N), F = new Array(N);
-    for (let i = 0; i < N; i++){ const f = lines[1 + na + i].split("\t"); T[i] = f[0]; P[i] = +f[1]; WR[i] = f[2] || ""; PF[i] = f[3] || ""; F[i] = f[4] ? lfold(f[0] + " " + f[4].replace(/\|/g, " ")) : lfold(f[0]);
+    const N = +head[3], na = +head[4], A = lines.slice(1, 1 + na), T = new Array(N), P = new Int32Array(N), WR = new Array(N), PF = new Array(N), F = new Array(N), OG = new Array(N);
+    for (let i = 0; i < N; i++){ const f = lines[1 + na + i].split("\t"); T[i] = f[0]; P[i] = +f[1]; WR[i] = f[2] || ""; PF[i] = f[3] || ""; OG[i] = f[5] || ""; F[i] = f[4] ? lfold(f[0] + " " + f[4].replace(/\|/g, " ")) : lfold(f[0]);
       if (i % 25000 === 0){ bar("Getting the song list ready…", [], .05 + .95 * i / N); await tick(); } }   // in pieces, so the page stays usable
-    Object.assign(L, { ready:true, N, A, T, P, WR, PF, F, AF:A.map(lfold), ver:head[2] }); bar("");
+    Object.assign(L, { ready:true, N, A, T, P, WR, PF, F, OG, AF:A.map(lfold), ver:head[2] }); bar("");
     $("dlinfo").replaceChildren(`Song list on this device: ${N.toLocaleString()} songs, from ${fmtDate(head[2])}. `, btn("Check for update", () => checkVersion(true)), " ", btn("Remove it", async () => { await ldel(); location.reload(); }));
     checkVersion(false);
     if (q.value.trim().length >= 3 && document.activeElement === q) typed();
@@ -397,7 +397,7 @@ const lartist = a => ({ src:"L", type:"artist", id:"la" + a, i:a, name:L.A[a] })
 /* ===== ARTIST DETAILS: type, place, years, members, bands, related bands. A second, smaller file beside the song list.
    If it's missing or from a different date, cards simply show what they showed before. ===== */
 /* ===== UPDATES: the phone keeps its song list until you choose to replace it. A newer one is offered, never forced. ===== */
-const fmtDate = d => new Date(d + "T12:00:00").toLocaleDateString("en-CA", { year:"numeric", month:"short", day:"numeric" });
+const fmtDate = d => new Date(d.slice(0, 10) + "T12:00:00").toLocaleDateString("en-CA", { year:"numeric", month:"short", day:"numeric" }) + (d.length > 10 ? `, rebuild ${+d.slice(11)}` : "");
 const since = d => { if (!d) return ""; const m = Math.round((Date.now() - new Date(d)) / 60000); return m < 60 ? `${Math.max(1, m)} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : "on " + new Date(d).toLocaleDateString("en-CA", { month:"short", day:"numeric" }); };
 async function latestVersion(){ try { const r = await fetch("version.json", { cache:"no-cache" }); return r.ok ? await r.json() : null; } catch { return null; } }
 async function checkVersion(asked){
@@ -501,8 +501,15 @@ function localSongCard(h, c){
   const i = h.i; c.append(keepBtn({ title:L.T[i], writers:lrefs(L.WR[i]).map(a => L.A[a]).join(", "), i, keys:["lw" + i + "@" + L.ver] }));
   const by = el("div"); by.className = "by"; by.append(el("span", "Written by"));
   const ws = lrefs(L.WR[i]); ws.length ? ws.forEach(a => by.append(nameBtn(lartist(a)))) : by.append(el("em", "MusicBrainz doesn't say")); c.append(by);
-  const ps = lpairs(L.PF[i]);
+  const ps = lpairs(L.PF[i]), og = L.OG?.[i] ? L.OG[i].split(":") : null, oa = og ? parseInt(og[1], 36) : null;
+  if (og){ const o = el("div"); o.className = "by"; o.append(el("span", "Earliest known recording"), nameBtn(lartist(oa)), el("small", og[0])); c.append(o); }
   c.append(el("p", `${L.P[i]} recording${L.P[i] === 1 ? "" : "s"} known.`, "mut"));
+  // Outside links: searches only, so nothing to keep up to date. Lyrics can't be shown here; they open on Genius.
+  const who = [...new Set([oa, ...ps.map(p => p[0])].filter(a => a != null))].slice(0, 4), ext = (t, u) => { const a = el("a", t + " ↗"); a.className = "ext"; a.href = u; a.target = "_blank"; a.rel = "noopener"; return a; };
+  const lw = el("div"); lw.className = "by"; lw.append(el("span", "Listen and read"), ext("Lyrics", "https://genius.com/search?q=" + encodeURIComponent(L.T[i] + " " + (who.length ? L.A[who[0]] : ""))));
+  who.forEach(a => lw.append(ext(L.A[a], "https://www.youtube.com/results?search_query=" + encodeURIComponent(L.T[i] + " " + L.A[a]))));
+  if (!who.length) lw.append(ext("YouTube", "https://www.youtube.com/results?search_query=" + encodeURIComponent(L.T[i])));
+  c.append(lw);
   if (ps.length) c.append(section(`Main performers (${ps.length})`, false, b => { const rows = () => ps.map(([a, n]) => () => row(L.A[a], `${n} recordings`, () => open1(lartist(a)), "la" + a)); pager(b, rows, () => ps.length)(); }));
   if (h.same?.length) c.append(section(`${h.same.length} likely duplicate${h.same.length > 1 ? "s" : ""}`, false, b => h.same.forEach(y => b.append(row(y.name, lnote(y.i), () => open1(y), y.id)))));
   c.append(mbRow(h));

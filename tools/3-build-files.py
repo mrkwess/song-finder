@@ -21,19 +21,48 @@ bad={i for i,n in aname.items() if n in ('[unknown]','[traditional]','Various Ar
 for w,a,n in zip(c.work.values,c.artist.values,c.n.values):
     if a not in bad: perf[w].append((int(a),int(n)))
 print('loaded',time.time()-t)
+# ===== Earliest recording of each song: the first release date of each recording, from track → disc → release → release date =====
+# A date missing its month or day sorts after full dates in the same year. Gives "Original: <artist>, <year>" on the song card.
+rw=rd('l_recording_work',[2,3],['rec','work'],dtype={'rec':np.int32,'work':np.int32}); rw=rw[rw.work.isin(keep)]; recs=set(rw.rec.values)
+rdate={}
+for df,cols in ((rd('release_country',[0,2,3,4],['rel','y','m','d']),None),(rd('release_unknown_country',[0,1,2,3],['rel','y','m','d']),None)):
+    df=df.dropna(subset=['y']); v=(df.y*10000+df.m.fillna(13)*100+df.d.fillna(32)).astype(np.int64)
+    for r,x in zip(df.rel.values,v.values):
+        if x<rdate.get(r,10**9): rdate[r]=x
+med=rd('medium',[0,1],['med','rel'],dtype={'med':np.int32,'rel':np.int32}); mrel=pd.Series(med.rel.values,index=med.med.values); del med
+first=pd.Series(dtype=np.int64)
+slim=open(M+'track').readline().count('\t')==1   # GitHub keeps only the recording and disc columns of this 8 GB table
+for ch in pd.read_csv(M+'track',sep='\t',header=None,usecols=[0,1] if slim else [2,3],names=['rec','med'],quoting=3,dtype={'rec':np.int32,'med':np.int32},engine='c',chunksize=4_000_000):
+    ch=ch[ch.rec.isin(recs)]
+    if not len(ch): continue
+    d=mrel.reindex(ch.med.values).map(rdate).values; ch=ch.assign(d=d).dropna(subset=['d'])
+    first=pd.concat([first,ch.groupby('rec').d.min()]).groupby(level=0).min()
+print('recordings with a release date',len(first),time.time()-t)
+rc=rd('recording',[0,3],['rec','ac'],dtype={'rec':np.int32,'ac':np.int32}); rc=rc[rc.rec.isin(first.index)]
+acn=rd('artist_credit_name',[0,1,2],['ac','pos','artist']); acn=acn[(acn.pos==0)&acn.ac.isin(set(rc.ac.values))].set_index('ac').artist
+rw=rw[rw.rec.isin(first.index)].assign(d=lambda x:first.reindex(x.rec.values).values,artist=lambda x:acn.reindex(rc.set_index('rec').ac.reindex(x.rec.values).values).values).dropna(subset=['artist'])
+rw=rw[~rw.artist.isin(bad)]
+pn={(w,a):n for w,l in perf.items() for a,n in l}
+rw=rw.assign(n=[-pn.get((w,int(a)),0) for w,a in zip(rw.work.values,rw.artist.values)]).sort_values(['work','d','n'])
+# Plain earliest. A guard against misdated releases was tried and removed: originals are often an artist's only recording
+# of a song, so it threw out real originals (As Time Goes By by Rudy Vallée) to fix a few bad dates (Yesterday by Chet Atkins, 1957).
+orig={int(w):(int(d)//10000,int(a)) for w,d,a in zip(*rw.drop_duplicates('work')[['work','d','artist']].values.T)}
+print('songs with an earliest recording',len(orig),time.time()-t); del rw,rc,acn,first,mrel
 rows=[];wgid=[];use=collections.Counter()
 for f in W:
     wid=g2w[f[0]]; wr=[g2a[x] for x in f[3].split(',') if x and x in g2a]; pf=perf.get(wid,[])
     for a in wr: use[a]+=1
     for a,_ in pf: use[a]+=1
+    og=orig.get(wid)
+    if og: use[og[1]]+=1
     al='|'.join(x for x in f[4].split('|')[:3] if x and x.lower()!=f[2].lower()) if f[4] else ''
-    rows.append((f[2],int(f[1]),wr,pf,al)); wgid.append(f[0])
+    rows.append((f[2],int(f[1]),wr,pf,al,og)); wgid.append(f[0])
 order=[a for a,_ in use.most_common()]; ref={a:np.base_repr(i,36).lower() for i,a in enumerate(order)}
 clean=lambda s:re.sub(r'[\t\n\r]',' ',s)
 out=[f'SONGFINDER\t1\t{DATE}\t{len(rows)}\t{len(order)}']
 out+= [clean(aname[a]) for a in order]
-for ti,p,wr,pf,al in rows:
-    out.append('\t'.join([clean(ti),str(p),','.join(ref[a] for a in wr),','.join(f'{ref[a]}:{n}' for a,n in pf),clean(al)]).rstrip('\t'))
+for ti,p,wr,pf,al,og in rows:
+    out.append('\t'.join([clean(ti),str(p),','.join(ref[a] for a in wr),','.join(f'{ref[a]}:{n}' for a,n in pf),clean(al),f'{og[0]}:{ref[og[1]]}' if og else '']).rstrip('\t'))
 txt=('\n'.join(out)+'\n').encode()
 
 gz=gzip.compress(txt,9); os.makedirs(OUT,exist_ok=True); open(f'{OUT}/songs.tsv.gz','wb').write(gz)
@@ -52,7 +81,7 @@ la=rd('l_artist_artist',[1,2,3],['link','a','b']); la=la[la['link'].isin(mem_lin
 print('member links',len(la),time.time()-t)
 # songs each artist performs / writes, by song position (rows are sorted by plays, so lower = better known)
 perf_n=collections.defaultdict(list); perf_of=collections.defaultdict(list); wrote_of=collections.defaultdict(set)
-for si,(ti,p,wr,pf,al) in enumerate(rows):
+for si,(ti,p,wr,pf,al,og) in enumerate(rows):
     for a,n in pf: perf_of[a].append(si); perf_n[a].append((n,si))
     for a in wr: wrote_of[a].add(si)
 weight={a:sum(rows[si][1] for si in perf_of[a])+sum(rows[si][1] for si in wrote_of[a]) for a in set(perf_of)|set(wrote_of)}
