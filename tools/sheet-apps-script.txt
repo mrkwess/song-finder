@@ -17,6 +17,7 @@ function doPost(e) {
     const body = JSON.parse(e.postData.contents);
     if (body.action === "status") return reply_(Object.assign({ ok: true }, status_()));
     if (body.action === "rebuild") return reply_(rebuild_());
+    if (body.action === "link") return reply_(link_(body.sheet));
     const songs = body.songs;
     if (!Array.isArray(songs) || songs.length > 500) throw new Error("Expected a list of up to 500 songs");
     const sh = tab_(), n = sh.getLastRow() - 1, have = {};
@@ -80,3 +81,21 @@ function rebuild_() {
 }
 // Run this once from the editor (select it, then Run) to grant the new permission and check the key works.
 function testGitHub() { Logger.log(JSON.stringify(status_())); }
+
+// ===== The "Open the app" tab =====
+// The app sends the script address it uses; this writes a link carrying it, so tapping the link on any device
+// opens Song finder already connected. The address goes after the #, which browsers never send to a server.
+// Keep this spreadsheet private: the link contains the address.
+const APP = "https://mrkwess.github.io/song-finder/", LINKTAB = "Open the app";
+function link_(u) {
+  u = String(u || "");
+  if (!/^https:\/\/script\.google\.com\/[\w\/.-]+\/exec$/.test(u)) throw new Error("that isn't a script address");
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const sh = ss.getSheetByName(LINKTAB) || ss.insertSheet(LINKTAB);
+  if (sh.getRange("A1").getFormula().indexOf(u) < 0) {
+    sh.getRange("A1").setFormula('=HYPERLINK("' + APP + '#sheet=' + u + '","Open Song finder")');
+    sh.getRange("A2").setValue("Tap the link above on any device to open Song finder already connected to this sheet. Keep this spreadsheet private: the link contains its address.");
+    sh.setColumnWidth(1, 560);
+  }
+  return { ok: true };
+}
