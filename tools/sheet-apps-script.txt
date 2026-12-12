@@ -4,6 +4,7 @@ const COLS = ["Added", "Title", "Writers", "Found via", "MusicBrainz ID", "Entry
 
 // The app calls this to read the list.
 function doGet() {
+  healLink_();
   const sh = tab_(), n = sh.getLastRow() - 1;
   const rows = n > 0 ? sh.getRange(2, 1, n, COLS.length).getDisplayValues() : [];
   return reply_({ ok: true, count: rows.length, songs: rows.map(r => ({ title: r[1], writers: r[2], mbid: r[4], id: r[5] })) });
@@ -87,9 +88,19 @@ function testGitHub() { Logger.log(JSON.stringify(status_())); }
 // opens Song finder already connected. The address goes after the #, which browsers never send to a server.
 // Keep this spreadsheet private: the link contains the address.
 const APP = "https://mrkwess.github.io/song-finder/", LINKTAB = "Open the app";
+// The address is also kept in Script properties (APP_LINK), so if the link or the tab is ever deleted,
+// it's written again the next time any device opens the app.
 function link_(u) {
   u = String(u || "");
   if (!/^https:\/\/script\.google\.com\/[\w\/.-]+\/exec$/.test(u)) throw new Error("that isn't a script address");
+  PropertiesService.getScriptProperties().setProperty("APP_LINK", u);
+  writeLink_(u);
+  return { ok: true };
+}
+function healLink_() {
+  try { const u = PropertiesService.getScriptProperties().getProperty("APP_LINK"); if (u) writeLink_(u); } catch (e) {}   // never gets in the way of listing songs
+}
+function writeLink_(u) {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   const sh = ss.getSheetByName(LINKTAB) || ss.insertSheet(LINKTAB);
   if (sh.getRange("A1").getFormula().indexOf(u) < 0) {
@@ -97,5 +108,4 @@ function link_(u) {
     sh.getRange("A2").setValue("Tap the link above on any device to open Song finder already connected to this sheet. Keep this spreadsheet private: the link contains its address.");
     sh.setColumnWidth(1, 560);
   }
-  return { ok: true };
 }
