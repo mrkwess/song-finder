@@ -30,7 +30,14 @@ label{font-size:14px}fieldset{border:0;padding:0;margin:0 0 10px;display:flex;ga
 #navbar{display:flex;gap:8px;margin-bottom:-6px}#navbar[hidden]{display:none}#navbar button{margin:0;padding:8px 14px;font-size:15px}#navbar button:disabled{opacity:.35}
 #sheeturl{width:100%;font:inherit;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--s);color:var(--ink)}#sheetset button{margin:0 6px 0 0;padding:8px 14px;font-size:15px}
 .keep{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin:6px 0 4px}.keep button{margin:0;padding:9px 18px;font-size:16px;border-radius:999px;border:1px solid var(--acc);color:var(--acc);background:var(--s);font-weight:600}
-.keep button.kept{background:var(--soft);border-color:var(--soft)}.keep small{color:var(--mut);font-size:13px}.keep small.bad{color:var(--bad)}
+.keep button.kept{background:var(--soft);border-color:var(--soft)}.keep small{color:var(--mut);font-size:13px}
+.srow{display:flex;align-items:stretch;border-top:1px solid var(--line)}.srow .row{border-top:0;flex:1;min-width:0}
+.kt{flex:none;width:48px;margin:0;padding:0;border:0;border-left:1px solid var(--line);border-radius:0;background:none;color:var(--acc);font-size:20px;font-weight:600}
+.kt.kept{background:var(--soft)}.kt.sel{font-size:22px;color:var(--mut)}.kt.sel.on{color:var(--acc)}.kt:disabled{color:var(--line)}
+.srow.kept .row small::before{content:"Kept · ";color:var(--acc);font-weight:600}
+.selb{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;padding:6px 0}.selb button{margin:0;padding:6px 12px;font-size:14px}.selb .lk{padding:6px 0}.selb .mut{font-size:13px}
+#kbar{position:fixed;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));z-index:60;background:var(--s);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:10px 12px;box-shadow:0 4px 18px rgba(0,0,0,.2);display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;max-width:640px;margin:0 auto}
+#kbar[hidden]{display:none}#kbar button{margin:0;padding:7px 14px;font-size:15px}#ktext{flex:1 1 220px}.keep small.bad{color:var(--bad)}
 #panel{position:fixed;inset:0;z-index:50;background:var(--bg);overflow:auto;display:flex;flex-direction:column}#panel[hidden]{display:none}
 .phead{position:sticky;top:0;z-index:2;background:var(--bg);padding:14px 16px 8px;border-bottom:1px solid var(--line);display:grid;gap:8px}.ptop{display:flex;gap:10px;align-items:flex-start}.ptop h2{flex:1;font-size:19px;margin:0;line-height:1.3}
 #pclose{margin:0;padding:6px 12px;font-size:16px}#pfilter{width:100%;font:inherit;font-size:16px;padding:9px 12px;border:1px solid var(--line);border-radius:8px;background:var(--s);color:var(--ink)}
@@ -41,7 +48,7 @@ label{font-size:14px}fieldset{border:0;padding:0;margin:0 0 10px;display:flex;ga
 .pi.kept b{color:var(--mut)}.pi .k{flex:none;font-size:13px;color:var(--acc);font-weight:600;margin-top:2px}
 .pfoot{position:sticky;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding:10px 16px calc(10px + env(safe-area-inset-bottom));display:flex;gap:12px;align-items:center;flex-wrap:wrap}.pfoot button{margin:0;padding:11px 20px;font-size:16px;border-radius:8px}.pfoot button:disabled{opacity:.45}
 .allb{width:100%;margin:4px 0 6px;padding:10px;font-size:15px;color:var(--acc);background:var(--s)}
-.mem{margin:6px 0 10px}.mem .lab{display:block;color:var(--mut);font-size:14px}.mem>div{display:inline-block;margin-right:16px}.mem small{color:var(--mut);font-size:13px}.mem .lk.big{font-size:17px}
+.mem{margin:6px 0 10px}.mem .lab{display:block;color:var(--mut);font-size:14px}.mem>div{display:inline-block;margin-right:16px}.mem>.lk{margin-right:16px}.mem small{color:var(--mut);font-size:13px}.mem .lk.big{font-size:17px}
 .pbar{height:6px;background:var(--line);border-radius:3px;overflow:hidden;margin-top:8px}.pbar i{display:block;height:100%;width:0;background:var(--acc)}#dlbar p{margin:0}#dlbtns button{margin:0 8px 0 0}.mbrow{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}.mbrow button{margin:0}
 .bar{display:flex;justify-content:space-between;align-items:baseline}summary{cursor:pointer}
 </style></head><body><main>
@@ -68,7 +75,8 @@ label{font-size:14px}fieldset{border:0;padding:0;margin:0 0 10px;display:flex;ga
 <section id="panel" hidden aria-labelledby="ptitle"><div class="phead"><div class="ptop"><h2 id="ptitle"></h2><button id="pclose" type="button" aria-label="Close">✕</button></div>
 <input id="pfilter" type="search" placeholder="Filter by title" autocomplete="off" spellcheck="false" aria-label="Filter by title">
 <div class="pctl"><button id="pall" type="button">Select all shown</button><button id="pnone" type="button">Clear</button><span id="pcount" class="mut"></span></div></div>
-<div id="plist"></div><div class="pfoot"><button id="padd" class="mainb" type="button" disabled>Add to sheet</button><span id="pmsg" class="mut" role="status"></span></div></section>
+<div id="plist"></div><div class="pfoot"><button id="padd" class="mainb" type="button" disabled>Add to sheet</button><button id="prem" type="button" disabled>Remove</button><span id="pmsg" class="mut" role="status"></span></div></section>
+<div id="kbar" hidden role="status"><span id="ktext"></span><span id="kbtns"></span></div>
 <script>
 "use strict";
 /* ===== 0. CACHE: answers kept in this browser (IndexedDB), so a repeat never goes over the network ===== */
@@ -518,7 +526,8 @@ function localSongCard(h, c){
 function localPersonCard(h, c){
   const a = h.i, inf = ainfo(a), band = inf && (inf.members.length || /Band|Orchestra|Choir/.test(inf.type)), wrote = [], played = [];
   if (a < (L.NA ?? L.A.length)){ const k = a.toString(36), re = new RegExp("(^|,)" + k + "(:|,|$)"); for (let i = 0; i < L.N; i++){ if (L.WR[i] && re.test(L.WR[i])) wrote.push(i); if (L.PF[i] && re.test(L.PF[i])) played.push(i); } }
-  const list = (ids, what) => { const rows = () => ids.map(i => () => row(L.T[i], lnote(i), () => open1(lsong(i)), "lw" + i)); return b => { pager(b, rows, () => ids.length)(); b.append(btn(`Show all ${ids.length.toLocaleString()} to pick and add`, () => openPanel(`${what} ${h.name}`, ids), false, "allb")); }; };
+  const list = (ids, what) => b => { const ctx = selector(b, () => ids.map(sL), viaNow); const rows = () => ids.map(i => () => songRow(L.T[i], lnote(i), () => open1(lsong(i)), "lw" + i, sL(i), ctx));
+    pager(b, rows, () => ids.length)(); b.append(btn(`Show all ${ids.length.toLocaleString()} in a full list`, () => openPanel(`${what} ${h.name}`, ids), false, "allb")); };
   if (inf){ const about = [inf.type, inf.place, band || inf.type !== "Person" ? yrs(inf.by, inf.ey, !inf.ey) : ""].filter(Boolean).join(" · "); if (about) c.append(el("p", about, "mut about")); }
   c.append(aboutBox("artist", () => lmbid("a", a)));
   const wroteSec = () => section(`Wrote ${wrote.length.toLocaleString()} song${wrote.length === 1 ? "" : "s"}`, !band, wrote.length ? list(wrote, "Songs written by") : b => b.append(el("p", "MusicBrainz doesn't list any songs written by them.", "mut")));
@@ -660,12 +669,14 @@ function wrote(h, tok){
     const take = d => { count = d.count; got = d.list.length ? got + d.list.length : count; absorb("work", d.list, "arid:" + h.id);
       items.push(...d.list.map(x => pools.work.get(x.id)).filter(x => x && x.writers.some(w => w.id === h.id)).map(a => ({ a, same:[] })));
       items = fold2(items.flatMap(x => [x.a, ...x.same]).sort((x, y) => y.plays - x.plays).map(a => ({ a, same:[] }))); };
+    const so = x => sM(x.a.id, x.a.name, x.a.writers.map(w => w.name).join(", ")); let ctx = null;
     const rows = () => items.map(x => () => { const co = x.a.writers.filter(w => w.id !== h.id).map(w => w.name);
-      return row(x.a.name, `${x.a.plays} recording${x.a.plays === 1 ? "" : "s"}` + (co.length ? " · with " + co.slice(0, 2).join(", ") + (co.length > 2 ? " and others" : "") : "") + (x.same.length ? ` · +${x.same.length} likely duplicate${x.same.length > 1 ? "s" : ""}` : ""),
-        () => hand({ type:"work", id:x.a.id, name:x.a.name, same:x.same.map(y => ({ type:"work", id:y.id, name:y.name, note:K.work.note(y) })) }), x.a.id); });
+      return songRow(x.a.name, `${x.a.plays} recording${x.a.plays === 1 ? "" : "s"}` + (co.length ? " · with " + co.slice(0, 2).join(", ") + (co.length > 2 ? " and others" : "") : "") + (x.same.length ? ` · +${x.same.length} likely duplicate${x.same.length > 1 ? "s" : ""}` : ""),
+        () => hand({ type:"work", id:x.a.id, name:x.a.name, same:x.same.map(y => ({ type:"work", id:y.id, name:y.name, note:K.work.note(y) })) }), x.a.id, so(x), ctx); });
     rows.loaded = () => got;
     load(box, tok, () => page(0), d => { take(d); title(`Wrote ${count.toLocaleString()} song${count === 1 ? "" : "s"}`);
       if (!items.length){ const p = el("p", "MusicBrainz doesn't list any songs written by them."); p.className = "mut"; box.append(p); return; }
+      ctx = selector(box, () => items.map(so), viaNow);
       pager(box, rows, () => count, async () => { try { const x = await page(got); if (x && token === tok) take(x.data); } catch (e){ status("Couldn't get more: " + e.message, true); } })(); }, "Finding what they wrote…");
   });
 }
@@ -783,10 +794,11 @@ function albumCard(h, c, tok){
     const wbox = el("div"); wbox.className = "by"; box.append(wbox);
     const lw = el("div"); lw.className = "by"; lw.append(el("span", "Listen"), ext("YouTube", "https://www.youtube.com/results?search_query=" + encodeURIComponent(h.name + " " + d.credit.map(a => a.name).join(" ") + " full album")), ext("musicbrainz.org", "https://musicbrainz.org/release-group/" + h.id)); box.append(lw);
     if (!d.tracks.length) return box.append(el("p", "MusicBrainz has no track list for this album.", "mut"));
-    const sec = section(`Tracks (${d.tracks.length})`, true, b => d.tracks.forEach(tr => {
-      const note = tr.work ? tr.writers.map(w => w.name).join(", ") || "writers not listed" : "not linked to a song in MusicBrainz", btn = row(`${tr.n}. ${tr.title}`, note, async () => {
-        if (!tr.work) return; const i = await tr.local; hand(i != null ? lsong(i) : { type:"work", id:tr.work.id, name:tr.work.name }); }, tr.work?.id);
-      if (!tr.work) btn.disabled = true; b.append(btn); }));
+    const tso = tr => sM(tr.work.id, tr.work.name, tr.writers.map(w => w.name).join(", "));
+    const sec = section(`Tracks (${d.tracks.length})`, true, b => { const ctx = selector(b, () => d.tracks.filter(tr => tr.work).map(tso), () => viaNow() + " › " + h.name); d.tracks.forEach(tr => {
+      const note = tr.work ? tr.writers.map(w => w.name).join(", ") || "writers not listed" : "not linked to a song in MusicBrainz", go = async () => {
+        if (!tr.work) return; const i = await tr.local; hand(i != null ? lsong(i) : { type:"work", id:tr.work.id, name:tr.work.name }); };
+      if (!tr.work){ const x = row(`${tr.n}. ${tr.title}`, note, go); x.disabled = true; b.append(x); } else b.append(songRow(`${tr.n}. ${tr.title}`, note, go, tr.work.id, tso(tr), ctx)); }); });
     box.append(sec);
     // Writers across the album: the device's song list where the song is in it (those open the richer cards), MusicBrainz otherwise.
     d.tracks.forEach(tr => { tr.local = localWork(tr.work); });
@@ -811,7 +823,7 @@ async function sheetCall(opt){
 function applyRows(d){ const k = new Set(); for (const x of d.songs){ if (x.mbid) k.add(x.mbid); if (x.id) k.add(x.id); }
   for (const it of queue){ k.add(it.id); if (it.mbid) k.add(it.mbid); if (it.i != null) k.add("lw" + it.i + "@" + it.ver); } kept = k; saveKeep(); }
 async function refreshKept(){
-  if (!sheetUrl) return; try { const d = await sheetCall(); applyRows(d); applySaved(d); flushSaved();
+  if (!sheetUrl) return; try { const d = await sheetCall(); applyRows(d); applySaved(d); applyFeatures(d); flushSaved();
     sheetInfo(`Connected to your sheet: ${d.count} song${d.count === 1 ? "" : "s"} kept` + (Array.isArray(d.saved) && d.saved.length ? `, ${d.saved.length} artist${d.saved.length === 1 ? "" : "s"} saved.` : ".")); paintKeep(); paintPanel(); }
   catch (e){ sheetInfo("Connected to your sheet, but couldn't read it just now (" + e.message + ")."); }
 }
@@ -834,22 +846,22 @@ function keepBtn(song){
   const w = el("div"), b = el("button"), note = el("small"); w.className = "keep"; b.type = "button"; w.append(b, note);
   const k = { song, w, b, note }; keepButtons.add(k);
   b.addEventListener("click", () => {
-    if (song.keys.some(x => kept.has(x))) return;
+    if (song.keys.some(x => kept.has(x))) return removeSongs([song]);
     if (!sheetUrl){ pendingKeep = song; showSheetSetup(); return; }
-    const it = { id:"k-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), title:song.title, writers:song.writers, via:trail.map(x => x.name).join(" › "), mbid:song.mbid || "", i:song.i ?? null, ver:L.ver || "", at:Date.now() };
-    queue.push(it); song.keys.forEach(x => kept.add(x)); kept.add(it.id); song.keys.push(it.id); saveKeep(); paintKeep(); flush();
+    keepSongs([song], viaNow());
   });
   if (song.i != null && L.ready) lmbid("w", song.i).then(id => { song.mbid = id; song.keys.push(id); paintKeep(); }).catch(() => {});
   paintOne(k); return w;
 }
 function paintKeep(){
   for (const k of [...keepButtons]){ if (!k.w.isConnected && k.shown){ keepButtons.delete(k); continue; } paintOne(k); }
+  for (const t of [...toggles]){ if (!t.b.isConnected && t.shown){ toggles.delete(t); continue; } paintT(t); }
   const n = queue.length; if (sheetUrl && n) sheetInfo(`${n} song${n === 1 ? "" : "s"} waiting to send to your sheet.`);
 }
 function paintOne(k){ if (k.w.isConnected) k.shown = true;
     const on = k.song.keys.some(x => kept.has(x)), waiting = on && queue.some(it => k.song.keys.includes(it.id) || (it.mbid && k.song.keys.includes(it.mbid)) || (it.i != null && k.song.i === it.i));
     k.b.textContent = on ? "Kept ✓" : "Keep"; k.b.className = on ? "kept" : ""; k.b.setAttribute("aria-pressed", String(on));
-    k.note.textContent = waiting ? (keepError ? "Waiting to send: " + keepError + ". It'll try again." : navigator.onLine ? "Sending…" : "Waiting for a signal to send.") : on ? "In your sheet." : ""; k.note.className = waiting && keepError ? "bad" : "";
+    k.note.textContent = waiting ? (keepError ? "Waiting to send: " + keepError + ". It'll try again." : navigator.onLine ? "Sending…" : "Waiting for a signal to send.") : on ? "In your sheet. Tap to remove it." : ""; k.note.className = waiting && keepError ? "bad" : "";
 }
 function sheetInfo(msg){ const s = $("sheetinfo"); s.replaceChildren(msg + " "); const b = el("button", sheetUrl ? "Change sheet" : "Connect a sheet"); b.type = "button"; b.addEventListener("click", showSheetSetup); s.append(b); }
 function showSheetSetup(){ $("sheetset").hidden = false; $("sheeturl").value = sheetUrl; $("sheetmsg").textContent = ""; $("sheetset").scrollIntoView({ block:"start" }); $("sheeturl").focus(); }
@@ -858,7 +870,7 @@ $("sheetsave").addEventListener("click", async () => {
   const u = $("sheeturl").value.trim(), m = $("sheetmsg");
   if (!/^https:\/\/script\.google\.com\/.+\/exec$/.test(u)){ m.textContent = "That doesn't look right. It should start with https://script.google.com and end with /exec."; m.className = "bad"; return; }
   m.textContent = "Checking…"; m.className = "mut"; const old = sheetUrl; sheetUrl = u;
-  try { const d = await sheetCall(); lss("ms.sheet", u); applyRows(d); applySaved(d); flushSaved(); linkSheet();
+  try { const d = await sheetCall(); lss("ms.sheet", u); applyRows(d); applySaved(d); applyFeatures(d); flushSaved(); linkSheet();
     $("sheetset").hidden = true; sheetInfo(`Connected to your sheet: ${d.count} song${d.count === 1 ? "" : "s"} kept.`);
     const p = pendingKeep; pendingKeep = null; paintKeep(); if (p) [...keepButtons].find(k => k.song === p)?.b.click(); else flush(); }
   catch (e){ sheetUrl = old; m.textContent = "That didn't work: " + e.message + "."; m.className = "bad"; }
@@ -910,6 +922,72 @@ function savedRank(t){
     .map(x => ({ a:{ type:"saved", id:x.mbid, name:x.name }, same:[], note:["Saved", x.details].filter(Boolean).join(" · ") }));
 }
 
+/* ===== KEEP FROM ANY LIST: a ＋/✓ toggle on every song row, and Select for several at once.
+   A song is described once: title, writers, and every key that means it (local position, MusicBrainz ID, entry IDs). ===== */
+const SONGS = new Map();
+const sL = i => { const u = "lw" + i + "@" + L.ver; if (!SONGS.has(u)) SONGS.set(u, { uid:u, title:L.T[i], writers:lrefs(L.WR[i]).map(a => L.A[a]).join(", "), i, mbid:"", keys:[u] }); return SONGS.get(u); };
+const sM = (id, title, writers) => { if (!SONGS.has(id)) SONGS.set(id, { uid:id, title, writers, mbid:id, keys:[id] }); return SONGS.get(id); };
+const isKeptS = so => so.keys.some(k => kept.has(k)) || (so.mbid && kept.has(so.mbid));
+const viaNow = () => trail.map(x => x.name).join(" › ");
+function needMb(so){ if (so.mbid || so.i == null || !L.ready || so.mbP) return so.mbP; so.mbP = lmbid("w", so.i).then(id => { so.mbid = id; if (!so.keys.includes(id)) so.keys.push(id); paintKeep(); return id; }).catch(() => null); return so.mbP; }
+function keepSongs(list, via){
+  const add = list.filter(so => !isKeptS(so));
+  for (const so of add){ const it = { id:"k-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7), title:so.title, writers:so.writers, via, mbid:so.mbid || "", i:so.i ?? null, ver:L.ver || "", at:Date.now() };
+    queue.push(it); so.keys.forEach(k => kept.add(k)); kept.add(it.id); so.keys.push(it.id); if (it.mbid) kept.add(it.mbid); }
+  saveKeep(); paintKeep(); paintPanel(); flush(); return add.length;
+}
+// The bar at the bottom of the screen: results, and questions that need an answer.
+let ktimer = 0;
+function kmsg(text, buttons, stay){ clearTimeout(ktimer); const k = $("kbar"); if (!text){ k.hidden = true; return; } $("ktext").textContent = text; $("kbtns").replaceChildren(...(buttons || [])); k.hidden = false;
+  if (!stay && !(buttons || []).length) ktimer = setTimeout(() => { k.hidden = true; }, 4000); }
+const kok = () => btn("OK", () => kmsg(""));
+let features = lsj("ms.features", []);
+function applyFeatures(d){ if (Array.isArray(d.features)){ features = d.features; lss("ms.features", features); } }
+// Removing: songs without your notes (columns after F) go at once. If any have notes, ask first, naming them.
+async function removeSongs(list, mode = "safe"){
+  if (!list.length) return;
+  if (!sheetUrl) return kmsg("Connect your sheet first.", [kok()]);
+  if (!features.includes("remove")) return kmsg("Removing from here needs the updated sheet script (paste it and redeploy). Until then, delete the rows in the sheet.", [kok()]);
+  kmsg(`Removing ${list.length === 1 ? `“${list[0].title}”` : list.length + " songs"}…`, [], true);
+  for (const so of list) await needMb(so);
+  const inQ = it => list.some(so => (it.i != null && it.i === so.i && it.ver === L.ver) || (it.mbid && it.mbid === so.mbid) || so.keys.includes(it.id));
+  const keys = [...new Set([...list.flatMap(so => so.keys.filter(k => !k.startsWith("lw"))), ...list.map(so => so.mbid).filter(Boolean), ...queue.filter(inQ).map(it => it.id)])];
+  let r; try { r = await sheetCall(asSheet({ action:"remove", keys, mode })); } catch (e){ return kmsg("Couldn't remove: " + e.message + ".", [kok()]); }
+  if (mode === "safe" && r.noted?.length){ const n = r.noted.length, names = r.noted.slice(0, 4).map(t => `“${t}”`).join(", ") + (n > 4 ? ` and ${n - 4} more` : "");
+    return kmsg(`${n === 1 ? (list.length === 1 ? "This song has" : "1 of these has") : `${n} of these have`} your notes, set-builder details or a place in a show: ${names}.`,
+      [btn(n === 1 && list.length === 1 ? "Remove anyway" : "Remove all", () => removeSongs(list, "all"), true), ...(list.length > n ? [btn(`Keep ${n === 1 ? "that one" : "those " + n}`, () => removeSongs(list, "plain"))] : []), btn("Cancel", () => kmsg(""))]); }
+  queue = queue.filter(it => !inQ(it)); saveKeep();
+  const k = r.kept || 0; kmsg((r.removed ? `Removed ${r.removed === 1 && list.length === 1 ? `“${list[0].title}”` : r.removed + " song" + (r.removed === 1 ? "" : "s")} from your sheet.` : "Nothing to remove.") + (k ? ` ${k} kept because ${k === 1 ? "it has" : "they have"} notes, details or a show.` : ""));
+  await refreshKept(); paintKeep(); paintPanel();
+}
+// The toggle at the end of a song row: ＋ keeps, ✓ removes. In Select mode it's a checkbox.
+const toggles = new Set();
+function keepToggle(so, ctx){
+  const b = el("button", null, "kt"), t = { so, b, ctx }; b.type = "button"; toggles.add(t);
+  b.addEventListener("click", e => { e.stopPropagation(); if (ctx?.on) return ctx.flip(so); if (isKeptS(so)) return removeSongs([so]);
+    if (!sheetUrl) return kmsg("Connect your sheet first, then tap ＋ again.", [btn("Connect", () => { kmsg(""); showSheetSetup(); }, true)]); keepSongs([so], viaNow()); });
+  needMb(so); paintT(t); return b;
+}
+function paintT(t){ if (t.b.isConnected) t.shown = true; const on = isKeptS(t.so), w = t.b.parentNode; if (w) w.classList.toggle("kept", on);
+  if (t.ctx?.on){ const p = t.ctx.picked.has(t.so.uid); t.b.textContent = p ? "☑" : "☐"; t.b.className = "kt sel" + (p ? " on" : ""); t.b.setAttribute("aria-pressed", String(p)); t.b.setAttribute("aria-label", (p ? "Unselect " : "Select ") + t.so.title); }
+  else { t.b.textContent = on ? "✓" : "＋"; t.b.className = "kt" + (on ? " kept" : ""); t.b.removeAttribute("aria-pressed"); t.b.setAttribute("aria-label", (on ? "Remove from your sheet: " : "Keep: ") + t.so.title); } }
+function songRow(name, note, go, id, so, ctx){ const w = el("div", null, "srow"), r0 = row(name, note, go, id), t = keepToggle(so, ctx); w.append(r0, t); paintT([...toggles].find(x => x.b === t)); return w; }
+// Select mode for one list. all() = every song in the list, not just the ones on screen.
+function selector(box, all, via){
+  const ctx = { on:false, picked:new Set(), all }, bar0 = el("div", null, "selb"), info = el("span", "", "mut");
+  const bSel = btn("Select", () => setOn(true), false, "lk"), bAll = btn("All", () => { all().forEach(so => ctx.picked.add(so.uid)); paint(); }), bNone = btn("None", () => { ctx.picked.clear(); paint(); });
+  const bKeep = btn("Keep", () => { const n = keepSongs(picked().filter(so => !isKeptS(so)), via() + " › selected"); setOn(false); kmsg(`Kept ${n} song${n === 1 ? "" : "s"}.` + (navigator.onLine ? "" : " They'll send when you have a signal.")); }, true);
+  const bRem = btn("Remove", () => { const l = picked().filter(isKeptS); setOn(false); removeSongs(l); }), bDone = btn("Done", () => setOn(false));
+  const picked = () => all().filter(so => ctx.picked.has(so.uid));
+  const paint = () => { if (!ctx.on){ bar0.replaceChildren(bSel); } else { const p = picked(), k = p.filter(so => !isKeptS(so)).length, rm = p.length - k, n = all().length;
+      info.textContent = `${p.length} of ${n.toLocaleString()} selected`; bKeep.textContent = k ? `Keep ${k.toLocaleString()}` : "Keep"; bKeep.disabled = !k; bRem.textContent = rm ? `Remove ${rm.toLocaleString()}` : "Remove"; bRem.disabled = !rm;
+      bAll.textContent = `All ${n.toLocaleString()}`; bar0.replaceChildren(bAll, bNone, bKeep, bRem, bDone, info); }
+    for (const t of toggles) if (t.ctx === ctx) paintT(t); };
+  const setOn = v => { ctx.on = v; if (!v) ctx.picked.clear(); paint(); };
+  ctx.flip = so => { ctx.picked.has(so.uid) ? ctx.picked.delete(so.uid) : ctx.picked.add(so.uid); paint(); };
+  box.append(bar0); paint(); return ctx;
+}
+
 /* ===== SHOW ALL: a full list with checkboxes. Ticks survive opening a song and coming back. ===== */
 let P = null;
 const lkey = i => "lw" + i + "@" + L.ver, isKeptL = i => kept.has(lkey(i)) || (P?.mb.has(i) && kept.has(P.mb.get(i)));
@@ -932,20 +1010,21 @@ function paintPanel(full){
       t.addEventListener("click", () => open1(lsong(i))); d.append(cb, t, k); return d; }));
     if (ids.length > 3000) lst.append(el("p", `Showing the first 3,000. Type in the filter to narrow it down.`, "mut")); }
   for (const d of lst.children){ const cb = d.firstChild; if (!cb?.dataset) continue; const i = +cb.dataset.i, on = isKeptL(i), waiting = on && queue.some(it => it.i === i && it.ver === L.ver);
-    d.classList.toggle("kept", on); cb.disabled = on; cb.checked = on || P.checked.has(i); d.lastChild.textContent = waiting ? "Kept, sending" : on ? "Kept ✓" : ""; if (on) P.checked.delete(i); }
+    d.classList.toggle("kept", on); cb.checked = P.checked.has(i); d.lastChild.textContent = waiting ? "Kept, sending" : on ? "Kept ✓" : ""; }
   count();
 }
-function count(){ const n = P.checked.size, shown = shownIds().length; $("pcount").textContent = `${n} selected · ${shown.toLocaleString()} shown`; $("padd").disabled = !n; $("padd").textContent = n ? `Add ${n} to sheet` : "Add to sheet"; }
+function count(){ const n = P.checked.size, shown = shownIds().length, rm = [...P.checked].filter(isKeptL).length, add = n - rm; $("pcount").textContent = `${n} selected · ${shown.toLocaleString()} shown`;
+  $("padd").disabled = !add; $("padd").textContent = add ? `Add ${add} to sheet` : "Add to sheet"; $("prem").disabled = !rm; $("prem").textContent = rm ? `Remove ${rm}` : "Remove"; }
+$("prem").addEventListener("click", () => { const l = [...P.checked].filter(isKeptL).map(i => { const so = sL(i); if (P.mb.has(i) && !so.mbid){ so.mbid = P.mb.get(i); so.keys.push(so.mbid); } return so; }); P.checked.clear(); paintPanel(); removeSongs(l); });
 $("pfilter").addEventListener("input", () => { P.filter = $("pfilter").value; paintPanel(); });
-$("pall").addEventListener("click", () => { for (const i of shownIds().slice(0, 3000)) if (!isKeptL(i)) P.checked.add(i); paintPanel(); });
+$("pall").addEventListener("click", () => { for (const i of shownIds().slice(0, 3000)) P.checked.add(i); paintPanel(); });
 $("pnone").addEventListener("click", () => { P.checked.clear(); paintPanel(); });
 $("pclose").addEventListener("click", () => history.back());
 $("padd").addEventListener("click", () => {
   if (!sheetUrl){ $("pmsg").replaceChildren("Connect your sheet first. ", btn("Connect", () => { history.back(); setTimeout(showSheetSetup, 50); })); return; }
   const add = [...P.checked].filter(i => !isKeptL(i)).sort((a, b) => P.ids.indexOf(a) - P.ids.indexOf(b));
-  for (const i of add){ const it = { id:"k-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7), title:L.T[i], writers:lrefs(L.WR[i]).map(a => L.A[a]).join(", "), via:P.via, mbid:P.mb.get(i) || "", i, ver:L.ver, at:Date.now() };
-    queue.push(it); kept.add(lkey(i)); kept.add(it.id); if (it.mbid) kept.add(it.mbid); }
-  P.checked.clear(); saveKeep(); $("pmsg").textContent = `Added ${add.length} song${add.length === 1 ? "" : "s"}.` + (navigator.onLine ? " Sending…" : " They'll send when you have a signal."); paintPanel(); paintKeep(); flush();
+  keepSongs(add.map(i => { const so = sL(i); if (P.mb.has(i) && !so.mbid){ so.mbid = P.mb.get(i); so.keys.push(so.mbid); } return so; }), P.via);
+  for (const i of [...P.checked]) if (!isKeptL(i)) P.checked.delete(i); P.checked.clear(); saveKeep(); $("pmsg").textContent = `Added ${add.length} song${add.length === 1 ? "" : "s"}.` + (navigator.onLine ? " Sending…" : " They'll send when you have a signal."); paintPanel(); paintKeep(); flush();
 });
 
 function render(){

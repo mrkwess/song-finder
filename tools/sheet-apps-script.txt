@@ -8,10 +8,10 @@ function doGet() {
   const sh = tab_(), n = sh.getLastRow() - 1;
   const rows = n > 0 ? sh.getRange(2, 1, n, COLS.length).getDisplayValues() : [];
   return reply_({ ok: true, count: rows.length, songs: rows.map(r => ({ title: r[1], writers: r[2], mbid: r[4], id: r[5] })),
-    saved: savedList_(), tables: tables_(), features: ["saved", "link", "rebuild", "sets"] });
+    saved: savedList_(), tables: tables_(), features: ["saved", "link", "rebuild", "sets", "remove"] });
 }
 
-// The app calls this to add songs, or to start or check a rebuild of the song list on GitHub. A song already on the list is skipped, so sending twice is harmless.
+// The app calls this to add or remove songs, save artists, or start or check a rebuild of the song list on GitHub. A song already on the list is skipped, so sending twice is harmless.
 function doPost(e) {
   const lock = LockService.getScriptLock();
   try {
@@ -22,6 +22,7 @@ function doPost(e) {
     if (body.action === "link") return reply_(link_(body.sheet));
     if (body.action === "save") return reply_(save_(body.items));
     if (body.action === "upsert" || body.action === "replace" || body.action === "append") return reply_(tableWrite_(body));
+    if (body.action === "remove") return reply_(remove_(body.keys, body.mode));
     const songs = body.songs;
     if (!Array.isArray(songs) || songs.length > 500) throw new Error("Expected a list of up to 500 songs");
     const sh = tab_(), n = sh.getLastRow() - 1, have = {};
@@ -132,8 +133,7 @@ function savedList_() {
 }
 function save_(items) {
   if (!Array.isArray(items) || items.length > 200) throw new Error("Expected a list of up to 200 items");
-  const lock = LockService.getScriptLock(); lock.waitLock(20000);
-  try {
+  {   // doPost already holds the lock
     const sh = savedTab_(), have = new Set(savedList_().map(x => x.type + "|" + x.mbid)), add = [];
     for (const it of items) {
       const type = text_(it.type), mbid = text_(it.mbid);
@@ -142,7 +142,32 @@ function save_(items) {
     }
     if (add.length) { const r0 = sh.getLastRow() + 1; sh.getRange(r0, 1, add.length, SCOLS.length).setValues(add); sh.getRange(r0, 1, add.length, 1).setNumberFormat("yyyy-mm-dd hh:mm"); }
     return { ok: true, added: add.length, skipped: items.length - add.length };
-  } finally { lock.releaseLock(); }
+  }
+}
+
+// ===== Removing songs from the app =====
+// Rows are matched by MusicBrainz ID or Entry ID (columns E and F). A song counts as having notes if its row has
+// anything in your own columns (G onward), it has a Details row with anything filled in, or it's placed in a show (Slots).
+// mode "safe": if any matched song has notes, remove nothing and name them, so the app can ask.
+// "plain": remove only songs without notes. "all": remove every matched row. Details and Slots rows are never touched.
+function remove_(keys, mode) {
+  if (!Array.isArray(keys) || keys.length > 5000) throw new Error("Expected a list of up to 5000 keys");
+  if (["safe", "plain", "all"].indexOf(mode) < 0) throw new Error("unknown remove mode");
+  const want = new Set(keys.map(text_).filter(Boolean)), sh = tab_(), n = sh.getLastRow() - 1;
+  if (n <= 0 || !want.size) return { ok: true, removed: 0, matched: 0, kept: 0, noted: [] };
+  const width = Math.max(sh.getLastColumn(), COLS.length), vals = sh.getRange(2, 1, n, width).getDisplayValues(), hits = [], used = usedEntries_();
+  vals.forEach((r, k) => { if ((r[4] && want.has(r[4])) || (r[5] && want.has(r[5]))) {
+    const why = r.slice(COLS.length).some(x => String(x).trim() !== "") ? "notes" : used.slots[r[5]] ? "in a show" : used.details[r[5]] ? "details" : "";
+    hits.push({ row: k + 2, title: r[1], noted: !!why, why: why }); } });
+  const noted = hits.filter(h => h.noted);
+  if (mode === "safe" && noted.length) return { ok: true, removed: 0, matched: hits.length, kept: hits.length, noted: noted.map(h => h.title + (h.why === "notes" ? "" : " (" + h.why + ")")) };
+  const go = (mode === "all" ? hits : hits.filter(h => !h.noted)).map(h => h.row).sort((a, b) => b - a);
+  if (go.length && sh.getMaxRows() - go.length <= 1) sh.insertRowsAfter(sh.getMaxRows(), 1);   // Sheets won't delete every row under the header
+  for (let i = 0; i < go.length;) {   // delete from the bottom up, in runs of neighbouring rows
+    let j = i; while (j + 1 < go.length && go[j + 1] === go[j] - 1) j++;
+    sh.deleteRows(go[j], j - i + 1); i = j + 1;
+  }
+  return { ok: true, removed: go.length, matched: hits.length, kept: hits.length - go.length, noted: [] };
 }
 
 // ===== The set builder's tabs: Details (one row per song you're working up), Shows, Sets, Slots (the index), Runs (the timing log) =====
@@ -220,4 +245,19 @@ function tableWrite_(b) {
     if (k in at) { data[at[k]] = toRow(o, data[at[k]]); changed++; } else { at[k] = data.length; data.push(toRow(o)); added++; } });
   writeAll(data);
   return { ok: true, added: added, changed: changed };
+}
+// Entry IDs the set builder uses: a Details row with anything besides its ID and title, or a place in a show.
+function usedEntries_() {
+  const out = { details: {}, slots: {} }, ss = SpreadsheetApp.getActiveSpreadsheet();
+  try {
+    [["Details", "details"], ["Slots", "slots"]].forEach(([name, k]) => {
+      const sh = ss.getSheetByName(name); if (!sh || sh.getLastRow() < 2) return;
+      const h = head_(sh), e = h.indexOf("Entry ID"); if (e < 0) return;
+      sh.getRange(2, 1, sh.getLastRow() - 1, h.length).getDisplayValues().forEach(r => {
+        if (!r[e]) return;
+        if (k === "slots" || r.some((x, i) => i !== e && h[i] !== "Title" && String(x).trim() !== "")) out[k][r[e]] = true;
+      });
+    });
+  } catch (err) {}   // if the set builder's tabs can't be read, fall back to the Songs tab's own columns
+  return out;
 }
