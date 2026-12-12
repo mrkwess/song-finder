@@ -372,7 +372,7 @@ async function fetchList(){
 async function openList(fresh){
   try {
     let s = fresh ? null : await lget(), blob = s?.blob;
-    if (!blob){ blob = await fetchList(); try { await lput(blob); } catch {} }
+    if (!blob){ blob = await fetchList(); try { await lput(blob); navigator.storage?.persist?.().catch(() => {}); } catch {} }   // ask the browser not to clear it when space runs low
     bar("Getting the song list ready…", [], .05); await tick();
     const text = await new Response(blob.stream().pipeThrough(new DecompressionStream("gzip"))).text(), lines = text.split("\n"), head = lines[0].split("\t");
     if (head[0] !== "SONGFINDER") throw new Error("the file isn't a song list");
@@ -505,7 +505,7 @@ function localSongCard(h, c){
   if (og){ const o = el("div"); o.className = "by"; o.append(el("span", "Earliest known recording"), nameBtn(lartist(oa)), el("small", og[0])); c.append(o); }
   c.append(el("p", `${L.P[i]} recording${L.P[i] === 1 ? "" : "s"} known.`, "mut"));
   // Outside links: searches only, so nothing to keep up to date. Lyrics can't be shown here; they open on Genius.
-  const who = [...new Set([oa, ...ps.map(p => p[0])].filter(a => a != null))].slice(0, 4), ext = (t, u) => { const a = el("a", t + " ↗"); a.className = "ext"; a.href = u; a.target = "_blank"; a.rel = "noopener"; return a; };
+  const who = [...new Set([oa, ...ps.map(p => p[0])].filter(a => a != null))].slice(0, 4);
   const lw = el("div"); lw.className = "by"; lw.append(el("span", "Listen and read"), ext("Lyrics", "https://genius.com/search?q=" + encodeURIComponent(L.T[i] + " " + (who.length ? L.A[who[0]] : ""))));
   who.forEach(a => lw.append(ext(L.A[a], "https://www.youtube.com/results?search_query=" + encodeURIComponent(L.T[i] + " " + L.A[a]))));
   if (!who.length) lw.append(ext("YouTube", "https://www.youtube.com/results?search_query=" + encodeURIComponent(L.T[i])));
@@ -526,11 +526,13 @@ function localPersonCard(h, c){
       main.forEach(m => { const d = el("div"); d.append(nameBtn(lartist(m.a)), el("small", " " + yrs(m.by, m.ey, m.op))); box.append(d); }); c.append(box);
       if (inf.members.length > main.length) c.append(section(`All ${inf.members.length} members, with years`, false, b => { const ms = [...inf.members].sort((x, y) => (x.by || "9999").localeCompare(y.by || "9999")); const rows = () => ms.map(m => () => row(L.A[m.a], yrs(m.by, m.ey, m.op) || "years not listed", () => open1(lartist(m.a)), "la" + m.a)); pager(b, rows, () => ms.length)(); })); }
     if (played.length){ const kf = el("div", null, "mem"); kf.append(el("span", "Known for", "lab")); const own = i => (lpairs(L.PF[i]).find(p => p[0] === a) || [0, 0])[1]; [...played].sort((x, y) => own(y) - own(x) || x - y).slice(0, 5).forEach(i => kf.append(nameBtn(lsong(i)))); c.append(kf); }
+    c.append(albumsSection(() => lmbid("a", a), { ...lartist(a) }));
     if (inf.related.length) c.append(section(`Related bands (${inf.related.length})`, false, b => inf.related.forEach(x => b.append(row(L.A[x.a], "shares " + x.via.map(v => L.A[v]).join(", "), () => open1(lartist(x.a)), "la" + x.a)))));
     if (played.length) c.append(playedSec(false));
     if (wrote.length) c.append(wroteSec());
   } else {
     if (wrote.length || !inf?.bands.length) c.append(wroteSec());
+    if (played.length) c.append(albumsSection(() => lmbid("a", a), { ...lartist(a) }));
     if (inf?.bands.length) c.append(section(`Member of ${inf.bands.length} band${inf.bands.length === 1 ? "" : "s"}`, true, b => inf.bands.forEach(x => b.append(row(L.A[x.a], yrs(x.by, x.ey, x.op) || "years not listed", () => open1(lartist(x.a)), "la" + x.a)))));
     if (played.length) c.append(playedSec(false));
   }
@@ -680,6 +682,7 @@ function performed(h, tok){
 }
 function personCard(h, c, tok){
   const about = el("p"); about.className = "mut about"; c.append(about, wrote(h, tok), performed(h, tok));
+  c.append(albumsSection(async () => h.id, { type:"artist", id:h.id, name:h.name }));
   const rest = el("div"); c.append(rest);
   load(rest, tok, () => mbGet(K.artist.lookup(h.id), { ttl:TTL.lookup, what:`lookup artist ${h.name}`, stillWanted:() => token === tok, slim:x => ({ v:2, rec:K.artist.slimRecord(x) }) }), d => {
     const x = d.rec; about.textContent = [x.type, x.from, x.life, x.genres.slice(0, 3).join(", ")].filter(Boolean).join(" · ");
@@ -698,6 +701,65 @@ function songCard(h, c, tok){
     if (x.performerCount) box.append(section(`Performed by ${x.performerCount} ${x.performerCount === 1 ? "artist" : "artists"}`, false, b => { const rows = () => x.performers.map(p => () => row(p.name, `${p.n} recording${p.n === 1 ? "" : "s"}`, () => open1(p), p.id)); rows.loaded = () => x.performers.length; pager(b, rows, () => x.performers.length)(); }));
     if (h.same?.length) box.append(section(`${h.same.length} likely duplicate${h.same.length > 1 ? "s" : ""}`, false, b => h.same.forEach(y => b.append(row(y.name, y.note, () => open1(y), y.id)))));
   }, "Looking up who wrote it…");
+}
+
+/* ===== ALBUMS: live from MusicBrainz, cached. An album is a "release group"; its tracks come from its earliest official release. ===== */
+const ext = (t, u) => { const a = el("a", t + " ↗"); a.className = "ext"; a.href = u; a.target = "_blank"; a.rel = "noopener"; return a; };
+// Studio albums only: album type with no extra type (live, compilation, soundtrack…), and none that only exist as bootlegs.
+// MusicBrainz lists those first, so a second page is only fetched if they fill the first.
+function albumsSection(getId, by){
+  return section("Albums", false, (b, setLabel) => { const tok = token; load(b, tok, async () => {
+    const id = await getId(); if (!id) throw new Error("this artist's MusicBrainz ID isn't available");
+    by.mbid = id; const list = [];
+    for (let off = 0; off < 300; off += 100){
+      const res = await mbGet(`release-group?artist=${id}&type=album&release-group-status=website-default&limit=100&offset=${off}&fmt=json`, { ttl:TTL.lookup, what:`albums of ${by.name}`, stillWanted:() => token === tok,
+        slim:x => ({ v:1, n:(x["release-groups"] || []).length, all:x["release-group-count"] || 0, list:(x["release-groups"] || []).filter(g => !(g["secondary-types"] || []).length).map(g => ({ id:g.id, name:g.title, date:g["first-release-date"] || "" })) }) });
+      if (!res) return null; list.push(...res.data.list);
+      if (res.data.list.length < res.data.n || off + 100 >= res.data.all) break;   // the studio albums ended on this page
+    }
+    return { data:list.sort((x, y) => (x.date || "~").padEnd(10, "~").localeCompare((y.date || "~").padEnd(10, "~")) || x.name.localeCompare(y.name)) };
+  }, list => { setLabel(`Albums (${list.length})`);
+    if (!list.length) return b.append(el("p", "MusicBrainz lists no studio albums by them.", "mut"));
+    list.forEach(g => b.append(row(g.name, g.date.slice(0, 4) || "year not listed", () => hand({ type:"album", id:g.id, name:g.name, by }), g.id))); }); });
+}
+const pickRelease = rs => { const ok = rs.filter(r => r.date), off = ok.filter(r => r.status === "Official"), pool = off.length ? off : ok.length ? ok : rs;
+  return [...pool].sort((x, y) => (x.date || "~").padEnd(10, "~").localeCompare((y.date || "~").padEnd(10, "~")) || (["XW", "US", "GB"].includes(x.country) ? 0 : 1) - (["XW", "US", "GB"].includes(y.country) ? 0 : 1))[0]?.id || null; };
+// A track's song, found in the song list on this device: same title, then the ID confirms it. Otherwise the live song card opens.
+let TI = null;
+async function localWork(w){
+  if (!L.ready || !w) return null;
+  if (!TI){ TI = new Map(); for (let i = 0; i < L.N; i++){ const k = lfold(L.T[i]); const a = TI.get(k); if (a) a.push(i); else TI.set(k, [i]); } }
+  for (const i of (TI.get(lfold(w.name)) || []).slice(0, 4)){ try { if (await lmbid("w", i) === w.id) return i; } catch { return null; } }
+  return null;
+}
+function albumCard(h, c, tok){
+  const about = el("p", "", "mut about"), by = el("div"), box = el("div"); by.className = "by"; c.append(about, by, box);
+  load(box, tok, async () => {
+    const g = await mbGet(`release-group/${h.id}?inc=artist-credits+releases&fmt=json`, { ttl:TTL.lookup, what:`lookup album ${h.name}`, stillWanted:() => token === tok,
+      slim:x => ({ v:1, date:x["first-release-date"] || "", credit:(x["artist-credit"] || []).map(a => ({ id:a.artist.id, name:a.name })), rel:pickRelease(x.releases || []) }) });
+    if (!g) return null; if (!g.data.rel) return { data:{ ...g.data, tracks:[] } };
+    const t = await mbGet(`release/${g.data.rel}?inc=recordings+artist-credits+recording-level-rels+work-rels+work-level-rels+artist-rels&fmt=json`, { ttl:TTL.lookup, what:`tracks of ${h.name}`, stillWanted:() => token === tok,
+      slim:x => ({ v:1, tracks:(x.media || []).flatMap((m, mi) => (m.tracks || []).map(tr => { const w = (tr.recording?.relations || []).find(y => y.type === "performance" && y.work)?.work;
+        return { n:(x.media.length > 1 ? (mi + 1) + "." : "") + tr.position, title:tr.title, work:w ? { id:w.id, name:w.title } : null, writers:w ? uniq((w.relations || []).filter(y => WRITER.has(y.type) && y.artist).map(y => ({ type:"artist", id:y.artist.id, name:y.artist.name }))) : [] }; })) }) });
+    if (!t) return null; return { data:{ ...g.data, tracks:t.data.tracks } };
+  }, d => {
+    about.textContent = [d.date.slice(0, 4), d.tracks.length ? `${d.tracks.length} tracks` : ""].filter(Boolean).join(" · ");
+    if (d.credit.length){ by.append(el("span", "By")); d.credit.forEach(a => by.append(nameBtn(h.by && h.by.mbid === a.id ? (({ mbid, ...x }) => x)(h.by) : { type:"artist", id:a.id, name:a.name }))); }
+    const wbox = el("div"); wbox.className = "by"; box.append(wbox);
+    const lw = el("div"); lw.className = "by"; lw.append(el("span", "Listen"), ext("YouTube", "https://www.youtube.com/results?search_query=" + encodeURIComponent(h.name + " " + d.credit.map(a => a.name).join(" ") + " full album")), ext("musicbrainz.org", "https://musicbrainz.org/release-group/" + h.id)); box.append(lw);
+    if (!d.tracks.length) return box.append(el("p", "MusicBrainz has no track list for this album.", "mut"));
+    const sec = section(`Tracks (${d.tracks.length})`, true, b => d.tracks.forEach(tr => {
+      const note = tr.work ? tr.writers.map(w => w.name).join(", ") || "writers not listed" : "not linked to a song in MusicBrainz", btn = row(`${tr.n}. ${tr.title}`, note, async () => {
+        if (!tr.work) return; const i = await tr.local; hand(i != null ? lsong(i) : { type:"work", id:tr.work.id, name:tr.work.name }); }, tr.work?.id);
+      if (!tr.work) btn.disabled = true; b.append(btn); }));
+    box.append(sec);
+    // Writers across the album: the device's song list where the song is in it (those open the richer cards), MusicBrainz otherwise.
+    d.tracks.forEach(tr => { tr.local = localWork(tr.work); });
+    Promise.all(d.tracks.map(tr => tr.local)).then(ix => { if (token !== tok) return; const n = new Map();
+      d.tracks.forEach((tr, k) => { const ws = ix[k] != null ? lrefs(L.WR[ix[k]]).map(lartist) : tr.writers; ws.forEach(w => { const e = n.get(w.name) || { h:w, c:0 }; e.c++; if (w.src) e.h = w; n.set(w.name, e); }); });
+      const top = [...n.values()].sort((x, y) => y.c - x.c).slice(0, 6); if (!top.length) return;
+      wbox.append(el("span", "Written by")); top.forEach(e => { wbox.append(nameBtn(e.h)); if (d.tracks.length > 1) wbox.append(el("small", `${e.c} song${e.c === 1 ? "" : "s"}`)); }); });
+  }, "Looking up the album…");
 }
 
 /* ===== KEEP: one tap sends a song to your Google Sheet. Songs wait on this device until they're sent. ===== */
@@ -760,12 +822,20 @@ $("sheetsave").addEventListener("click", async () => {
   const u = $("sheeturl").value.trim(), m = $("sheetmsg");
   if (!/^https:\/\/script\.google\.com\/.+\/exec$/.test(u)){ m.textContent = "That doesn't look right. It should start with https://script.google.com and end with /exec."; m.className = "bad"; return; }
   m.textContent = "Checking…"; m.className = "mut"; const old = sheetUrl; sheetUrl = u;
-  try { const d = await sheetCall(); lss("ms.sheet", u); applyRows(d);
+  try { const d = await sheetCall(); lss("ms.sheet", u); applyRows(d); linkSheet();
     $("sheetset").hidden = true; sheetInfo(`Connected to your sheet: ${d.count} song${d.count === 1 ? "" : "s"} kept.`);
     const p = pendingKeep; pendingKeep = null; paintKeep(); if (p) [...keepButtons].find(k => k.song === p)?.b.click(); else flush(); }
   catch (e){ sheetUrl = old; m.textContent = "That didn't work: " + e.message + "."; m.className = "bad"; }
 });
-sheetInfo(sheetUrl ? "Connected to your sheet." : "Keep sends songs to your Google Sheet."); refreshKept().then(flush);
+// A link from the sheet's "Open the app" tab carries the script address after the # (browsers never send that part to a server).
+// Save it, then remove it from the address bar.
+function readLink(){ const m = location.hash.match(/^#sheet=(.+)$/); if (!m) return false; history.replaceState(history.state, "", location.pathname + location.search);
+  let u = m[1]; try { u = decodeURIComponent(u); } catch {} if (!/^https:\/\/script\.google\.com\/[\w\/.-]+\/exec$/.test(u) || u === sheetUrl) return false; sheetUrl = u; lss("ms.sheet", u); return true; }
+readLink();
+addEventListener("hashchange", () => { if (readLink()){ sheetInfo("Connected to your sheet."); refreshKept().then(flush).then(linkSheet); } });   // link tapped while the app was already open
+// Once per address, ask the sheet to write that link, so any device can connect by tapping it there. An older script just says no.
+async function linkSheet(){ if (!sheetUrl || localStorage.getItem("ms.linked") === sheetUrl) return; try { await sheetCall(asSheet({ action:"link", sheet:sheetUrl })); lss("ms.linked", sheetUrl); } catch {} }
+sheetInfo(sheetUrl ? "Connected to your sheet." : "Keep sends songs to your Google Sheet."); refreshKept().then(flush).then(linkSheet);
 
 /* ===== SHOW ALL: a full list with checkboxes. Ticks survive opening a song and coming back. ===== */
 let P = null;
@@ -812,8 +882,9 @@ function render(){
   t.scrollLeft = t.scrollWidth; $("navbar").hidden = !h; $("nback").disabled = hpos <= 0; $("nfwd").disabled = hpos >= htop;
   if (!h){ const p = el("p", "Search for a song, then tap a writer to see what else they wrote."); p.className = "mut"; p.style.margin = 0; c.replaceChildren(p); return; }
   seen.add(h.id); try { localStorage.setItem("ms.seen", JSON.stringify([...seen].slice(-1500))); } catch {}
-  const k = el("span", h.type === "work" ? "Song" : "Artist"); k.className = "tag"; c.replaceChildren(k, el("h2", h.name));
-  if (h.src === "L"){ if (!L.ready){ c.append(el("p", "Opening the song list…", "mut")); } else (h.type === "work" ? localSongCard : localPersonCard)(h, c); }
+  const k = el("span", h.type === "work" ? "Song" : h.type === "album" ? "Album" : "Artist"); k.className = "tag"; c.replaceChildren(k, el("h2", h.name));
+  if (h.type === "album") albumCard(h, c, tok);
+  else if (h.src === "L"){ if (!L.ready){ c.append(el("p", "Opening the song list…", "mut")); } else (h.type === "work" ? localSongCard : localPersonCard)(h, c); }
   else (h.type === "work" ? songCard : personCard)(h, c, tok);
   const nb = $("navbar"), top = nb.getBoundingClientRect().top; if (top < 0 || top > innerHeight * .6) nb.scrollIntoView({ block:"start" });
 }
