@@ -549,7 +549,7 @@ function drawLocal(force){
   const ar = arts.map(x => ({ a:{ ...lartist(x.a), type:"lartist" }, same:[], note:anote(x.a) })), top = songs[0] ? L.P[songs[0].a.i] : 0;
   // A partial name only leads when the words are rare in song titles ("jagger" yes, "love" no).
   const first = arts[0] && 2 ** arts[0].w >= (arts[0].strong ? 1 : 3) * top && (arts[0].exact || (arts[0].strong && lfold(t).trim().split(" ").length > 1) || songs.length < 20);
-  const all = first ? [...ar, ...songs] : [...songs.slice(0, 6), ...ar, ...songs.slice(6)]; shown = all.slice(0, maxRows); hasMore = all.length > maxRows; cur = -1;
+  const sv = t.length >= 2 ? savedRank(t) : [], all = [...sv, ...(first ? [...ar, ...songs] : [...songs.slice(0, 6), ...ar, ...songs.slice(6)])]; shown = all.slice(0, maxRows); hasMore = all.length > maxRows; cur = -1;
   dd.replaceChildren(...shown.map((r, i) => { const li = el("li"), n = el("span"); li.id = "o" + i; li.setAttribute("role", "option"); n.className = "n"; n.append(el("b", r.a.name), el("small", r.note)); li.append(n);
     li.addEventListener("mousedown", e => { e.preventDefault(); choose(r); }); return li; }));
   if (hasMore){ const li = el("li", "Show more"); li.className = "more"; li.addEventListener("mousedown", e => { e.preventDefault(); more(); }); dd.append(li); }
@@ -590,6 +590,7 @@ hint();
 let chosenName = null;
 const hand = h => window.dispatchEvent(new CustomEvent("search:chosen", { detail:h }));
 function choose(r){
+  if (r.a.type === "saved"){ close(); q.blur(); q.value = chosenName = r.a.name; status(""); return hand({ type:"artist", id:r.a.id, name:r.a.name, fresh:true }); }
   if (r.a.type === "lartist"){ const { type:_, ...h } = r.a; close(); q.blur(); q.value = chosenName = h.name; status(""); return hand({ ...h, type:"artist", fresh:true }); }
   if (r.a.type === "local"){ const { type:_, ...h } = r.a; close(); q.blur(); q.value = chosenName = h.name; status(""); return hand({ ...h, type:"work", fresh:true, same:r.same }); }
   const a = r.a, k = a.type; if (k === "recording") return resolve(a, true); close(); q.blur(); q.value = chosenName = a.name; status("");
@@ -681,11 +682,12 @@ function performed(h, tok){
   });
 }
 function personCard(h, c, tok){
-  const about = el("p"); about.className = "mut about"; c.append(about, wrote(h, tok), performed(h, tok));
+  const about = el("p"); about.className = "mut about"; c.append(saveBtn(h), about, wrote(h, tok), performed(h, tok));
   c.append(albumsSection(async () => h.id, { type:"artist", id:h.id, name:h.name }));
   const rest = el("div"); c.append(rest);
   load(rest, tok, () => mbGet(K.artist.lookup(h.id), { ttl:TTL.lookup, what:`lookup artist ${h.name}`, stillWanted:() => token === tok, slim:x => ({ v:2, rec:K.artist.slimRecord(x) }) }), d => {
     const x = d.rec; about.textContent = [x.type, x.from, x.life, x.genres.slice(0, 3).join(", ")].filter(Boolean).join(" · ");
+    const det = [x.type, x.from].filter(Boolean).join(" · "); if (saveBox?.h === h) saveBox.details = det; noteVisit(h, det);
     if (x.links.length) rest.append(section(`Associated with ${x.links.length} ${x.links.length === 1 ? "artist" : "artists"}`, false, box => { const rows = () => x.links.map(l => () => row(l.name, l.rel || "", () => open1(l), l.id)); rows.loaded = () => x.links.length; pager(box, rows, () => x.links.length)(); }));
   }, "");
 }
@@ -776,7 +778,8 @@ async function sheetCall(opt){
 function applyRows(d){ const k = new Set(); for (const x of d.songs){ if (x.mbid) k.add(x.mbid); if (x.id) k.add(x.id); }
   for (const it of queue){ k.add(it.id); if (it.mbid) k.add(it.mbid); if (it.i != null) k.add("lw" + it.i + "@" + it.ver); } kept = k; saveKeep(); }
 async function refreshKept(){
-  if (!sheetUrl) return; try { const d = await sheetCall(); applyRows(d); sheetInfo(`Connected to your sheet: ${d.count} song${d.count === 1 ? "" : "s"} kept.`); paintKeep(); paintPanel(); }
+  if (!sheetUrl) return; try { const d = await sheetCall(); applyRows(d); applySaved(d); flushSaved();
+    sheetInfo(`Connected to your sheet: ${d.count} song${d.count === 1 ? "" : "s"} kept` + (Array.isArray(d.saved) && d.saved.length ? `, ${d.saved.length} artist${d.saved.length === 1 ? "" : "s"} saved.` : ".")); paintKeep(); paintPanel(); }
   catch (e){ sheetInfo("Connected to your sheet, but couldn't read it just now (" + e.message + ")."); }
 }
 async function flush(){
@@ -822,7 +825,7 @@ $("sheetsave").addEventListener("click", async () => {
   const u = $("sheeturl").value.trim(), m = $("sheetmsg");
   if (!/^https:\/\/script\.google\.com\/.+\/exec$/.test(u)){ m.textContent = "That doesn't look right. It should start with https://script.google.com and end with /exec."; m.className = "bad"; return; }
   m.textContent = "Checking…"; m.className = "mut"; const old = sheetUrl; sheetUrl = u;
-  try { const d = await sheetCall(); lss("ms.sheet", u); applyRows(d); linkSheet();
+  try { const d = await sheetCall(); lss("ms.sheet", u); applyRows(d); applySaved(d); flushSaved(); linkSheet();
     $("sheetset").hidden = true; sheetInfo(`Connected to your sheet: ${d.count} song${d.count === 1 ? "" : "s"} kept.`);
     const p = pendingKeep; pendingKeep = null; paintKeep(); if (p) [...keepButtons].find(k => k.song === p)?.b.click(); else flush(); }
   catch (e){ sheetUrl = old; m.textContent = "That didn't work: " + e.message + "."; m.className = "bad"; }
@@ -836,6 +839,43 @@ addEventListener("hashchange", () => { if (readLink()){ sheetInfo("Connected to 
 // Once per address, ask the sheet to write that link, so any device can connect by tapping it there. An older script just says no.
 async function linkSheet(){ if (!sheetUrl || localStorage.getItem("ms.linked") === sheetUrl) return; try { await sheetCall(asSheet({ action:"link", sheet:sheetUrl })); lss("ms.linked", sheetUrl); } catch {} }
 sheetInfo(sheetUrl ? "Connected to your sheet." : "Keep sends songs to your Google Sheet."); refreshKept().then(flush).then(linkSheet);
+
+/* ===== SAVED: artists found live on MusicBrainz that you keep coming back to. They join the type-ahead on every device.
+   Saved after 3 separate visits (visits within 30 minutes count once), or with the Save button. The sheet's Saved tab is the record:
+   delete a row there and the artist leaves every device, and isn't saved automatically again (the button still works). ===== */
+let saved = lsj("ms.saved", []), saveq = lsj("ms.saveq", []), visits = lsj("ms.visits", {}), sheetSaves = localStorage.getItem("ms.sheetsaves") === "1", savingNow = false, LNAMES = null;
+const saveSaved = () => { const ks = Object.keys(visits); if (ks.length > 600) ks.sort((a, b) => visits[a].last - visits[b].last).slice(0, ks.length - 500).forEach(k => delete visits[k]); lss("ms.saved", saved); lss("ms.saveq", saveq); lss("ms.visits", visits); };
+const isSaved = id => saved.some(x => x.mbid === id) || saveq.some(x => x.mbid === id);
+const inLocal = name => { if (!L.ready || !L.AF) return false; if (!LNAMES) LNAMES = new Set(L.AF); return LNAMES.has(lfold(name)); };   // already findable from the song list
+// The sheet's list replaces this device's; artists still waiting to send stay too. An older script sends no list: keep everything here.
+function applySaved(d){
+  if (!Array.isArray(d.saved)) return; sheetSaves = true; lss("ms.sheetsaves", "1");
+  const now = new Set(d.saved.map(x => x.mbid)); for (const x of saved) if (!now.has(x.mbid)) visits[x.mbid] = { n:-1, last:Date.now() };   // deleted in the sheet
+  saved = d.saved.filter(x => x.type === "artist" && x.mbid).map(x => ({ type:x.type, name:x.name, details:x.details, mbid:x.mbid })); saveSaved(); paintSave();
+}
+function saveArtist(h, details){ if (isSaved(h.id)) return; saveq.push({ type:"artist", name:h.name, details:details || "", via:trail.map(x => x.name).join(" › "), mbid:h.id }); saveSaved(); paintSave(); flushSaved(); }
+async function flushSaved(){
+  if (!sheetUrl || !sheetSaves || !saveq.length || savingNow) return; savingNow = true;
+  try { const part = saveq.slice(0, 200); await sheetCall(asSheet({ action:"save", items:part })); const sent = new Set(part.map(x => x.mbid));
+    saved.push(...part.map(({ via, ...x }) => x)); saveq = saveq.filter(x => !sent.has(x.mbid)); saveSaved(); } catch {} finally { savingNow = false; paintSave(); }
+}
+function noteVisit(h, details){
+  if (isSaved(h.id) || inLocal(h.name)) return; const v = visits[h.id] || { n:0, last:0 }, now = Date.now(); if (v.n < 0) return;
+  if (now - v.last > 30 * 60e3) v.n++; v.last = now; visits[h.id] = v; if (v.n >= 3) saveArtist(h, details); else saveSaved();
+}
+let saveBox = null;
+function saveBtn(h){ const w = el("div"), b = el("button"), note = el("small"); w.className = "keep"; b.type = "button"; w.append(b, note); saveBox = { h, w, b, note, details:"" };
+  b.addEventListener("click", () => saveArtist(h, saveBox?.details)); paintSave(); return w; }
+function paintSave(){ if (!saveBox || !saveBox.w.isConnected && saveBox.b.textContent) return; const s1 = isSaved(saveBox.h.id), waiting = saveq.some(x => x.mbid === saveBox.h.id);
+  saveBox.b.textContent = s1 ? "Saved ✓" : "Save artist"; saveBox.b.className = s1 ? "kept" : ""; saveBox.b.disabled = s1;
+  saveBox.note.textContent = !s1 ? ((visits[saveBox.h.id]?.n ?? 0) < 0 ? "You removed this artist from your sheet, so it won't be saved automatically." : "Saved automatically after 3 visits.") : waiting ? (sheetUrl && sheetSaves ? "Sending to your sheet…" : sheetUrl ? "On this device. Your sheet's script needs the update to keep it." : "On this device. Connect your sheet to keep it on every device.") : "In your sheet's Saved tab."; }
+// Type-ahead: saved artists that match, ahead of everything else (you saved them for a reason).
+function savedRank(t){
+  if (/[,+]/.test(t)) return []; const qw = lfold(t).trim().split(" ").filter(Boolean), last = qw.length - 1; if (!qw.length) return [];
+  const ids = new Set(); return [...saved, ...saveq].filter(x => { if (ids.has(x.mbid)) return false; ids.add(x.mbid); const f = lfold(x.name);
+    return qw.every((w, i) => f.includes(i === last ? " " + w : " " + w + " ")) && !inLocal(x.name); }).slice(0, 3)
+    .map(x => ({ a:{ type:"saved", id:x.mbid, name:x.name }, same:[], note:["Saved", x.details].filter(Boolean).join(" · ") }));
+}
 
 /* ===== SHOW ALL: a full list with checkboxes. Ticks survive opening a song and coming back. ===== */
 let P = null;

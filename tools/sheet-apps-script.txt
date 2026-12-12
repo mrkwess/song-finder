@@ -7,7 +7,8 @@ function doGet() {
   healLink_();
   const sh = tab_(), n = sh.getLastRow() - 1;
   const rows = n > 0 ? sh.getRange(2, 1, n, COLS.length).getDisplayValues() : [];
-  return reply_({ ok: true, count: rows.length, songs: rows.map(r => ({ title: r[1], writers: r[2], mbid: r[4], id: r[5] })) });
+  return reply_({ ok: true, count: rows.length, songs: rows.map(r => ({ title: r[1], writers: r[2], mbid: r[4], id: r[5] })),
+    saved: savedList_(), features: ["saved", "link", "rebuild"] });
 }
 
 // The app calls this to add songs, or to start or check a rebuild of the song list on GitHub. A song already on the list is skipped, so sending twice is harmless.
@@ -19,6 +20,7 @@ function doPost(e) {
     if (body.action === "status") return reply_(Object.assign({ ok: true }, status_()));
     if (body.action === "rebuild") return reply_(rebuild_());
     if (body.action === "link") return reply_(link_(body.sheet));
+    if (body.action === "save") return reply_(save_(body.items));
     const songs = body.songs;
     if (!Array.isArray(songs) || songs.length > 500) throw new Error("Expected a list of up to 500 songs");
     const sh = tab_(), n = sh.getLastRow() - 1, have = {};
@@ -108,4 +110,36 @@ function writeLink_(u) {
     sh.getRange("A2").setValue("Tap the link above on any device to open Song finder already connected to this sheet. Keep this spreadsheet private: the link contains its address.");
     sh.setColumnWidth(1, 560);
   }
+}
+
+// ===== The "Saved" tab: artists (and later other things) found live on MusicBrainz that you keep coming back to =====
+// The app saves an artist after 3 separate visits, or when you tap Save. Delete a row to remove it from every device.
+// Matching uses the Type and MusicBrainz ID columns; the others are yours to sort, rename or ignore.
+const SAVEDTAB = "Saved", SCOLS = ["Added", "Type", "Name", "Details", "Found via", "MusicBrainz ID"];
+function savedTab_() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sh = ss.getSheetByName(SAVEDTAB);
+  if (!sh) { sh = ss.insertSheet(SAVEDTAB); sh.appendRow(SCOLS); sh.setFrozenRows(1); }
+  return sh;
+}
+function savedList_() {
+  const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SAVEDTAB);
+  if (!sh) return [];
+  const n = sh.getLastRow() - 1;
+  if (n <= 0) return [];
+  return sh.getRange(2, 1, n, SCOLS.length).getDisplayValues().filter(r => r[5]).map(r => ({ type: r[1], name: r[2], details: r[3], mbid: r[5] }));
+}
+function save_(items) {
+  if (!Array.isArray(items) || items.length > 200) throw new Error("Expected a list of up to 200 items");
+  const lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    const sh = savedTab_(), have = new Set(savedList_().map(x => x.type + "|" + x.mbid)), add = [];
+    for (const it of items) {
+      const type = text_(it.type), mbid = text_(it.mbid);
+      if (!/^(artist|album)$/.test(type) || !/^[0-9a-f-]{36}$/.test(mbid) || have.has(type + "|" + mbid)) continue;
+      have.add(type + "|" + mbid); add.push([new Date(), type, text_(it.name), text_(it.details), text_(it.via), mbid]);
+    }
+    if (add.length) { const r0 = sh.getLastRow() + 1; sh.getRange(r0, 1, add.length, SCOLS.length).setValues(add); sh.getRange(r0, 1, add.length, 1).setNumberFormat("yyyy-mm-dd hh:mm"); }
+    return { ok: true, added: add.length, skipped: items.length - add.length };
+  } finally { lock.releaseLock(); }
 }
