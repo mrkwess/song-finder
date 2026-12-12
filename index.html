@@ -24,7 +24,7 @@ button.mainb{background:var(--acc);color:#fff;border:0;font-weight:600}@media(pr
 button{font:inherit;font-size:13px;padding:2px 10px;margin-left:6px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);cursor:pointer}
 label{font-size:14px}fieldset{border:0;padding:0;margin:0 0 10px;display:flex;gap:18px}.lk{font:inherit;padding:0;margin:0;border:0;background:none;color:var(--acc);text-decoration:underline;text-align:left}#trail{display:flex;gap:8px;align-items:baseline;overflow-x:auto;white-space:nowrap;font-size:14px;padding:4px 0;margin-bottom:-8px}#trail[hidden]{display:none}#trail span{color:var(--mut)}
 #chosen{min-width:0}#chosen h2{font-size:22px;line-height:1.25;margin:0 0 4px}.tag{font-size:13px;color:var(--mut)}.about{margin:0 0 10px;min-height:0}.about:empty{display:none}
-.by{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;margin:8px 0}.by span{color:var(--mut);font-size:14px;width:100%}.by small{color:var(--mut);font-size:15px}a.ext{color:var(--acc);font-size:16px;padding:4px 0}.lk.big{font-size:18px;font-weight:600;padding:6px 0}.lk.seen{color:var(--mut)}
+.by{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;margin:8px 0}.by span{color:var(--mut);font-size:14px;width:100%}.by small{color:var(--mut);font-size:15px}a.ext{color:var(--acc);font-size:16px;padding:4px 0}.wiki{margin:4px 0 10px}.wiki:empty{display:none}.wiki p{margin:0 0 2px;font-size:15px;line-height:1.45}.wiki a.ext{font-size:14px}.lk.big{font-size:18px;font-weight:600;padding:6px 0}.lk.seen{color:var(--mut)}
 .fold{border-top:1px solid var(--line);margin-top:8px}.fold>summary{padding:12px 0;font-weight:600;font-size:16px}
 .row{display:flex;flex-direction:column;align-items:flex-start;width:100%;text-align:left;font:inherit;font-size:16px;margin:0;padding:10px 8px;border:0;border-top:1px solid var(--line);border-radius:0;background:none;color:var(--ink);min-height:48px}.row span{font-weight:500;overflow-wrap:anywhere}.row small{color:var(--mut);font-size:13px}.row:hover{background:var(--soft)}.row.seen span{color:var(--mut);font-weight:400}.moreb{width:100%;margin:6px 0 4px;padding:10px;color:var(--acc);font-size:15px}.moreb[hidden]{display:none}button:focus-visible,summary:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
 #navbar{display:flex;gap:8px;margin-bottom:-6px}#navbar[hidden]{display:none}#navbar button{margin:0;padding:8px 14px;font-size:15px}#navbar button:disabled{opacity:.35}
@@ -72,7 +72,7 @@ label{font-size:14px}fieldset{border:0;padding:0;margin:0 0 10px;display:flex;ga
 <script>
 "use strict";
 /* ===== 0. CACHE: answers kept in this browser (IndexedDB), so a repeat never goes over the network ===== */
-const DAY = 864e5, TTL = { search:7 * DAY, lookup:30 * DAY }, CACHE_MAX = 600;
+const DAY = 864e5, TTL = { search:7 * DAY, lookup:30 * DAY }, CACHE_MAX = 2000;
 const Cache = (() => {
   const mem = new Map(); let db = null;
   const ready = new Promise(res => { try { const o = indexedDB.open("music-search", 1);
@@ -503,6 +503,7 @@ function localSongCard(h, c){
   const ws = lrefs(L.WR[i]); ws.length ? ws.forEach(a => by.append(nameBtn(lartist(a)))) : by.append(el("em", "MusicBrainz doesn't say")); c.append(by);
   const ps = lpairs(L.PF[i]), og = L.OG?.[i] ? L.OG[i].split(":") : null, oa = og ? parseInt(og[1], 36) : null;
   if (og){ const o = el("div"); o.className = "by"; o.append(el("span", "Earliest known recording"), nameBtn(lartist(oa)), el("small", og[0])); c.append(o); }
+  c.append(aboutBox("work", () => lmbid("w", i)));
   c.append(el("p", `${L.P[i]} recording${L.P[i] === 1 ? "" : "s"} known.`, "mut"));
   // Outside links: searches only, so nothing to keep up to date. Lyrics can't be shown here; they open on Genius.
   const who = [...new Set([oa, ...ps.map(p => p[0])].filter(a => a != null))].slice(0, 4);
@@ -519,6 +520,7 @@ function localPersonCard(h, c){
   if (a < (L.NA ?? L.A.length)){ const k = a.toString(36), re = new RegExp("(^|,)" + k + "(:|,|$)"); for (let i = 0; i < L.N; i++){ if (L.WR[i] && re.test(L.WR[i])) wrote.push(i); if (L.PF[i] && re.test(L.PF[i])) played.push(i); } }
   const list = (ids, what) => { const rows = () => ids.map(i => () => row(L.T[i], lnote(i), () => open1(lsong(i)), "lw" + i)); return b => { pager(b, rows, () => ids.length)(); b.append(btn(`Show all ${ids.length.toLocaleString()} to pick and add`, () => openPanel(`${what} ${h.name}`, ids), false, "allb")); }; };
   if (inf){ const about = [inf.type, inf.place, band || inf.type !== "Person" ? yrs(inf.by, inf.ey, !inf.ey) : ""].filter(Boolean).join(" · "); if (about) c.append(el("p", about, "mut about")); }
+  c.append(aboutBox("artist", () => lmbid("a", a)));
   const wroteSec = () => section(`Wrote ${wrote.length.toLocaleString()} song${wrote.length === 1 ? "" : "s"}`, !band, wrote.length ? list(wrote, "Songs written by") : b => b.append(el("p", "MusicBrainz doesn't list any songs written by them.", "mut")));
   const playedSec = open => section(`A main performer on ${played.length.toLocaleString()} song${played.length === 1 ? "" : "s"}`, open, list(played, "Songs performed by"));
   if (band){
@@ -682,7 +684,7 @@ function performed(h, tok){
   });
 }
 function personCard(h, c, tok){
-  const about = el("p"); about.className = "mut about"; c.append(saveBtn(h), about, wrote(h, tok), performed(h, tok));
+  const about = el("p"); about.className = "mut about"; c.append(saveBtn(h), about, aboutBox("artist", async () => h.id), wrote(h, tok), performed(h, tok));
   c.append(albumsSection(async () => h.id, { type:"artist", id:h.id, name:h.name }));
   const rest = el("div"); c.append(rest);
   load(rest, tok, () => mbGet(K.artist.lookup(h.id), { ttl:TTL.lookup, what:`lookup artist ${h.name}`, stillWanted:() => token === tok, slim:x => ({ v:2, rec:K.artist.slimRecord(x) }) }), d => {
@@ -698,11 +700,42 @@ function songCard(h, c, tok){
   load(box, tok, () => mbGet(K.work.lookup(h.id), { ttl:TTL.lookup, what:`lookup song ${h.name}`, stillWanted:() => token === tok, slim:x => ({ v:2, rec:K.work.slimRecord(x) }) }), d => {
     const x = d.rec, by = el("div"); by.className = "by"; by.append(el("span", "Written by"));
     if (x.writers.length) x.writers.forEach(w => by.append(nameBtn(w))); else by.append(el("em", "MusicBrainz doesn't say"));
-    box.append(keepBtn({ title:h.name, writers:x.writers.map(w => w.name).join(", "), mbid:h.id, keys:[h.id] }), by);
+    box.append(keepBtn({ title:h.name, writers:x.writers.map(w => w.name).join(", "), mbid:h.id, keys:[h.id] }), by, aboutBox("work", async () => h.id));
     if (x.first){ const p = el("p", `Earliest dated recording: ${x.first.name}, ${x.first.date}. Undated ones aren't counted.`); p.className = "mut"; box.append(p); }
     if (x.performerCount) box.append(section(`Performed by ${x.performerCount} ${x.performerCount === 1 ? "artist" : "artists"}`, false, b => { const rows = () => x.performers.map(p => () => row(p.name, `${p.n} recording${p.n === 1 ? "" : "s"}`, () => open1(p), p.id)); rows.loaded = () => x.performers.length; pager(b, rows, () => x.performers.length)(); }));
     if (h.same?.length) box.append(section(`${h.same.length} likely duplicate${h.same.length > 1 ? "s" : ""}`, false, b => h.same.forEach(y => b.append(row(y.name, y.note, () => open1(y), y.id)))));
   }, "Looking up who wrote it…");
+}
+
+/* ===== ABOUT: a short paragraph from Wikipedia, reached only through MusicBrainz's own link to Wikidata (never by matching names).
+   English first, then French, Spanish and other languages. Cached 30 days, including "no page". Fails quietly: no paragraph, never a broken card. ===== */
+const WLANG = ["en", "fr", "es", "de", "it", "pt", "nl", "sv"], NOTWIKI = new Set(["commons", "species", "meta", "wikidata", "simple", "sources", "mediawiki", "incubator", "outreach", "wikimania", "foundation", "wikifunctions"]);
+async function wikiAbout(ent, id){
+  const key = `wiki:${ent}/${id}`, hit = Cache.get(key, TTL.lookup); if (hit?.fresh) return hit.data;
+  const r = await mbGet(`${ent}/${id}?inc=url-rels&fmt=json`, { ttl:TTL.lookup, what:`links of ${ent}`, slim:x => ({ v:1, rels:(x.relations || []).filter(y => y.type === "wikidata" || y.type === "wikipedia").map(y => y.url?.resource).filter(Boolean) }) });
+  if (!r) return null; let lang = "", title = "";
+  const qid = r.data.rels.map(u => u.match(/wikidata\.org\/wiki\/(Q\d+)/)?.[1]).find(Boolean);
+  if (qid){ const w = await fetch(`https://www.wikidata.org/w/api.php?action=wbgetentities&ids=${qid}&props=sitelinks&format=json&origin=*`); if (!w.ok) throw new Error("Wikidata " + w.status);
+    const sl = (await w.json()).entities?.[qid]?.sitelinks || {};
+    const pick = WLANG.find(l => sl[l + "wiki"]) || Object.keys(sl).map(k => k.match(/^([a-z_]+)wiki$/)?.[1]).find(l => l && !NOTWIKI.has(l));
+    if (pick){ lang = pick.replace(/_/g, "-"); title = sl[pick + "wiki"].title; } }
+  if (!title){ const m = r.data.rels.map(u => u.match(/^https?:\/\/([a-z-]+)\.wikipedia\.org\/wiki\/(.+)$/)).find(Boolean); if (m){ lang = m[1]; try { title = decodeURIComponent(m[2]).replace(/_/g, " "); } catch { title = m[2]; } } }
+  let data = null;
+  if (title){ const sr = await fetch(`https://${lang}.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(title.replace(/ /g, "_"))}`);
+    if (sr.ok){ const j = await sr.json(); if (j.type !== "disambiguation" && j.extract) data = { lang, text:j.extract, url:j.content_urls?.mobile?.page || j.content_urls?.desktop?.page || `https://${lang}.wikipedia.org/wiki/${encodeURIComponent(title)}` }; }
+    else if (sr.status !== 404) throw new Error("Wikipedia " + sr.status); }
+  Cache.set(key, data); return data;
+}
+// The first few sentences, about 300 characters.
+const clip = t => { const ss = t.match(/[^.!?]+[.!?]+(\s|$)|[^.!?]+$/g) || [t]; let out = ""; for (const x of ss){ if (out && (out + x).length > 320) break; out += x; } out = out.trim();
+  return out.length > 420 ? out.slice(0, 400).replace(/\s+\S*$/, "") + "…" : out; };
+const langName = l => { try { return new Intl.DisplayNames(["en"], { type:"language" }).of(l); } catch { return l; } };
+// Started after the card's own requests, so it never delays them.
+function aboutBox(ent, getId){
+  const box = el("div", null, "wiki"), tok = token;
+  setTimeout(async () => { try { const id = await getId(); if (!id || token !== tok) return; const d = await wikiAbout(ent, id); if (!d || token !== tok) return;
+    box.append(el("p", clip(d.text)), ext(`Read more on ${d.lang === "en" ? "" : langName(d.lang) + " "}Wikipedia`, d.url)); } catch {} }, 0);
+  return box;
 }
 
 /* ===== ALBUMS: live from MusicBrainz, cached. An album is a "release group"; its tracks come from its earliest official release. ===== */
@@ -735,7 +768,7 @@ async function localWork(w){
   return null;
 }
 function albumCard(h, c, tok){
-  const about = el("p", "", "mut about"), by = el("div"), box = el("div"); by.className = "by"; c.append(about, by, box);
+  const about = el("p", "", "mut about"), by = el("div"), box = el("div"); by.className = "by"; c.append(about, by, aboutBox("release-group", async () => h.id), box);
   load(box, tok, async () => {
     const g = await mbGet(`release-group/${h.id}?inc=artist-credits+releases&fmt=json`, { ttl:TTL.lookup, what:`lookup album ${h.name}`, stillWanted:() => token === tok,
       slim:x => ({ v:1, date:x["first-release-date"] || "", credit:(x["artist-credit"] || []).map(a => ({ id:a.artist.id, name:a.name })), rel:pickRelease(x.releases || []) }) });
