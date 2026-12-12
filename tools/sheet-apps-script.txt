@@ -8,7 +8,7 @@ function doGet() {
   const sh = tab_(), n = sh.getLastRow() - 1;
   const rows = n > 0 ? sh.getRange(2, 1, n, COLS.length).getDisplayValues() : [];
   return reply_({ ok: true, count: rows.length, songs: rows.map(r => ({ title: r[1], writers: r[2], mbid: r[4], id: r[5] })),
-    saved: savedList_(), features: ["saved", "link", "rebuild"] });
+    saved: savedList_(), tables: tables_(), features: ["saved", "link", "rebuild", "sets"] });
 }
 
 // The app calls this to add songs, or to start or check a rebuild of the song list on GitHub. A song already on the list is skipped, so sending twice is harmless.
@@ -21,6 +21,7 @@ function doPost(e) {
     if (body.action === "rebuild") return reply_(rebuild_());
     if (body.action === "link") return reply_(link_(body.sheet));
     if (body.action === "save") return reply_(save_(body.items));
+    if (body.action === "upsert" || body.action === "replace" || body.action === "append") return reply_(tableWrite_(body));
     const songs = body.songs;
     if (!Array.isArray(songs) || songs.length > 500) throw new Error("Expected a list of up to 500 songs");
     const sh = tab_(), n = sh.getLastRow() - 1, have = {};
@@ -142,4 +143,81 @@ function save_(items) {
     if (add.length) { const r0 = sh.getLastRow() + 1; sh.getRange(r0, 1, add.length, SCOLS.length).setValues(add); sh.getRange(r0, 1, add.length, 1).setNumberFormat("yyyy-mm-dd hh:mm"); }
     return { ok: true, added: add.length, skipped: items.length - add.length };
   } finally { lock.releaseLock(); }
+}
+
+// ===== The set builder's tabs: Details (one row per song you're working up), Shows, Sets, Slots (the index), Runs (the timing log) =====
+// Columns are found by their header, so you can reorder them or add your own: a new column in Details shows up in the set builder.
+// Rows are matched by their ID columns, never by row number, so sorting or filtering the tabs is safe.
+const STABS = {
+  Details: ["Entry ID", "Title", "Key", "Tempo", "Meter", "Feel", "Energy", "Duration", "Chart", "Lyrics", "Recording", "Demo", "Notes"],
+  Shows: ["Show ID", "Name", "Type", "Date", "Start", "Length (min)", "Gap (sec)", "Context", "Status"],
+  Sets: ["Show ID", "Set", "Target (min)", "Flex (min)"],
+  Slots: ["Show ID", "Set", "Pos", "Entry ID", "Title", "Tempo target", "Energy target", "Optional", "Key here", "Note"],
+  Runs: ["Run ID", "Show ID", "Set", "Pos", "Entry ID", "Event", "Time"]
+};
+// Kept as plain text so Sheets never turns 3:45 into a time, 2027-01-15 into a date, or an ID into a number.
+const STEXT = { "Entry ID":1, "Show ID":1, "Run ID":1, "Title":1, "Key":1, "Meter":1, "Feel":1, "Duration":1, "Chart":1, "Lyrics":1, "Recording":1, "Demo":1, "Notes":1,
+  "Name":1, "Type":1, "Date":1, "Start":1, "Context":1, "Status":1, "Optional":1, "Key here":1, "Note":1, "Event":1, "Time":1 };
+function stab_(name) {
+  if (!STABS[name]) throw new Error("unknown tab " + name);
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sh = ss.getSheetByName(name);
+  if (!sh) { sh = ss.insertSheet(name); sh.appendRow(STABS[name]); sh.setFrozenRows(1); }
+  return sh;
+}
+function head_(sh) { return sh.getRange(1, 1, 1, Math.max(1, sh.getLastColumn())).getDisplayValues()[0].map(h => String(h).trim()); }
+function tables_() {
+  const out = {};
+  try {
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    for (const name in STABS) {
+      const sh = ss.getSheetByName(name);
+      if (!sh || sh.getLastRow() < 2) { out[name] = []; continue; }
+      const h = head_(sh), v = sh.getRange(2, 1, sh.getLastRow() - 1, h.length).getDisplayValues();
+      out[name] = v.filter(r => r.some(x => x !== "")).map(r => { const o = {}; h.forEach((k, i) => { if (k) o[k] = r[i]; }); return o; });
+    }
+  } catch (e) { out.error = String(e.message || e); }   // never gets in the way of listing songs
+  return out;
+}
+// upsert: rows matched on the key columns are updated (only the fields sent), others are added.
+// replace: every row matching "match" is removed, then "rows" are added. Used for a show's sets and slots, which are small.
+// append: rows are added (the Runs log only ever grows).
+function tableWrite_(b) {
+  const sh = stab_(b.tab), rows = Array.isArray(b.rows) ? b.rows : [];
+  if (rows.length > 1000) throw new Error("Expected up to 1000 rows");
+  let h = head_(sh);
+  const cell = (k, v) => { v = v == null ? "" : String(v).slice(0, 45000); return STEXT[k] || v === "" || isNaN(Number(v)) ? v : Number(v); };
+  const n = sh.getLastRow() - 1, data = n > 0 ? sh.getRange(2, 1, n, h.length).getValues() : [];
+  const textCols = h.map((k, i) => STEXT[k] ? i : -1).filter(i => i >= 0);
+  const writeAll = all => {
+    if (n > 0) sh.getRange(2, 1, n, h.length).clearContent();
+    if (!all.length) return;
+    textCols.forEach(i => sh.getRange(2, i + 1, all.length, 1).setNumberFormat("@"));
+    sh.getRange(2, 1, all.length, h.length).setValues(all);
+  };
+  const toRow = (o, base) => h.map((k, i) => k in o ? cell(k, o[k]) : (base ? base[i] : ""));
+  if (b.action === "append") {
+    if (!rows.length) return { ok: true, added: 0 };
+    const r0 = sh.getLastRow() + 1;
+    textCols.forEach(i => sh.getRange(r0, i + 1, rows.length, 1).setNumberFormat("@"));
+    sh.getRange(r0, 1, rows.length, h.length).setValues(rows.map(o => toRow(o)));
+    return { ok: true, added: rows.length };
+  }
+  if (b.action === "replace") {
+    const m = b.match || {}, keys = Object.keys(m);
+    if (!keys.length) throw new Error("replace needs a match");
+    const idx = keys.map(k => h.indexOf(k));
+    if (idx.some(i => i < 0)) throw new Error("no column " + keys.join(", "));
+    const keep = data.filter(r => !idx.every((i, j) => String(r[i]) === String(m[keys[j]])));
+    writeAll(keep.concat(rows.map(o => toRow(o))));
+    return { ok: true, removed: data.length - keep.length, added: rows.length };
+  }
+  const key = Array.isArray(b.key) && b.key.length ? b.key : [STABS[b.tab][0]], ki = key.map(k => h.indexOf(k));
+  if (ki.some(i => i < 0)) throw new Error("no column " + key.join(", "));
+  const at = {}; data.forEach((r, i) => { at[ki.map(j => String(r[j])).join("|")] = i; });
+  let added = 0, changed = 0;
+  rows.forEach(o => { const k = key.map(x => String(o[x] == null ? "" : o[x])).join("|");
+    if (k in at) { data[at[k]] = toRow(o, data[at[k]]); changed++; } else { at[k] = data.length; data.push(toRow(o)); added++; } });
+  writeAll(data);
+  return { ok: true, added: added, changed: changed };
 }

@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1f6f6b"><link rel="manifest" href="manifest.json">
+<title>Set builder</title><style>
+:root{--bg:#f4f5f2;--s:#fff;--ink:#1d2421;--mut:#5d6a64;--line:#d9dfdb;--acc:#1f6f6b;--soft:#e3efed;--bad:#b24a3b;--warn:#a86a12;
+--c-chart:#2f6fb3;--c-lyr:#8a4fb0;--c-rec:#c0532b;--c-demo:#2e8a4f}
+@media(prefers-color-scheme:dark){:root{--bg:#141917;--s:#1c2320;--ink:#e6ece9;--mut:#9aa8a1;--line:#2e3833;--acc:#5fb3ad;--soft:#1f3331;--bad:#e58a7b;--warn:#e0a84a;color-scheme:dark}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,sans-serif}
+main{max-width:760px;margin:0 auto;padding:18px 14px 90px;display:grid;gap:14px}
+h1{font-size:22px;margin:0}h2{font-size:18px;margin:0 0 8px}h3{font-size:16px;margin:0}.mut{color:var(--mut);font-size:14px}
+.card{background:var(--s);border:1px solid var(--line);border-radius:10px;padding:14px}
+button{font:inherit;font-size:15px;padding:8px 14px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);cursor:pointer}
+button.main{background:var(--acc);color:#fff;border:0;font-weight:600}@media(prefers-color-scheme:dark){button.main{color:#04121c}}
+button.sm{font-size:13px;padding:4px 9px}button.lk{border:0;background:none;padding:0;color:var(--acc);text-decoration:underline;font-size:inherit}
+button:disabled{opacity:.4}
+input,select,textarea{font:inherit;font-size:16px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--s);color:var(--ink);width:100%}
+textarea{font:14px/1.45 ui-monospace,monospace;min-height:160px}
+label{display:block;font-size:13px;color:var(--mut);margin:0 0 3px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.top{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.top h1{flex:1}
+.row{display:flex;gap:10px;align-items:center;padding:9px 4px;border-top:1px solid var(--line)}.row:first-child{border-top:0}
+.row .t{flex:1;min-width:0}.row .t b{font-weight:600;overflow-wrap:anywhere}.row .t small{display:block;color:var(--mut);font-size:13px}
+.tap{cursor:pointer}.tap:hover{background:var(--soft)}
+.chips{display:inline-flex;gap:6px;flex-wrap:wrap;font-size:12px;color:var(--mut)}.chips span{white-space:nowrap}
+.dots{display:inline-flex;gap:5px;flex:none}.dot{width:22px;height:22px;border-radius:50%;border:2px solid var(--c);color:var(--c);background:none;padding:0;font-size:11px;font-weight:700;line-height:18px;text-align:center}
+.dot.on{background:var(--c);color:#fff}.dot:not(.on){opacity:.45;cursor:default}
+.sum{display:flex;gap:12px;flex-wrap:wrap;align-items:baseline;font-size:14px;margin:6px 0 2px}.ok{color:var(--acc)}.over{color:var(--bad);font-weight:600}.under{color:var(--warn)}
+.slot{display:flex;gap:8px;align-items:center;padding:8px 2px;border-top:1px solid var(--line)}.slot .n{width:22px;color:var(--mut);font-size:13px;text-align:right;flex:none}
+.slot .t{flex:1;min-width:0}.slot .t b{font-weight:600}.slot .t small{display:block;color:var(--mut);font-size:12px}.slot.opt .t b{font-style:italic}.slot.empty .t b{color:var(--mut);font-weight:400}
+.slot .ctl{display:flex;gap:4px;flex:none}.slot .ctl button{padding:3px 8px;font-size:13px}
+.seg{display:inline-flex;gap:0}.seg button{border-radius:0;margin:0;padding:6px 10px}.seg button:first-child{border-radius:8px 0 0 8px}.seg button:last-child{border-radius:0 8px 8px 0}.seg button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+#status{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding:8px 14px calc(8px + env(safe-area-inset-bottom));font-size:13px;color:var(--mut);display:flex;gap:10px;align-items:center}
+#status .bad{color:var(--bad)}
+dialog{border:1px solid var(--line);border-radius:12px;background:var(--s);color:var(--ink);padding:14px;width:min(640px,94vw);max-height:88vh}
+dialog::backdrop{background:rgba(0,0,0,.45)}dialog .list{max-height:58vh;overflow:auto;margin-top:8px}
+pre.chart{white-space:pre-wrap;font:15px/1.5 ui-monospace,monospace;margin:0}
+.hint{font-size:13px;color:var(--mut);margin:4px 0 0}
+/* stage */
+body.stage{background:#000;color:#eee}body.stage main{max-width:none;padding:10px 12px 100px}
+.stg-now{font-size:34px;font-weight:700;line-height:1.15}.stg-meta{font-size:18px;color:#9ab}.stg-clock{font-size:20px;font-variant-numeric:tabular-nums}
+.stg-btns{display:flex;gap:10px;flex-wrap:wrap}.stg-btns button{font-size:20px;padding:16px 22px;background:#1b2a28;color:#eee;border:1px solid #2e4a46}
+.stg-btns button.go{background:#1f6f6b;border-color:#1f6f6b;color:#fff;flex:1;min-width:160px}
+.stg-list .slot{border-color:#222}.stg-list .slot .t b{font-size:19px}.stg-list .slot.done{opacity:.35}.stg-list .slot.cur{background:#10302d}
+body.stage .card{background:#0c0f0e;border-color:#222}body.stage .mut,body.stage .slot .t small{color:#89a}
+body.stage button{background:#151a19;color:#ddd;border-color:#2a3331}
+body.stage #status{background:#000;border-color:#222;color:#789}
+</style></head><body><main id="app"></main>
+<div id="status"><span id="stx">Starting…</span><span style="flex:1"></span><button class="sm" id="syncb" type="button">Sync now</button></div>
+<dialog id="dlg"></dialog>
+<script>
+"use strict";
+/* ======================================================================================================
+   Set builder. One page, no server of its own. Everything lives on this device first (localStorage) and is sent
+   to the same Google Sheet Song finder uses, through its Apps Script. The sheet is the record; the device is a copy
+   that works with no signal. The index (Shows, Sets, Slots) is tiny; song details are stored once and shared.
+   ====================================================================================================== */
+const $ = id => document.getElementById(id);
+const el = (tag, props, ...kids) => { const e = document.createElement(tag); if (props) for (const k in props){ const v = props[k];
+  if (k === "class") e.className = v; else if (k.startsWith("on")) e.addEventListener(k.slice(2), v); else if (k === "style") e.style.cssText = v;
+  else if (v === true) e.setAttribute(k, ""); else if (v !== false && v != null) e.setAttribute(k, v); }
+  for (const c of kids.flat()) if (c != null && c !== false) e.append(c.nodeType ? c : String(c)); return e; };
+const lsj = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch { return d; } };
+const lss = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } };
+const uid = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+
+/* ---------- STORE: the one door to the sheet (notion 9). Swap this block to change where data lives. ---------- */
+const TABS = { Details:["Entry ID"], Shows:["Show ID"] };
+const sheetUrl = (() => { try { const v = localStorage.getItem("ms.sheet") || ""; return v.startsWith('"') ? JSON.parse(v) : v; } catch { return ""; } })();
+let DB = lsj("sb.db", { songs:[], Details:[], Shows:[], Sets:[], Slots:[], Runs:[], at:0 });
+let ops = lsj("sb.ops", []);   // changes waiting to reach the sheet, oldest first
+let busy = false, lastErr = "";
+function persist(){ if (!lss("sb.db", DB)) status("This device is out of room for the set builder's copy.", true); lss("sb.ops", ops); }
+// Apply one change to the local copy. The same function replays waiting changes on top of a fresh read of the sheet.
+function applyOp(db, op){
+  const t = db[op.tab] = db[op.tab] || [];
+  if (op.action === "append") t.push(...op.rows.map(r => ({ ...r })));
+  else if (op.action === "replace"){ const m = op.match, ks = Object.keys(m); db[op.tab] = t.filter(r => !ks.every(k => String(r[k]) === String(m[k]))).concat(op.rows.map(r => ({ ...r }))); }
+  else if (op.action === "songs"){ db.songs = db.songs || []; for (const x of op.songs) if (!db.songs.some(y => y.key === x.id)) db.songs.push({ ...x, key:x.id }); }
+  else if (op.action === "upsert"){ const key = op.key; for (const o of op.rows){ const f = t.find(r => key.every(k => String(r[k]) === String(o[k]))); if (f) Object.assign(f, o); else t.push({ ...o }); } }
+}
+// Queue a change. A change with the same "slot" replaces one still waiting (editing a show ten times sends it once).
+function change(op, slot){ applyOp(DB, op); if (slot){ op.slot = slot; ops = ops.filter(o => o.slot !== slot); } ops.push(op); persist(); flushSoon(); }
+let flushT = 0; function flushSoon(){ clearTimeout(flushT); flushT = setTimeout(flush, 1200); }
+async function call(body){
+  let r, txt; try { r = await fetch(sheetUrl, body ? { method:"POST", headers:{ "Content-Type":"text/plain;charset=utf-8" }, body:JSON.stringify(body) } : undefined); txt = await r.text(); }
+  catch { throw new Error(navigator.onLine ? "couldn't reach your sheet" : "no signal"); }
+  let d; try { d = JSON.parse(txt); } catch { throw new Error("your sheet's script answered with something unexpected"); }
+  if (!d.ok) throw new Error(d.error || "the sheet's script said no"); return d;
+}
+async function flush(){
+  if (!sheetUrl || busy || !ops.length) return paintStatus(); busy = true; paintStatus();
+  try { while (ops.length){ const op = ops[0], { slot, ...body } = op; await call(body); ops.shift(); lss("sb.ops", ops); } lastErr = ""; }
+  catch (e){ lastErr = e.message; } finally { busy = false; paintStatus(); }
+}
+async function refresh(){
+  if (!sheetUrl) return paintStatus();
+  busy = true; paintStatus();
+  try { const d = await call();
+    if (!d.tables || !(d.features || []).includes("sets")) { lastErr = "your sheet's script needs the set builder update (see the setup notes)"; return; }
+    const fresh = { songs:(d.songs || []).map(s => ({ ...s, key:s.id || s.mbid || ("t:" + s.title) })), at:Date.now() };
+    for (const k of ["Details", "Shows", "Sets", "Slots", "Runs"]) fresh[k] = d.tables[k] || [];
+    for (const op of ops) applyOp(fresh, op);   // changes not sent yet stay on top
+    DB = fresh; persist(); lastErr = ""; reindex(); safeRender();
+  } catch (e){ lastErr = e.message; } finally { busy = false; paintStatus(); flush(); }
+}
+function paintStatus(){ const s = $("stx"), n = ops.length;
+  if (!sheetUrl){ s.replaceChildren("Not connected to your sheet. Open Song finder from your sheet's “Open the app” link once on this device, then come back."); return; }
+  const when = DB.at ? "copy from " + new Date(DB.at).toLocaleString([], { month:"short", day:"numeric", hour:"numeric", minute:"2-digit" }) : "no copy yet";
+  s.replaceChildren(busy ? "Syncing… " : "", n ? `${n} change${n === 1 ? "" : "s"} waiting to send. ` : "Everything sent. ", el("span", { class:lastErr ? "bad" : "" }, lastErr ? "(" + lastErr + ") " : ""), when); }
+function status(msg, bad){ lastErr = bad ? msg : ""; paintStatus(); }
+
+/* ---------- SONGS: the master list joined with Details, plus measured durations from the Runs log ---------- */
+const DCOLS = ["Key", "Tempo", "Meter", "Feel", "Energy", "Duration", "Chart", "Lyrics", "Recording", "Demo", "Notes"];
+function songs(){
+  const det = new Map(DB.Details.map(d => [d["Entry ID"], d])), seen = new Set(), out = [];
+  for (const s of DB.songs){ if (seen.has(s.key)) continue; seen.add(s.key); out.push({ key:s.key, title:s.title, writers:s.writers || "", mbid:s.mbid || "", d:det.get(s.key) || {} }); }
+  for (const d of DB.Details) if (!seen.has(d["Entry ID"])){ seen.add(d["Entry ID"]); out.push({ key:d["Entry ID"], title:d.Title || "(untitled)", writers:"", d, orphan:true }); }
+  return out.sort((a, b) => a.title.localeCompare(b.title));
+}
+let SONGS = [], BYKEY = new Map();
+function reindex(){ SONGS = songs(); BYKEY = new Map(SONGS.map(s => [s.key, s])); MEAS = measure(); }
+const mmss = s => { if (s == null || !isFinite(s)) return "–"; s = Math.round(s); const neg = s < 0; s = Math.abs(s); return (neg ? "−" : "") + Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); };
+const parseDur = v => { v = String(v || "").trim(); if (!v) return null; const m = v.match(/^(\d+):(\d{1,2})$/); if (m) return +m[1] * 60 + +m[2]; const n = parseFloat(v); return isFinite(n) ? Math.round(n * 60) : null; };
+// The timing log: each "song" event starts a song, "end" closes a set, "undo" cancels the event before it.
+// Start-to-start time includes the changeover, which is what a set really spends. Median of plausible runs; junk kept in the log but left out.
+let MEAS = new Map();
+function runEvents(runId){ const ev = []; for (const r of DB.Runs.filter(r => r["Run ID"] === runId).sort((a, b) => a.Time.localeCompare(b.Time))) { if (r.Event === "undo") ev.pop(); else ev.push(r); } return ev; }
+function measure(){
+  const byRun = new Map(); for (const r of DB.Runs){ if (!byRun.has(r["Run ID"])) byRun.set(r["Run ID"], 1); }
+  const types = new Map(DB.Shows.map(s => [s["Show ID"], (s.Type || "show").toLowerCase()])), acc = new Map();
+  for (const id of byRun.keys()){ const ev = runEvents(id);
+    for (let i = 0; i < ev.length - 1; i++){ if (ev[i].Event !== "song") continue; const dt = (Date.parse(ev[i + 1].Time) - Date.parse(ev[i].Time)) / 1000;
+      const k = ev[i]["Entry ID"], t = types.get(ev[i]["Show ID"]) === "rehearsal" ? "reh" : "show"; if (!acc.has(k)) acc.set(k, { show:[], reh:[] }); acc.get(k)[t].push(dt); } }
+  const med = a => { a = a.filter(x => x >= 45 && x <= 1200).sort((x, y) => x - y); if (!a.length) return null; const m = a[a.length >> 1];
+    const b = a.filter(x => x > m * 0.6 && x < m * 1.6); return { s:b[b.length >> 1], n:b.length }; };
+  const out = new Map(); for (const [k, v] of acc){ const s = med(v.show), r = med(v.reh); const pick = s && s.n >= 2 ? { ...s, from:"shows" } : r ? { ...r, from:"rehearsals" } : s ? { ...s, from:"shows" } : null; if (pick) out.set(k, pick); }
+  return out;
+}
+const GUESS = 240;
+// How long a song takes in a set. Measured times already include the changeover; typed ones and guesses get the show's gap added.
+function songTime(key, gap){ const m = MEAS.get(key); if (m && m.n >= 2) return { s:m.s, how:"measured", label:`${mmss(m.s)} (${m.n} ${m.from})` };
+  const s = BYKEY.get(key), d = s && parseDur(s.d.Duration); if (d) return { s:d + gap, how:"typed", label:mmss(d) };
+  if (m) return { s:m.s, how:"measured", label:`${mmss(m.s)} (1 run)` }; return { s:GUESS + gap, how:"guess", label:"4:00?" }; }
+const band = t => { t = parseFloat(t); return !isFinite(t) ? "" : t < 90 ? "slow" : t <= 125 ? "mid" : "up"; };
+function chips(s){ const d = s.d, c = []; if (d.Key) c.push(d.Key); if (d.Tempo) c.push(d.Tempo + " bpm"); if (d.Meter) c.push(d.Meter); if (d.Feel) c.push(d.Feel); if (d.Energy) c.push("E" + d.Energy);
+  return el("span", { class:"chips" }, c.map(x => el("span", null, x))); }
+// Readiness dots: filled means you have it. A link opens it; text opens here, with no signal needed.
+function dots(s){ const d = s ? s.d : {}; const D = [["Chart", "C", "--c-chart"], ["Lyrics", "L", "--c-lyr"], ["Recording", "R", "--c-rec"], ["Demo", "D", "--c-demo"]];
+  return el("span", { class:"dots" }, D.map(([f, ch, c]) => { const v = (d[f] || "").trim();
+    return el("button", { type:"button", class:"dot" + (v ? " on" : ""), style:`--c:var(${c})`, title:f + (v ? "" : ": none yet"), "aria-label":f, onclick:e => { e.stopPropagation(); if (v) openRes(s, f); } }, ch); })); }
+function openRes(s, f){ const v = s.d[f].trim(); if (/^https?:\/\/\S+$/.test(v)) { window.open(v, "_blank", "noopener"); return; }
+  dialog(el("div", null, el("div", { class:"top" }, el("h2", { style:"flex:1;margin:0" }, s.title + " · " + f), el("button", { type:"button", onclick:closeDlg }, "Close")), el("pre", { class:"chart", style:"margin-top:10px" }, v))); }
+
+/* ---------- search: the same comma clues as Song finder, over the master list ---------- */
+const norm = x => String(x || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9#♭♯ ]+/g, " ").replace(/\s+/g, " ").trim();
+function search(q, list){ const clues = q.split(",").map(norm).filter(Boolean); if (!clues.length) return list;
+  const out = []; for (const s of list){ const t = norm(s.title), hay = t + " " + norm(s.writers) + " " + norm([s.d.Key, s.d.Feel, s.d.Meter, s.d.Notes].join(" "));
+    if (!clues.every(c => hay.includes(c))) continue; const c0 = clues[0]; out.push([t.startsWith(c0) ? 0 : t.includes(c0) ? 1 : 2, s]); }
+  return out.sort((a, b) => a[0] - b[0] || a[1].title.localeCompare(b[1].title)).map(x => x[1]); }
+
+/* ---------- shows: the index. A show's sets and slots are written as one small block (replace by Show ID). ---------- */
+const showOf = id => DB.Shows.find(s => s["Show ID"] === id);
+const setsOf = id => DB.Sets.filter(s => s["Show ID"] === id).sort((a, b) => a.Set - b.Set);
+const slotsOf = (id, set) => DB.Slots.filter(s => s["Show ID"] === id && (set == null || String(s.Set) === String(set))).sort((a, b) => a.Pos - b.Pos);
+const num = (v, d) => { const n = parseFloat(v); return isFinite(n) ? n : d; };
+function saveShow(sh){ change({ action:"upsert", tab:"Shows", key:["Show ID"], rows:[{ ...sh }] }, "show:" + sh["Show ID"]); }
+function saveIndex(id, sets, slots){
+  // positions are renumbered 1..n per set, so the sheet stays readable and sorting by Set then Pos gives the running order
+  const rows = []; const by = new Map(); for (const s of slots){ const k = String(s.Set); if (!by.has(k)) by.set(k, []); by.get(k).push(s); }
+  for (const [k, list] of by){ list.sort((a, b) => (+a.Pos || 0) - (+b.Pos || 0)); list.forEach((s, i) => rows.push({ ...s, "Show ID":id, Set:+k, Pos:k === "0" ? "" : i + 1, Title:(BYKEY.get(s["Entry ID"]) || {}).title || s.Title || "" })); }
+  change({ action:"replace", tab:"Sets", match:{ "Show ID":id }, rows:sets.map(s => ({ ...s, "Show ID":id })) }, "sets:" + id);
+  change({ action:"replace", tab:"Slots", match:{ "Show ID":id }, rows }, "slots:" + id);
+}
+function editIndex(id, fn){ const sets = setsOf(id).map(s => ({ ...s })), slots = slotsOf(id).map(s => ({ ...s })); fn(sets, slots); saveIndex(id, sets, slots); reindex(); render(); }
+function setTotals(id, setNo){ const sh = showOf(id), gap = num(sh["Gap (sec)"], 30), list = slotsOf(id, setNo).filter(s => s["Entry ID"]);
+  let total = 0, guesses = 0, opt = 0; for (const s of list){ const t = songTime(s["Entry ID"], gap); if (s.Optional === "yes") { opt += t.s; continue; } total += t.s; if (t.how === "guess") guesses++; }
+  return { total, opt, guesses, n:list.length }; }
+function verdict(total, target, flex){ if (!target) return ["", ""]; const d = total - target * 60, f = flex * 60;
+  if (flex === 0) return d > 0 ? ["over", mmss(d) + " over"] : d < -60 ? ["under", mmss(-d) + " short"] : ["ok", "on target"];
+  return d > f ? ["over", mmss(d - f) + " over the range"] : d < -f ? ["under", mmss(-d - f) + " short of the range"] : ["ok", "in range"]; }
+
+/* ---------- views ---------- */
+let view = lsj("sb.view", { v:"home" });
+function go(v){ view = v; lss("sb.view", v); try { history.pushState(v, ""); } catch {} render(); scrollTo(0, 0); }
+addEventListener("popstate", e => { view = e.state || { v:"home" }; lss("sb.view", view); closeDlg(); render(); });
+function render(){ document.body.classList.toggle("stage", view.v === "stage"); const app = $("app"); app.replaceChildren();
+  try { ({ home, library, song, show, stage }[view.v] || home)(app); } catch (e){ console.error(e); app.append(el("div", { class:"card" }, "Something went wrong drawing this page: " + e.message + " ", el("button", { onclick:() => go({ v:"home" }) }, "Back to shows"))); }
+  setWake(view.v === "stage"); }
+const back = (label, v) => el("button", { type:"button", onclick:() => go(v) }, "‹ " + label);
+
+function home(app){
+  app.append(el("div", { class:"top" }, el("h1", null, "Set builder"), el("button", { type:"button", onclick:() => go({ v:"library" }) }, "Songs"),
+    el("button", { type:"button", class:"main", onclick:newShow }, "New show")));
+  const list = [...DB.Shows].sort((a, b) => String(b.Date).localeCompare(String(a.Date)));
+  const c = el("div", { class:"card" }, el("h2", null, "Shows"));
+  if (!list.length) c.append(el("p", { class:"mut" }, "No shows yet. Tap New show. Songs come from your master list: keep them in Song finder, then give them a key, tempo and energy under Songs."));
+  for (const s of list){ const id = s["Show ID"], n = slotsOf(id).filter(x => +x.Set > 0 && x["Entry ID"]).length, st = slotsOf(id, 0).length;
+    c.append(el("div", { class:"row tap", onclick:() => go({ v:"show", id }) }, el("div", { class:"t" }, el("b", null, s.Name || "(unnamed)"),
+      el("small", null, [s.Type === "rehearsal" ? "Rehearsal" : "Show", s.Date, s.Start, s["Length (min)"] ? s["Length (min)"] + " min" : "", `${setsOf(id).length} set${setsOf(id).length === 1 ? "" : "s"}, ${n} placed, ${st} staged`].filter(Boolean).join(" · "))),
+      el("button", { type:"button", class:"sm", onclick:e => { e.stopPropagation(); go({ v:"stage", id }); } }, "Stage")));
+  }
+  app.append(c, el("p", { class:"hint" }, `${SONGS.length} song${SONGS.length === 1 ? "" : "s"} in your master list. Everything here works with no signal; changes go to your sheet when there is one.`));
+}
+function newShow(){ const id = uid("sh-"), sh = { "Show ID":id, Name:"New show", Type:"show", Date:new Date().toISOString().slice(0, 10), Start:"20:00", "Length (min)":"150", "Gap (sec)":"30", Context:"", Status:"planned" };
+  saveShow(sh); saveIndex(id, [{ Set:1, "Target (min)":45, "Flex (min)":5 }, { Set:2, "Target (min)":45, "Flex (min)":5 }], []); reindex(); go({ v:"show", id }); }
+
+function library(app){
+  app.append(el("div", { class:"top" }, back("Shows", { v:"home" }), el("h1", null, "Songs"), el("button", { type:"button", onclick:addByHand }, "Add by hand")));
+  const q = el("input", { type:"search", placeholder:"Title, writer, key… add a comma to narrow, like “horses, E”", value:view.q || "", autocomplete:"off" });
+  const box = el("div", { class:"card" }); const draw = () => { view.q = q.value; lss("sb.view", view); const res = search(q.value, SONGS); box.replaceChildren(el("p", { class:"mut", style:"margin:0 0 4px" }, `${res.length} of ${SONGS.length}`));
+    for (const s of res.slice(0, 300)) box.append(el("div", { class:"row tap", onclick:() => go({ v:"song", key:s.key, from:view }) }, el("div", { class:"t" }, el("b", null, s.title),
+      el("small", null, s.writers || ""), chips(s)), el("span", { class:"mut", style:"font-size:13px" }, songTime(s.key, 0).label), dots(s))); };
+  q.addEventListener("input", draw); app.append(q, box); draw(); q.focus();
+}
+function addByHand(){ const t = el("input", { placeholder:"Title" }), w = el("input", { placeholder:"Writers (optional)" });
+  dialog(el("form", { method:"dialog", onsubmit:e => { e.preventDefault(); const title = t.value.trim(); if (!title) return; const key = uid("own-");
+      // goes to the Songs tab like a kept song, so it's in your master list everywhere; the Details row holds the title too
+      change({ action:"songs", tab:"songs", songs:[{ id:key, title, writers:w.value.trim(), via:"added by hand in the set builder", mbid:"" }] });
+      change({ action:"upsert", tab:"Details", key:["Entry ID"], rows:[{ "Entry ID":key, Title:title }] }); reindex(); closeDlg(); go({ v:"song", key, from:{ v:"library" } }); } },
+    el("h2", null, "Add a song by hand"), el("p", { class:"hint" }, "For your own songs and anything not in MusicBrainz. It goes into your master list."), t, el("div", { style:"height:8px" }), w,
+    el("p", { class:"top", style:"margin:12px 0 0" }, el("button", { class:"main", type:"submit" }, "Add"), el("button", { type:"button", onclick:closeDlg }, "Cancel")))); t.focus(); }
+
+function song(app){
+  const s = BYKEY.get(view.key); if (!s){ app.append(back("Songs", { v:"library" }), el("p", null, "That song isn't in your master list any more.")); return; }
+  const d = { ...s.d }, extra = Object.keys(d).filter(k => !DCOLS.includes(k) && k !== "Entry ID" && k !== "Title");
+  const f = {}, inp = (k, props) => (f[k] = el("input", { value:d[k] || "", ...props }));
+  const save = () => { const row = { "Entry ID":s.key, Title:s.title }; for (const k in f) row[k] = f[k].value.trim(); row.Energy = energy;
+    change({ action:"upsert", tab:"Details", key:["Entry ID"], rows:[row] }, "det:" + s.key); reindex(); };
+  let energy = d.Energy || ""; const eseg = el("span", { class:"seg" }); const paintE = () => { eseg.replaceChildren(...[1, 2, 3, 4, 5].map(n => el("button", { type:"button", class:String(n) === String(energy) ? "on" : "", onclick:() => { energy = String(energy) === String(n) ? "" : String(n); paintE(); save(); } }, n))); }; paintE();
+  // tap tempo: tap along; it averages the last few taps and resets after a 2-second pause
+  let taps = []; const tapb = el("button", { type:"button", onclick:() => { const t = performance.now(); if (taps.length && t - taps.at(-1) > 2000) taps = []; taps.push(t); taps = taps.slice(-8);
+    if (taps.length >= 3){ const iv = (taps.at(-1) - taps[0]) / (taps.length - 1); f.Tempo.value = Math.round(60000 / iv); tapb.textContent = "Tap (" + f.Tempo.value + ")"; save(); } else tapb.textContent = "Tap…"; } }, "Tap");
+  const meas = MEAS.get(s.key);
+  const fld = (label, node, hint) => el("div", null, el("label", null, label), node, hint ? el("p", { class:"hint" }, hint) : null);
+  const ta = (k, ph) => (f[k] = el("textarea", { placeholder:ph }, d[k] || ""));
+  app.append(el("div", { class:"top" }, back(view.from && view.from.v === "show" ? "Show" : "Songs", view.from || { v:"library" }), el("h1", null, s.title)),
+    el("div", { class:"card" }, s.writers ? el("p", { class:"mut", style:"margin:0 0 10px" }, s.writers) : null,
+      el("div", { class:"grid" }, fld("Key(s)", inp("Key", { placeholder:"E, or C / G" })),
+        fld("Tempo (bpm)", el("div", { class:"top", style:"flex-wrap:nowrap" }, inp("Tempo", { inputmode:"numeric" }), tapb)),
+        fld("Meter", inp("Meter", { list:"meters", placeholder:"4/4" })), fld("Feel", inp("Feel", { list:"feels", placeholder:"straight" })),
+        fld("Duration (m:ss)", inp("Duration", { placeholder:"4:10" }), meas ? "Measured: " + mmss(meas.s) + ` over ${meas.n} run${meas.n === 1 ? "" : "s"} (${meas.from}), changeover included` : null)),
+      el("div", { style:"margin-top:10px" }, el("label", null, "Energy (1 calm – 5 all-out)"), eseg)),
+    el("datalist", { id:"meters" }, ["4/4", "3/4", "6/8", "12/8", "2/4", "5/4", "2/2"].map(x => el("option", { value:x }))),
+    el("datalist", { id:"feels" }, ["straight", "shuffle", "swing", "half-time", "two-feel", "ballad", "funk", "latin", "rock", "country", "gospel"].map(x => el("option", { value:x }))),
+    el("div", { class:"card" }, el("h2", null, "Chart and lyrics"), el("p", { class:"hint", style:"margin:-4px 0 8px" }, "Type or paste text, or paste a link. Text works on stage with no signal; a link needs one."),
+      fld("Chart (form and changes)", ta("Chart", "[Intro] E | A | E | B7\n[Verse] E . . . | A . E . | …")), el("div", { style:"height:8px" }), fld("Lyrics", ta("Lyrics", "Paste lyrics, or a link to them"))),
+    el("div", { class:"card" }, el("h2", null, "Recordings and notes"), el("div", { class:"grid" }, fld("Recording link", inp("Recording", { type:"url", placeholder:"YouTube, Bandcamp…" })), fld("Demo link", inp("Demo", { type:"url", placeholder:"Your Drive file" }))),
+      el("div", { style:"height:8px" }), fld("Notes", inp("Notes")), ...extra.map(k => el("div", { style:"margin-top:8px" }, fld(k, inp(k)))),
+      el("p", { class:"hint" }, "Saved as you type. Add a column to the Details tab in your sheet and it appears here.")));
+  for (const k in f) f[k].addEventListener("change", save);
+  if (s.mbid) app.append(el("p", { class:"hint" }, el("a", { href:"https://www.youtube.com/results?search_query=" + encodeURIComponent(s.title + " " + s.writers), target:"_blank", rel:"noopener" }, "Search YouTube"), " · ",
+    el("a", { href:"https://genius.com/search?q=" + encodeURIComponent(s.title), target:"_blank", rel:"noopener" }, "Search lyrics"), " · ", el("a", { href:"../#", target:"_blank" }, "Song finder")));
+}
+
+function show(app){
+  const id = view.id, sh = showOf(id); if (!sh){ go({ v:"home" }); return; }
+  const gap = num(sh["Gap (sec)"], 30), sets = setsOf(id);
+  const upd = (k, v) => { const n = { ...showOf(id), [k]:v }; saveShow(n); reindex(); render(); };
+  const fi = (label, k, props) => el("div", null, el("label", null, label), el("input", { value:sh[k] || "", ...props, onchange:e => upd(k, e.target.value.trim()) }));
+  app.append(el("div", { class:"top" }, back("Shows", { v:"home" }), el("h1", null, sh.Name || "(unnamed)"), el("button", { type:"button", class:"main", onclick:() => go({ v:"stage", id }) }, "Stage")));
+  app.append(el("details", { class:"card", open:!sets.some(s => slotsOf(id, s.Set).length) }, el("summary", null, el("b", null, "Show details")),
+    el("div", { class:"grid", style:"margin-top:10px" }, fi("Name", "Name"), el("div", null, el("label", null, "Type"), el("select", { onchange:e => upd("Type", e.target.value) },
+      ["show", "rehearsal"].map(t => el("option", { value:t, selected:(sh.Type || "show") === t }, t)))),
+      fi("Date", "Date", { type:"date" }), fi("Start", "Start", { type:"time" }), fi("Show length (min)", "Length (min)", { inputmode:"numeric" }), fi("Gap between songs (sec)", "Gap (sec)", { inputmode:"numeric" })),
+    el("div", { style:"margin-top:10px" }, el("label", null, "Context: the room, the energy, anything that shapes this show"), el("textarea", { style:"min-height:60px;font:inherit", onchange:e => upd("Context", e.target.value.trim()) }, sh.Context || "")),
+    el("p", { class:"top", style:"margin:10px 0 0" }, el("button", { type:"button", class:"sm", onclick:() => copyShow(id) }, "Copy this show"), el("button", { type:"button", class:"sm", onclick:() => delShow(id) }, "Delete show"))));
+  // the show's clock: sets plus breaks must fit the show length; breaks take up the slack
+  const len = num(sh["Length (min)"], 0) * 60, tot = sets.map(s => setTotals(id, s.Set)), played = tot.reduce((a, t) => a + t.total, 0), nb = Math.max(0, sets.length - 1);
+  const brk = nb ? (len - played) / nb : null;
+  app.append(el("div", { class:"card" }, el("div", { class:"sum" }, el("b", null, "Show: " + mmss(played) + " of music"), len ? el("span", null, "length " + mmss(len)) : null,
+    nb && len ? el("span", { class:brk < 5 * 60 ? "over" : "ok" }, `${nb} break${nb === 1 ? "" : "s"} of ${mmss(brk)} each`) : !nb && len ? el("span", { class:verdict(played, len / 60, 0)[0] }, verdict(played, len / 60, 0)[1]) : null),
+    el("p", { class:"hint" }, "Song times: measured from your Next taps when there are 2 or more runs (changeover included); otherwise typed duration plus the gap; otherwise a 4:00 guess.")));
+  sets.forEach((st, i) => app.append(setCard(id, st, tot[i], gap)));
+  app.append(el("p", null, el("button", { type:"button", onclick:() => editIndex(id, (S) => { S.push({ Set:(S.at(-1)?.Set || 0) + 1, "Target (min)":45, "Flex (min)":5 }); }) }, "Add a set")));
+  app.append(stagingCard(id, gap));
+}
+function setCard(id, st, t, gap){
+  const no = +st.Set, target = num(st["Target (min)"], 0), flex = num(st["Flex (min)"], 0), [cls, txt] = verdict(t.total, target, flex);
+  const setF = (k, v) => editIndex(id, S => { const x = S.find(s => +s.Set === no); x[k] = v; });
+  const list = slotsOf(id, no), c = el("div", { class:"card" });
+  c.append(el("div", { class:"top" }, el("h2", { style:"flex:1;margin:0" }, "Set " + no),
+    el("label", { style:"margin:0" }, "Target"), el("input", { style:"width:64px", inputmode:"numeric", value:target || "", onchange:e => setF("Target (min)", e.target.value) }),
+    el("label", { style:"margin:0" }, "± min"), el("input", { style:"width:52px", inputmode:"numeric", value:flex, title:"0 means strict", onchange:e => setF("Flex (min)", e.target.value) })),
+    el("div", { class:"sum" }, el("b", null, mmss(t.total)), el("span", { class:cls }, txt), flex === 0 ? el("span", { class:"mut" }, "strict") : null,
+      t.opt ? el("span", { class:"mut" }, "+" + mmss(t.opt) + " optional") : null, t.guesses ? el("span", { class:"under" }, t.guesses + " guessed") : null));
+  list.forEach((s, i) => c.append(slotRow(id, no, s, i, list.length, gap)));
+  c.append(el("p", { class:"top", style:"margin:10px 0 0" }, el("button", { type:"button", onclick:() => pickFor(id, no, null) }, "Add from staging"),
+    el("button", { type:"button", onclick:() => targetSlot(id, no, null) }, "Add empty slot"),
+    el("span", { style:"flex:1" }), el("button", { type:"button", class:"sm", onclick:() => { if (list.length && !confirm(`Remove set ${no}? Its songs go back to staging.`)) return;
+      editIndex(id, (S, L) => { S.splice(S.findIndex(s => +s.Set === no), 1); L.forEach(s => { if (+s.Set === no){ s.Set = 0; s.Pos = ""; } }); S.forEach((s, j) => { if (+s.Set > no){ L.forEach(x => { if (+x.Set === +s.Set) x.Set = +s.Set - 1; }); s.Set = +s.Set - 1; } }); }); } }, "Remove set")));
+  return c;
+}
+function slotRow(id, no, s, i, n, gap){
+  const sg = BYKEY.get(s["Entry ID"]), tgt = [s["Tempo target"], s["Energy target"] ? "E" + s["Energy target"] : ""].filter(Boolean).join(" ");
+  const move = d => editIndex(id, (S, L) => { const mine = L.filter(x => +x.Set === no).sort((a, b) => a.Pos - b.Pos); const j = i + d; if (j < 0 || j >= mine.length) return;
+    [mine[i].Pos, mine[j].Pos] = [mine[j].Pos, mine[i].Pos]; });
+  const me = L => L.find(x => +x.Set === no && +x.Pos === +s.Pos);
+  const t = sg ? songTime(sg.key, gap) : null;
+  return el("div", { class:"slot" + (s.Optional === "yes" ? " opt" : "") + (sg ? "" : " empty") }, el("span", { class:"n" }, i + 1),
+    el("div", { class:"t tap", onclick:() => slotMenu(id, no, s) }, el("b", null, sg ? sg.title : "Empty slot" + (tgt ? ": " + tgt : "")),
+      el("small", null, [sg ? t.label : "", s["Key here"] ? "in " + s["Key here"] : sg && sg.d.Key ? sg.d.Key : "", sg && sg.d.Tempo ? sg.d.Tempo + " bpm" : "", sg && sg.d.Energy ? "E" + sg.d.Energy : "",
+        sg && tgt ? "target " + tgt : "", s.Optional === "yes" ? "optional" : "", s.Note].filter(Boolean).join(" · "))),
+    sg ? dots(sg) : null, el("span", { class:"ctl" }, el("button", { type:"button", disabled:i === 0, "aria-label":"Up", onclick:() => move(-1) }, "↑"),
+      el("button", { type:"button", disabled:i === n - 1, "aria-label":"Down", onclick:() => move(1) }, "↓")));
+}
+function slotMenu(id, no, s){
+  const sg = BYKEY.get(s["Entry ID"]), find = L => L.find(x => +x.Set === no && +x.Pos === +s.Pos);
+  const kh = el("input", { value:s["Key here"] || "", placeholder:sg && sg.d.Key ? "usual: " + sg.d.Key : "" }), nt = el("input", { value:s.Note || "" });
+  const opt = el("input", { type:"checkbox", style:"width:auto", checked:s.Optional === "yes" });
+  const saveF = () => editIndex(id, (S, L) => { const x = find(L); if (!x) return; x["Key here"] = kh.value.trim(); x.Note = nt.value.trim(); x.Optional = opt.checked ? "yes" : ""; });
+  dialog(el("div", null, el("h2", null, sg ? sg.title : "Empty slot"),
+    el("div", { class:"grid" }, el("div", null, el("label", null, "Key for this show"), kh), el("div", null, el("label", null, "Note"), nt)),
+    el("p", null, el("label", { style:"display:flex;gap:8px;align-items:center;font-size:15px;color:inherit" }, opt, "Optional: play if there's time, drop if running late")),
+    el("p", { class:"top" }, el("button", { type:"button", class:"main", onclick:() => { saveF(); closeDlg(); } }, "Done"),
+      el("button", { type:"button", onclick:() => { closeDlg(); pickFor(id, no, s); } }, sg ? "Swap from staging" : "Fill from staging"),
+      el("button", { type:"button", onclick:() => { closeDlg(); targetSlot(id, no, s); } }, "Flow target"),
+      sg ? el("button", { type:"button", onclick:() => { closeDlg(); go({ v:"song", key:sg.key, from:{ v:"show", id } }); } }, "Song details") : null,
+      el("button", { type:"button", onclick:() => { closeDlg(); editIndex(id, (S, L) => { const x = find(L); if (!x) return; if (x["Entry ID"] && !L.some(y => +y.Set === 0 && y["Entry ID"] === x["Entry ID"])) L.push({ Set:0, "Entry ID":x["Entry ID"] }); L.splice(L.indexOf(x), 1); }); } }, sg ? "Back to staging" : "Remove"))));
+}
+// a flow target: what this spot in the set wants, before (or instead of) a particular song
+function targetSlot(id, no, s){
+  let tb = s ? s["Tempo target"] || "" : "", en = s ? s["Energy target"] || "" : "";
+  const tseg = el("span", { class:"seg" }), eseg = el("span", { class:"seg" });
+  const paint = () => { tseg.replaceChildren(...["slow", "mid", "up"].map(x => el("button", { type:"button", class:tb === x ? "on" : "", onclick:() => { tb = tb === x ? "" : x; paint(); } }, x)));
+    eseg.replaceChildren(...["1", "2", "3", "4", "5"].map(x => el("button", { type:"button", class:en === x ? "on" : "", onclick:() => { en = en === x ? "" : x; paint(); } }, x))); }; paint();
+  dialog(el("div", null, el("h2", null, "Flow target"), el("p", { class:"hint" }, "What this spot in the set calls for. Staging songs closest to it are suggested first. Tempo: slow under 90 bpm, mid 90–125, up over 125."),
+    el("p", null, el("label", null, "Tempo"), tseg), el("p", null, el("label", null, "Energy"), eseg),
+    el("p", { class:"top" }, el("button", { type:"button", class:"main", onclick:() => { closeDlg(); editIndex(id, (S, L) => {
+      if (s){ const x = L.find(y => +y.Set === no && +y.Pos === +s.Pos); if (x){ x["Tempo target"] = tb; x["Energy target"] = en; } }
+      else L.push({ Set:no, Pos:1e6, "Entry ID":"", "Tempo target":tb, "Energy target":en }); }); } }, s ? "Save" : "Add slot"), el("button", { type:"button", onclick:closeDlg }, "Cancel"))));
+}
+// how well a song fits a slot's target: 0 is perfect; songs with no data sort after ones that match
+function fit(sg, slot){ if (!slot) return 0; let d = 0; const tb = slot["Tempo target"], en = slot["Energy target"];
+  if (tb){ const b = band(sg.d.Tempo); d += b ? Math.abs(["slow", "mid", "up"].indexOf(b) - ["slow", "mid", "up"].indexOf(tb)) * 1.5 : 1; }
+  if (en){ const e = parseFloat(sg.d.Energy); d += isFinite(e) ? Math.abs(e - en) : 1; } return d; }
+function pickFor(id, no, slot, onDone){
+  const gap = num(showOf(id)["Gap (sec)"], 30), staged = slotsOf(id, 0).map(s => BYKEY.get(s["Entry ID"])).filter(Boolean);
+  const placed = new Set(slotsOf(id).filter(s => +s.Set > 0).map(s => s["Entry ID"]));
+  const t = setTotals(id, no), st = setsOf(id).find(s => +s.Set === no), left = st ? num(st["Target (min)"], 0) * 60 + num(st["Flex (min)"], 0) * 60 - t.total + (slot && slot["Entry ID"] ? songTime(slot["Entry ID"], gap).s : 0) : null;
+  const list = staged.map(sg => ({ sg, f:fit(sg, slot), t:songTime(sg.key, gap).s })).sort((a, b) => a.f - b.f || (placed.has(a.sg.key) - placed.has(b.sg.key)) || a.sg.title.localeCompare(b.sg.title));
+  const box = el("div", { class:"list" });
+  for (const x of list){ const fitsTime = left == null || x.t <= left;
+    box.append(el("div", { class:"row tap", onclick:() => { closeDlg(); place(id, no, slot, x.sg.key); onDone && onDone(); } },
+      el("div", { class:"t" }, el("b", null, x.sg.title), el("small", null, [songTime(x.sg.key, gap).label, x.sg.d.Key, x.sg.d.Tempo ? x.sg.d.Tempo + " bpm" : "", x.sg.d.Energy ? "E" + x.sg.d.Energy : "",
+        placed.has(x.sg.key) ? "already placed" : "", fitsTime ? "" : "longer than the time left"].filter(Boolean).join(" · "))), dots(x.sg))); }
+  dialog(el("div", null, el("div", { class:"top" }, el("h2", { style:"flex:1;margin:0" }, slot && slot["Entry ID"] ? "Swap " + (BYKEY.get(slot["Entry ID"]) || {}).title : "Pick from staging"), el("button", { type:"button", onclick:closeDlg }, "Close")),
+    el("p", { class:"hint" }, (slot && (slot["Tempo target"] || slot["Energy target"]) ? "Closest to the slot's target first. " : "") + (left != null ? "Time left in this set: " + mmss(left) + "." : "")),
+    list.length ? box : el("p", { class:"mut" }, "Nothing staged for this show yet. Add songs to the staging list first.")));
+}
+function place(id, no, slot, key){ editIndex(id, (S, L) => {
+  const st = L.findIndex(x => +x.Set === 0 && x["Entry ID"] === key); if (st >= 0) L.splice(st, 1);   // leaves staging…
+  if (slot){ const x = L.find(y => +y.Set === no && +y.Pos === +slot.Pos); if (x){ if (x["Entry ID"] && x["Entry ID"] !== key) L.push({ Set:0, "Entry ID":x["Entry ID"] }); x["Entry ID"] = key; return; } }   // …and a swapped-out song goes back
+  L.push({ Set:no, Pos:1e6, "Entry ID":key }); }); }
+function stagingCard(id, gap){
+  const list = slotsOf(id, 0), c = el("div", { class:"card" });
+  const placed = new Set(slotsOf(id).filter(s => +s.Set > 0).map(s => s["Entry ID"]));
+  c.append(el("div", { class:"top" }, el("h2", { style:"flex:1;margin:0" }, `Staging (${list.length})`), el("button", { type:"button", onclick:() => addToStaging(id) }, "Add songs"),
+    el("button", { type:"button", onclick:() => copyStaging(id) }, "Copy from a show")),
+    el("p", { class:"hint" }, "Your pool for this show: pick more than you need. Songs swapped out on stage come back here."));
+  const rows = list.map(s => BYKEY.get(s["Entry ID"])).filter(Boolean).sort((a, b) => (parseFloat(b.d.Energy) || 0) - (parseFloat(a.d.Energy) || 0) || a.title.localeCompare(b.title));
+  for (const sg of rows) c.append(el("div", { class:"row" }, el("div", { class:"t tap", onclick:() => go({ v:"song", key:sg.key, from:{ v:"show", id } }) }, el("b", null, sg.title),
+    el("small", null, [songTime(sg.key, gap).label, placed.has(sg.key) ? "also placed" : ""].filter(Boolean).join(" · ")), chips(sg)), dots(sg),
+    el("button", { type:"button", class:"sm", "aria-label":"Remove from staging", onclick:() => editIndex(id, (S, L) => { L.splice(L.findIndex(x => +x.Set === 0 && x["Entry ID"] === sg.key), 1); }) }, "✕")));
+  return c;
+}
+function addToStaging(id){
+  const have = new Set(slotsOf(id, 0).map(s => s["Entry ID"])), q = el("input", { type:"search", placeholder:"Search your master list", autocomplete:"off" }), box = el("div", { class:"list" }), picked = new Set();
+  const draw = () => { box.replaceChildren(...search(q.value, SONGS).slice(0, 200).map(s => { const cb = el("input", { type:"checkbox", style:"width:auto", checked:have.has(s.key) || picked.has(s.key), disabled:have.has(s.key),
+      onchange:e => e.target.checked ? picked.add(s.key) : picked.delete(s.key) });
+    return el("label", { class:"row", style:"color:inherit;font-size:15px;margin:0" }, cb, el("span", { class:"t" }, el("b", null, s.title), el("small", null, s.writers)), chips(s)); })); };
+  q.addEventListener("input", draw); draw();
+  dialog(el("div", null, el("h2", null, "Add to staging"), q, box, el("p", { class:"top", style:"margin:10px 0 0" },
+    el("button", { type:"button", class:"main", onclick:() => { closeDlg(); if (picked.size) editIndex(id, (S, L) => { for (const k of picked) L.push({ Set:0, "Entry ID":k }); }); } }, "Add"),
+    el("button", { type:"button", onclick:closeDlg }, "Cancel")))); q.focus();
+}
+function copyStaging(id){
+  const others = DB.Shows.filter(s => s["Show ID"] !== id);
+  dialog(el("div", null, el("h2", null, "Copy staging from"), others.length ? el("div", { class:"list" }, others.map(o => el("div", { class:"row tap", onclick:() => { closeDlg();
+      const have = new Set(slotsOf(id, 0).map(s => s["Entry ID"])); const keys = [...new Set(slotsOf(o["Show ID"]).map(s => s["Entry ID"]).filter(Boolean))].filter(k => !have.has(k));
+      editIndex(id, (S, L) => keys.forEach(k => L.push({ Set:0, "Entry ID":k }))); } },
+    el("div", { class:"t" }, el("b", null, o.Name), el("small", null, [o.Date, slotsOf(o["Show ID"]).filter(s => s["Entry ID"]).length + " songs (staged and placed)"].join(" · ")))))) : el("p", { class:"mut" }, "No other shows yet."),
+    el("p", null, el("button", { type:"button", onclick:closeDlg }, "Cancel"))));
+}
+function copyShow(id){ const sh = showOf(id), nid = uid("sh-"); saveShow({ ...sh, "Show ID":nid, Name:sh.Name + " (copy)", Status:"planned" });
+  saveIndex(nid, setsOf(id).map(s => ({ ...s })), slotsOf(id).map(s => ({ ...s }))); reindex(); go({ v:"show", id:nid }); }
+function delShow(id){ if (!confirm("Delete this show? Its timing log stays in the Runs tab.")) return;
+  change({ action:"replace", tab:"Shows", match:{ "Show ID":id }, rows:[] }, "show:" + id); change({ action:"replace", tab:"Sets", match:{ "Show ID":id }, rows:[] }, "sets:" + id);
+  change({ action:"replace", tab:"Slots", match:{ "Show ID":id }, rows:[] }, "slots:" + id); reindex(); go({ v:"home" }); }
+
+/* ---------- stage: one hand, dark, no signal needed. "Next" is the stopwatch. ---------- */
+let tick = 0;
+function curRun(id){ const r = lsj("sb.run." + id, null); return r && r.id ? r : null; }
+function logEv(id, run, e){ const row = { "Run ID":run.id, "Show ID":id, Set:e.Set, Pos:e.Pos ?? "", "Entry ID":e["Entry ID"] || "", Event:e.Event, Time:new Date().toISOString() };
+  change({ action:"append", tab:"Runs", rows:[row] }); }
+function stage(app){
+  const id = view.id, sh = showOf(id); if (!sh){ go({ v:"home" }); return; }
+  const gap = num(sh["Gap (sec)"], 30), sets = setsOf(id); let run = curRun(id);
+  const no = view.set || (sets[0] ? +sets[0].Set : 1), list = slotsOf(id, no).filter(s => s["Entry ID"]), ev = run ? runEvents(run.id).filter(e => +e.Set === no) : [];
+  const last = ev.at(-1), ended = last && last.Event === "end", curPos = last && last.Event === "song" ? +last.Pos : null;
+  const curIdx = curPos == null ? -1 : list.findIndex(s => +s.Pos === curPos), cur = curIdx >= 0 ? BYKEY.get(list[curIdx]["Entry ID"]) : null, nxt = list[curIdx + 1];
+  const t0 = ev.length ? Date.parse(ev[0].Time) : null;
+  const st = sets.find(s => +s.Set === no), target = st ? num(st["Target (min)"], 0) * 60 : 0;
+  // plan vs actual: where the current song should have started, against when it did
+  let planAt = 0; for (let i = 0; i < curIdx; i++) planAt += songTime(list[i]["Entry ID"], gap).s;
+  const startedAt = last && last.Event === "song" ? Date.parse(last.Time) : null, drift = startedAt && t0 ? (startedAt - t0) / 1000 - planAt : null;
+  const remain = list.slice(Math.max(0, curIdx)).filter(s => s.Optional !== "yes").reduce((a, s) => a + songTime(s["Entry ID"], gap).s, 0);
+  const clock = el("span", { class:"stg-clock" });
+  const upd = () => { const now = Date.now(); clock.textContent = t0 && !ended ? "Set " + mmss((now - t0) / 1000) + (target ? " of " + mmss(target) : "") + (startedAt ? " · song " + mmss((now - startedAt) / 1000) : "") : ""; };
+  clearInterval(tick); tick = setInterval(upd, 1000); upd();
+  const act = (e) => { if (!run){ run = { id:uid("r-") }; lss("sb.run." + id, run); } logEv(id, run, e); reindex(); render(); };
+  app.append(el("div", { class:"top" }, el("button", { type:"button", onclick:() => { clearInterval(tick); go({ v:"show", id }); } }, "‹ Edit"), el("h1", { style:"font-size:18px" }, sh.Name),
+    el("span", { class:"seg" }, sets.map(s => el("button", { type:"button", class:+s.Set === no ? "on" : "", onclick:() => go({ ...view, set:+s.Set }) }, "Set " + s.Set)))));
+  const box = el("div", { class:"card" });
+  if (cur) box.append(el("div", { class:"stg-now" }, cur.title), el("div", { class:"stg-meta" }, [list[curIdx]["Key here"] || cur.d.Key, cur.d.Tempo ? cur.d.Tempo + " bpm" : "", cur.d.Meter, cur.d.Feel, list[curIdx].Note].filter(Boolean).join(" · ")),
+    el("div", { style:"margin:8px 0" }, dots(cur)));
+  else box.append(el("div", { class:"stg-now" }, ended ? "Set " + no + " done" : list.length ? "Ready: " + (BYKEY.get(list[0]["Entry ID"]) || {}).title : "No songs in set " + no));
+  box.append(el("div", { class:"stg-meta" }, clock, " ", drift != null ? el("b", { style:"color:" + (Math.abs(drift) < 60 ? "#7c9" : "#e9a") }, drift > 0 ? mmss(drift) + " behind" : mmss(-drift) + " ahead") : "",
+    target && t0 && !ended ? el("span", null, " · planned finish " + mmss((Date.now() - t0) / 1000 + remain - (startedAt ? (Date.now() - startedAt) / 1000 : 0)) + " / " + mmss(target)) : ""));
+  const btns = el("div", { class:"stg-btns", style:"margin-top:12px" });
+  if (!ended){ if (nxt) btns.append(el("button", { type:"button", class:"go", onclick:() => act({ Set:no, Pos:nxt.Pos, "Entry ID":nxt["Entry ID"], Event:"song" }) },
+      (curIdx < 0 ? "Start: " : "Next: ") + ((BYKEY.get(nxt["Entry ID"]) || {}).title || "")));
+    if (curIdx >= 0) btns.append(el("button", { type:"button", class:nxt ? "" : "go", onclick:() => act({ Set:no, Event:"end" }) }, "End set")); }
+  if (ev.length) btns.append(el("button", { type:"button", onclick:() => act({ Set:no, Event:"undo" }) }, "Undo"));
+  box.append(btns); app.append(box);
+  if (cur && cur.d.Chart && !/^https?:/.test(cur.d.Chart.trim())) app.append(el("details", { class:"card" }, el("summary", null, "Chart"), el("pre", { class:"chart", style:"font-size:18px;margin-top:8px" }, cur.d.Chart)));
+  const L = el("div", { class:"card stg-list" });
+  list.forEach((s, i) => { const sg = BYKEY.get(s["Entry ID"]); L.append(el("div", { class:"slot" + (i < curIdx || ended ? " done" : "") + (i === curIdx ? " cur" : "") + (s.Optional === "yes" ? " opt" : "") },
+    el("span", { class:"n" }, i + 1), el("div", { class:"t" }, el("b", null, sg ? sg.title : "?"), el("small", null, [s["Key here"] || (sg && sg.d.Key), sg && sg.d.Tempo ? sg.d.Tempo + " bpm" : "", songTime(s["Entry ID"], gap).label, s.Optional === "yes" ? "optional" : "", s.Note].filter(Boolean).join(" · "))),
+    sg ? dots(sg) : null, i > curIdx && !ended ? el("button", { type:"button", onclick:() => pickFor(id, no, s, () => go({ ...view })) }, "Swap") : null)); });
+  app.append(L, el("p", { class:"mut" }, "Next is the stopwatch: each tap marks when a song started. Undo takes back the last tap. Swap pulls from this show's staging and sends the old song back there."));
+  if (run) app.append(el("p", null, el("button", { type:"button", class:"sm", onclick:() => { if (confirm("Finish this run? The next Start begins a new one.")) { localStorage.removeItem("sb.run." + id); render(); } } }, "Finish this run")));
+}
+let wake = null; async function setWake(on){ try { if (on && !wake && navigator.wakeLock) { wake = await navigator.wakeLock.request("screen"); wake.addEventListener("release", () => { wake = null; }); } else if (!on && wake) { await wake.release(); wake = null; } } catch {} }
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && view.v === "stage") setWake(true); });
+
+// a sync that lands while you're typing waits until you leave the field, so nothing you typed is lost
+function safeRender(){ const a = document.activeElement; if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) { a.addEventListener("blur", () => setTimeout(render, 50), { once:true }); return; } render(); }
+/* ---------- dialog ---------- */
+function dialog(node){ const d = $("dlg"); d.replaceChildren(node); if (!d.open) d.showModal(); }
+function closeDlg(){ const d = $("dlg"); if (d.open) d.close(); }
+
+/* ---------- start ---------- */
+// "songs" ops go to the existing Keep endpoint (it skips songs already on the list, so sending twice is harmless)
+const _call = call; call = async body => body && body.action === "songs" ? _call({ songs:body.songs }) : _call(body);
+$("syncb").addEventListener("click", () => refresh());
+addEventListener("online", () => refresh());
+try { history.replaceState(view, ""); } catch {}
+reindex(); render(); paintStatus(); refresh();
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+</script></body></html>

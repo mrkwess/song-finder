@@ -18,3 +18,9 @@ Publish together, never separately: songs.tsv.gz, ids-<date>/, artists-<date>.ts
 To run it by hand: Python 3 with pandas, numpy and orjson; about 20 GB of free disk (8 GB less if track is cut to its 3rd and 4th columns) and 6 GB of memory.
 
 sheet-apps-script.txt is the Apps Script behind the Google Sheet. Its GitHub key is kept in the script's properties, never in the code.
+
+## Set builder (setlist/)
+
+A separate page at /setlist/ that uses the same sheet. It needs the sheet script from sheet-apps-script.txt (the version with `tables_` and `tableWrite_`): paste it into the script editor, then Manage deployments → edit → New version. The script address stays the same.
+
+Tabs it reads and writes: Details (one row per song you're working up, matched on Entry ID), Shows, Sets, Slots (the index; set 0 is staging), Runs (the timing log; only ever grows). Columns are found by header, so you can reorder them or add your own; a new Details column shows up on the song page. The script rewrites a tab's values when it saves, so formulas in your own columns of these tabs would be replaced by their values: keep formulas on a separate tab.
