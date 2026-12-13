@@ -57,6 +57,8 @@ body.stage #status{background:#000;border-color:#222;color:#789}
 .fsug[hidden]{display:none}.fsug{display:grid;border:1px solid var(--line);border-radius:6px;overflow:hidden}.fsug button{text-align:left;border:0;border-top:1px solid var(--line);border-radius:0;background:var(--s);padding:8px 10px;font-size:15px}.fsug button:first-child{border-top:0}.fsug small{display:block;color:var(--mut);font-size:12px}
 .flink{border:0;background:none;color:var(--acc);text-decoration:underline;padding:6px 0;font-size:15px}.ferr{color:var(--bad);font-size:14px}.ferr:empty{display:none}.ftext{font:15px ui-monospace,Menlo,monospace}
 .fctl{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.fctl select{width:auto;font-size:14px;padding:6px 8px}.fctl label{margin:0;font-size:14px}
+.selbar{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:6px 0 8px;font-size:14px}.row.picked{background:var(--soft)}
+.fctl button.on{background:var(--soft);border-color:var(--acc);color:var(--acc);font-weight:600}
 .fbtn.on{background:var(--soft);border-color:var(--acc);color:var(--acc);font-weight:600}
 dialog{overflow:auto}
 .apps{display:flex;gap:16px;justify-content:flex-end;align-items:baseline;font-size:14px;max-width:760px;margin:0 auto -14px;padding:10px 14px 0}.apps a{color:var(--acc);padding:8px 0}.apps b{color:var(--mut);font-weight:600}
@@ -141,7 +143,22 @@ const splitVals = (v, re, idOf) => { const out = []; for (const x of String(v ??
 // a key's identity: "A minor", "Am" and "a min" are the same key
 const keyId = k => String(k).normalize("NFKC").toLowerCase().replace(/♯/g, "#").replace(/♭/g, "b").replace(/[^a-z0-9#]+/g, "").replace(/(minor|min)$/, "m").replace(/(major|maj)$/, "").replace(/^([a-g])sharp/, "$1#").replace(/^([a-g])flat/, "$1b");
 let SONGS = [], BYKEY = new Map();
-function reindex(){ SONGS = songs(); BYKEY = new Map(SONGS.map(s => [s.key, s])); MEAS = measure(); FIELDS = makeFields(); }
+function reindex(){ SONGS = songs(); BYKEY = new Map(SONGS.map(s => [s.key, s])); MEAS = measure(); USE = usage(); FIELDS = makeFields(); }
+// Where each song sits in shows: key → Map(show ID → [{ set, pos }]). Set 0 is staging.
+let USE = new Map();
+function usage(){ const u = new Map(), known = new Set(DB.Shows.map(s => s["Show ID"]));
+  for (const x of DB.Slots){ const k = x["Entry ID"], id = x["Show ID"]; if (!k || !known.has(id)) continue; if (!u.has(k)) u.set(k, new Map()); const m = u.get(k); if (!m.has(id)) m.set(id, []); m.get(id).push({ set:+x.Set, pos:x.Pos }); }
+  return u; }
+const showCount = s => (USE.get(s.key) || new Map()).size;
+// "3 shows" on a song's row; tap for which show, set and place
+function usedBtn(s){ const n = showCount(s); if (!n) return null; const placed = [...USE.get(s.key).values()].some(l => l.some(x => x.set > 0));
+  return el("button", { type:"button", class:"lk", style:"font-size:12px;" + (placed ? "" : "color:var(--mut)"), title:placed ? "" : "staged only", onclick:e => { e.stopPropagation(); usedIn(s); } }, n + " show" + (n === 1 ? "" : "s")); }
+function usedIn(s){ const m = USE.get(s.key) || new Map();
+  const rows = [...m].map(([id, l]) => [showOf(id), l]).sort((a, b) => String(b[0].Date).localeCompare(String(a[0].Date)));
+  dialog(el("div", null, el("div", { class:"top" }, el("h2", { style:"flex:1;margin:0" }, s.title), el("button", { type:"button", onclick:closeDlg }, "Close")),
+    el("p", { class:"hint" }, "The shows this song is in. Tap one to open it."),
+    el("div", { class:"list" }, rows.map(([sh, l]) => el("div", { class:"row tap", onclick:() => { closeDlg(); go({ v:"show", id:sh["Show ID"] }); } },
+      el("div", { class:"t" }, el("b", null, sh.Name || "(unnamed)"), el("small", null, [sh.Date, l.sort((a, b) => a.set - b.set).map(x => x.set ? `Set ${x.set}, #${x.pos}` : "staged").join(" · ")].filter(Boolean).join(" · ")))))))); }
 const mmss = s => { if (s == null || !isFinite(s)) return "–"; s = Math.round(s); const neg = s < 0; s = Math.abs(s); return (neg ? "−" : "") + Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); };
 const parseDur = v => { v = String(v || "").trim(); if (!v) return null; const m = v.match(/^(\d+):(\d{1,2})$/); if (m) return +m[1] * 60 + +m[2]; const n = parseFloat(v); return isFinite(n) ? Math.round(n * 60) : null; };
 // The timing log: each "song" event starts a song, "end" closes a set, "undo" cancels the event before it.
@@ -207,6 +224,7 @@ function makeFields(){
     { key:"demo", label:"Has demo", type:"bool", get:filled("Demo") },
     { key:"show", label:"In show", type:"member", options:() => [...DB.Shows].sort((a, b) => String(b.Date).localeCompare(String(a.Date))).map(x => ({ id:x["Show ID"], name:x.Name || "(unnamed)", note:x.Date || "" })),
       prep:r => { const sets = r.values.map(v => new Set(slotsOf(v.id).map(x => x["Entry ID"]))), inAny = s => sets.some(x => x.has(s.key)); return r.op === "in" ? inAny : s => !inAny(s); } },   // staged or placed
+    { key:"shows", label:"Number of shows", short:"shows", type:"number", get:showCount },
     { key:"notes", label:"Notes", type:"text", get:s => s.d.Notes }
   ];
   const cols = new Set(); for (const d of DB.Details) for (const k of Object.keys(d)) if (!DCOLS.includes(k) && k !== "Entry ID" && k !== "Title") cols.add(k);
@@ -229,6 +247,7 @@ const SORTS = [
   ["tempod", "Tempo, fast first", numLast(num0("Tempo"), -1)],
   ["energy", "Energy, high first", numLast(num0("Energy"), -1)],
   ["dur", "Length, short first", numLast(durOf, 1)],
+  ["used", "Most used in shows", (a, b) => showCount(b) - showCount(a) || byTitle(a, b)],
   ["new", "Newest added", (a, b) => b.n - a.n],
   ["old", "Oldest added", (a, b) => a.n - b.n]];
 let FQ = (() => { const q = lsj("sb.filter", null); return q && Array.isArray(q.rules) ? q : { match:"all", rules:[] }; })(), FOPEN = false;
@@ -294,20 +313,50 @@ function home(app){
   }
   app.append(c, el("p", { class:"hint" }, `${SONGS.length} song${SONGS.length === 1 ? "" : "s"} in your master list. Everything here works with no signal; changes go to your sheet when there is one.`));
 }
-function newShow(){ const id = uid("sh-"), sh = { "Show ID":id, Name:"New show", Type:"show", Date:new Date().toISOString().slice(0, 10), Start:"20:00", "Length (min)":"150", "Gap (sec)":"30", Context:"", Status:"planned" };
-  saveShow(sh); saveIndex(id, [{ Set:1, "Target (min)":45, "Flex (min)":5 }, { Set:2, "Target (min)":45, "Flex (min)":5 }], []); reindex(); go({ v:"show", id }); }
+function newShow(stage){ const id = uid("sh-"), sh = { "Show ID":id, Name:"New show", Type:"show", Date:new Date().toISOString().slice(0, 10), Start:"20:00", "Length (min)":"150", "Gap (sec)":"30", Context:"", Status:"planned" };
+  saveShow(sh); saveIndex(id, [{ Set:1, "Target (min)":45, "Flex (min)":5 }, { Set:2, "Target (min)":45, "Flex (min)":5 }], (Array.isArray(stage) ? stage : []).map(k => ({ Set:0, "Entry ID":k }))); reindex(); go({ v:"show", id }); }
 
 function library(app){
   app.append(el("div", { class:"top" }, back("Shows", { v:"home" }), el("h1", null, "Songs"), el("button", { type:"button", onclick:addByHand }, "Add by hand")));
   const q = el("input", { type:"search", placeholder:"Title, writer, key… add a comma to narrow, like “horses, E”", value:view.q || "", autocomplete:"off" });
-  const box = el("div", { class:"card" }); let n = 0;
-  const draw = async () => { const me = ++n; view.q = q.value; lss("sb.view", view); const res = await pickSongs(q.value, fc.ui); if (me !== n || !box.isConnected) return;
-    box.replaceChildren(el("p", { class:"mut", style:"margin:0 0 4px" }, `${res.length} of ${SONGS.length} songs in your master list` + (res.length > 300 ? " (first 300 shown)" : "")));
-    for (const s of res.slice(0, 300)) box.append(el("div", { class:"row tap", onclick:() => go({ v:"song", key:s.key, from:view }) }, el("div", { class:"t" }, el("b", null, s.title),
-      el("small", null, s.writers || ""), chips(s)), el("span", { class:"mut", style:"font-size:13px" }, songTime(s.key, 0).label), dots(s))); };
+  const box = el("div", { class:"card" }); let n = 0, res = [];
+  // Select mode: tap rows to tick them. Ticks survive filtering and sorting; "All" means every match, not just the rows on screen.
+  const selb = el("button", { type:"button", onclick:() => { SEL.on = !SEL.on; if (!SEL.on) SEL.picked.clear(); draw(); } });
+  const bar = () => { const k = [...SEL.picked].filter(x => BYKEY.has(x)), m = k.length;
+    return el("div", { class:"selbar" }, el("button", { type:"button", class:"sm", onclick:() => { res.forEach(s => SEL.picked.add(s.key)); draw(); } }, `All (${res.length})`),
+      el("button", { type:"button", class:"sm", disabled:!m, onclick:() => { SEL.picked.clear(); draw(); } }, "None"), el("span", { class:"mut" }, m + " ticked"), el("span", { style:"flex:1" }),
+      el("button", { type:"button", class:"sm main", disabled:!m, onclick:() => stageIn(k) }, m ? `Stage ${m} in…` : "Stage in…"),
+      el("button", { type:"button", class:"sm", disabled:!m, onclick:() => copyList(k) }, "Copy")); };
+  const draw = async () => { const me = ++n; view.q = q.value; lss("sb.view", view); const r = await pickSongs(q.value, fc.ui); if (me !== n || !box.isConnected) return; res = SEL.res = r;
+    selb.textContent = SEL.on ? "Done" : "Select"; selb.classList.toggle("on", SEL.on);
+    box.replaceChildren(el("p", { class:"mut", style:"margin:0 0 4px" }, `${res.length} of ${SONGS.length} songs in your master list` + (res.length > 300 ? " (first 300 shown)" : "")), ...[SEL.note ? el("p", { class:"ok", style:"margin:0 0 4px;font-size:14px" }, SEL.note) : null, SEL.on ? bar() : null].filter(Boolean));
+    SEL.note = "";
+    for (const s of res.slice(0, 300)){ const on = SEL.picked.has(s.key);
+      box.append(el("div", { class:"row tap" + (SEL.on && on ? " picked" : ""), onclick:() => { if (!SEL.on) return go({ v:"song", key:s.key, from:view }); on ? SEL.picked.delete(s.key) : SEL.picked.add(s.key); draw(); } },
+        SEL.on ? el("input", { type:"checkbox", style:"width:auto;flex:none", checked:on, tabindex:"-1", "aria-label":"Tick " + s.title }) : null,
+        el("div", { class:"t" }, el("b", null, s.title), el("small", null, s.writers || ""), el("span", { class:"chips" }, chips(s), usedBtn(s))),
+        el("span", { class:"mut", style:"font-size:13px" }, songTime(s.key, 0).label), SEL.on ? null : dots(s))); } };
   const fc = filterControls(draw);
-  q.addEventListener("input", draw); app.append(el("div", { class:"card" }, q, el("div", { style:"height:8px" }), fc.node), box); draw(); if (!FOPEN) q.focus();
+  fc.node.firstChild.firstChild.after(selb);
+  q.addEventListener("input", draw); app.append(el("div", { class:"card" }, q, el("div", { style:"height:8px" }), fc.node), box); draw(); if (!FOPEN && !SEL.on) q.focus();
 }
+const SEL = { on:false, picked:new Set(), note:"", res:[] };
+// Stage the ticked songs in a show (songs already staged there are skipped), or start a new show with them
+function stageIn(keys){
+  const list = [...DB.Shows].sort((a, b) => String(b.Date).localeCompare(String(a.Date)));
+  const put = id => { const have = new Set(slotsOf(id, 0).map(x => x["Entry ID"])), add = keys.filter(k => !have.has(k)), sh = showOf(id);
+    closeDlg(); SEL.picked.clear(); SEL.on = false; SEL.note = `Staged ${add.length} in ${sh.Name || "(unnamed)"}` + (add.length < keys.length ? ` (${keys.length - add.length} already there)` : "") + ".";
+    if (add.length) editIndex(id, (S, L) => add.forEach(k => L.push({ Set:0, "Entry ID":k }))); else render(); };
+  dialog(el("div", null, el("div", { class:"top" }, el("h2", { style:"flex:1;margin:0" }, `Stage ${keys.length} song${keys.length === 1 ? "" : "s"} in…`), el("button", { type:"button", onclick:closeDlg }, "Cancel")),
+    el("div", { class:"list" }, el("div", { class:"row tap", onclick:() => { closeDlg(); SEL.picked.clear(); SEL.on = false; newShow(keys); } }, el("div", { class:"t" }, el("b", null, "＋ New show"), el("small", null, "Starts a show with these songs staged"))),
+      list.map(o => el("div", { class:"row tap", onclick:() => put(o["Show ID"]) }, el("div", { class:"t" }, el("b", null, o.Name || "(unnamed)"),
+        el("small", null, [o.Date, slotsOf(o["Show ID"], 0).length + " staged", keys.filter(k => slotsOf(o["Show ID"], 0).some(x => x["Entry ID"] === k)).length ? keys.filter(k => slotsOf(o["Show ID"], 0).some(x => x["Entry ID"] === k)).length + " of these already there" : ""].filter(Boolean).join(" · ")))))))); }
+// Copy the ticked songs as plain text, in the order on screen: "Wild Horses (G)"
+async function copyList(keys){
+  const pos = new Map(SEL.res.map((s, i) => [s.key, i])), ordered = [...keys].sort((a, b) => (pos.get(a) ?? 1e9) - (pos.get(b) ?? 1e9));
+  const text = ordered.map(k => { const s = BYKEY.get(k); return s.title + (s.d.Key ? " (" + s.d.Key + ")" : ""); }).join("\n");
+  try { await navigator.clipboard.writeText(text); SEL.note = `Copied ${keys.length} title${keys.length === 1 ? "" : "s"}.`; render(); }
+  catch { dialog(el("div", null, el("h2", null, "Copy these"), el("p", { class:"hint" }, "Your browser didn't allow copying. Select the text and copy it."), el("textarea", { readonly:true }, text), el("p", null, el("button", { type:"button", onclick:closeDlg }, "Close")))); } }
 function addByHand(){ const t = el("input", { placeholder:"Title" }), w = el("input", { placeholder:"Writers (optional)" });
   dialog(el("form", { method:"dialog", onsubmit:e => { e.preventDefault(); const title = t.value.trim(); if (!title) return; const key = uid("own-");
       // goes to the Songs tab like a kept song, so it's in your master list everywhere; the Details row holds the title too
