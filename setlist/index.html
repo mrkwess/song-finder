@@ -69,6 +69,8 @@ body.stage #status{background:#000;border-color:#222;color:#789}
 body.selecting main{padding-bottom:150px}body.selecting #app [data-drag][data-key]:not([data-key=""]){cursor:pointer}
 .row.picked,.slot.picked{background:var(--soft);box-shadow:inset 3px 0 0 var(--acc)}
 .warnb{border:0;background:none;color:var(--warn);font-weight:700;font-size:15px;padding:2px 8px;margin-left:4px}.warnmark{color:var(--warn)}
+.grp{display:flex;gap:4px;align-items:baseline;padding:12px 4px 6px;border-top:1px solid var(--line);font-size:15px;position:sticky;top:0;background:var(--s);z-index:1}.grp b{font-weight:700}
+.also{display:block;color:var(--acc);font-size:12px}
 .setmark{color:var(--acc);font-weight:600}.infotxt{font-weight:400;color:var(--mut)}
 .flash{animation:flash 1.8s}@keyframes flash{0%,40%{background:var(--soft);box-shadow:inset 0 0 0 2px var(--acc)}100%{background:none}}
 button.sm.on{background:var(--soft);border-color:var(--acc);color:var(--acc);font-weight:600}
@@ -277,9 +279,41 @@ function filterControls(redraw){
     text:{ get:() => lsj("sb.ftext", false), set:v => lss("sb.ftext", v) } });
   fb.addEventListener("click", () => { FOPEN = !FOPEN; box.hidden = !FOPEN; paintBtn(); });
   const so = el("select", { "aria-label":"Sort", onchange:e => { lss("sb.sort", e.target.value); redraw(); } }, SORTS.map(([k, t]) => el("option", { value:k, selected:k === lsj("sb.sort", "az") }, t)));
+  const gr = el("select", { "aria-label":"Group by", onchange:e => { lss("sb.group", e.target.value); redraw(); } }, GROUPS.map(([k, t]) => el("option", { value:k, selected:k === lsj("sb.group", "none") }, t)));
   paintBtn();
-  return { node:el("div", null, el("div", { class:"fctl" }, fb, el("label", null, "Sort"), so), box), ui };
+  return { node:el("div", null, el("div", { class:"fctl" }, fb, el("label", null, "Group"), gr, el("label", null, "Sort"), so), box), ui };
 }
+/* Group by: headings, with the sort applied inside each group. A song with several writers (keys, feels, shows)
+   appears under each of them, marked "also under…"; counts of songs stay unique. Groups read A–Z, except where an
+   order means something (keys in musical order, energy high first, tempo slow to fast). */
+const BAND = { slow:"Slow (under 90 bpm)", mid:"Mid (90–125 bpm)", up:"Up (over 125 bpm)" };
+const GROUPS = [
+  ["none", "None"],
+  ["writer", "Writer", s => s.wr, "No writer listed"],
+  ["key", "Key", s => s.ks, "No key yet", (a, b) => keyRank({ ks:[a] }) - keyRank({ ks:[b] })],
+  ["feel", "Feel", s => s.fs, "No feel yet"],
+  ["meter", "Meter", s => s.ms, "No meter yet"],
+  ["energy", "Energy", s => { const e = parseFloat(s.d.Energy); return isFinite(e) ? [{ id:"e" + e, name:"Energy " + e }] : []; }, "No energy yet", (a, b) => b.name.localeCompare(a.name)],
+  ["tempo", "Tempo", s => { const b = band(s.d.Tempo); return b ? [{ id:b, name:BAND[b] }] : []; }, "No tempo yet", (a, b) => ["slow", "mid", "up"].indexOf(a.id) - ["slow", "mid", "up"].indexOf(b.id)],
+  ["show", "Show", s => [...(USE.get(s.key) || new Map()).keys()].map(id => ({ id, name:(showOf(id) || {}).Name || "(unnamed)" })), "Not in a show"]];
+const GCLOSED = new Set();   // headings folded shut, for this visit
+// songs (already filtered and sorted) → [{ g:{ id, name, n }, songs:[{ s, also }] }], or null when not grouping
+function grouped(list){ const G = GROUPS.find(x => x[0] === lsj("sb.group", "none")); if (!G || !G[2]) return null;
+  const [, , pick, noneName, order] = G, m = new Map(), none = { g:{ id:"", name:noneName }, songs:[] };
+  for (const s of list){ const vs = pick(s); if (!vs.length){ none.songs.push({ s, also:[] }); continue; }
+    for (const v of vs){ if (!m.has(v.id)) m.set(v.id, { g:{ id:v.id, name:v.name }, songs:[] }); m.get(v.id).songs.push({ s, also:vs.filter(o => o.id !== v.id).map(o => o.name) }); } }
+  const out = [...m.values()].sort((a, b) => order ? order(a.g, b.g) || a.g.name.localeCompare(b.g.name) : a.g.name.localeCompare(b.g.name)); if (none.songs.length) out.push(none);
+  return out; }
+// draws grouped or plain rows into box; row(s, also) makes one row. Stops after cap rows (repeats count).
+function paintRows(box, list, row, cap, redraw){ const gs = grouped(list); let shown = 0;
+  if (!gs){ for (const s of list.slice(0, cap)) box.append(row(s, [])); return Math.min(cap, list.length); }
+  const kind = lsj("sb.group", "none");
+  for (const { g, songs } of gs){ const k = kind + ":" + g.id, shut = GCLOSED.has(k);
+    box.append(el("div", { class:"grp tap", role:"button", "aria-expanded":String(!shut), onclick:() => { shut ? GCLOSED.delete(k) : GCLOSED.add(k); redraw(); } }, el("span", { class:"mut" }, shut ? "▸ " : "▾ "), el("b", null, g.name), el("span", { class:"mut" }, ` (${songs.length})`)));
+    if (shut) continue; for (const x of songs){ if (shown >= cap) return shown; box.append(row(x.s, x.also)); shown++; } }
+  return shown; }
+// (grouped by writer, the writers line already says it)
+const alsoNote = also => also.length && lsj("sb.group", "none") !== "writer" ? el("small", { class:"also" }, "also under " + also.join(", ")) : null;
 // search (the comma box), then the filter, then the sort
 async function pickSongs(qtext, ui){
   let test = () => true; try { test = await Filter.compile(FQ, FIELDS); ui && ui.error(""); } catch (e){ ui && ui.error("Part of the filter couldn't be checked: " + e.message); }
@@ -374,11 +408,11 @@ function library(app){
     selb.textContent = SEL.on ? "Done" : "Select"; selb.classList.toggle("on", SEL.on);
     box.replaceChildren(el("p", { class:"mut", style:"margin:0 0 4px" }, `${res.length} of ${SONGS.length} songs in your master list` + (res.length > 300 ? " (first 300 shown)" : "")), ...[SEL.note ? el("p", { class:"ok", style:"margin:0 0 4px;font-size:14px" }, SEL.note) : null, SEL.on ? bar() : null].filter(Boolean));
     SEL.note = "";
-    for (const s of res.slice(0, 300)){ const on = SEL.picked.has(s.key);
-      box.append(el("div", { class:"row tap" + (SEL.on && on ? " picked" : ""), onclick:() => { if (!SEL.on) return go({ v:"song", key:s.key, from:view }); on ? SEL.picked.delete(s.key) : SEL.picked.add(s.key); draw(); } },
+    paintRows(box, res, (s, also) => { const on = SEL.picked.has(s.key);
+      return el("div", { class:"row tap" + (SEL.on && on ? " picked" : ""), onclick:() => { if (!SEL.on) return go({ v:"song", key:s.key, from:view }); on ? SEL.picked.delete(s.key) : SEL.picked.add(s.key); draw(); } },
         SEL.on ? el("input", { type:"checkbox", style:"width:auto;flex:none", checked:on, tabindex:"-1", "aria-label":"Tick " + s.title }) : null,
-        el("div", { class:"t" }, el("b", null, s.title), el("small", null, s.writers || ""), el("span", { class:"chips" }, chips(s), usedBtn(s))),
-        el("span", { class:"mut", style:"font-size:13px" }, songTime(s.key, 0).label), SEL.on ? null : dots(s))); } };
+        el("div", { class:"t" }, el("b", null, s.title), el("small", null, s.writers || ""), alsoNote(also), el("span", { class:"chips" }, chips(s), usedBtn(s))),
+        el("span", { class:"mut", style:"font-size:13px" }, songTime(s.key, 0).label), SEL.on ? null : dots(s)); }, 300, draw); };
   const fc = filterControls(draw);
   fc.node.firstChild.firstChild.after(selb);
   q.addEventListener("input", draw); app.append(el("div", { class:"card" }, q, el("div", { style:"height:8px" }), fc.node), box); draw(); if (!FOPEN && !SEL.on) q.focus();
@@ -647,9 +681,10 @@ function addToStaging(id){
   const draw = async () => { const me = ++n, res = await pickSongs(q.value, fc.ui); if (me !== n) return; shown = res.slice(0, 200);
     cnt.replaceChildren(`${res.length} of ${SONGS.length} songs in your master list` + (res.length > 200 ? " (first 200 shown)" : "") + ` · ${now.size} staged · `,
       el("button", { type:"button", class:"lk", onclick:() => { for (const s of shown) now.add(s.key); draw(); } }, "Tick all shown"));
-    box.replaceChildren(...shown.map(s => { const cb = el("input", { type:"checkbox", style:"width:auto", checked:now.has(s.key),
-      onchange:e => { e.target.checked ? now.add(s.key) : now.delete(s.key); row.classList.toggle("picked", e.target.checked); paintSave(); } });
-      const row = el("label", { class:"row" + (now.has(s.key) ? " picked" : ""), style:"color:inherit;font-size:15px;margin:0;cursor:pointer" }, cb, el("span", { class:"t" }, el("b", null, s.title), el("small", null, s.writers)), chips(s)); return row; }));
+    box.replaceChildren(); paintRows(box, shown, (s, also) => { const cb = el("input", { type:"checkbox", style:"width:auto", checked:now.has(s.key), "data-k":s.key,
+      onchange:e => { const on = e.target.checked; on ? now.add(s.key) : now.delete(s.key);   // the same song under another heading follows
+        for (const c of box.querySelectorAll("input[data-k]")) if (c.dataset.k === s.key){ c.checked = on; c.closest(".row").classList.toggle("picked", on); } paintSave(); } });
+      return el("label", { class:"row" + (now.has(s.key) ? " picked" : ""), style:"color:inherit;font-size:15px;margin:0;cursor:pointer" }, cb, el("span", { class:"t" }, el("b", null, s.title), el("small", null, s.writers), alsoNote(also)), chips(s)); }, 400, draw);
     paintSave(); };
   const fc = filterControls(draw);
   q.addEventListener("input", draw); draw();
