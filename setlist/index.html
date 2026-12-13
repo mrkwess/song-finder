@@ -832,7 +832,7 @@ function drop(){ const to = DRAG.to, src = DRAG.src, id = view.id; unlift(); DRA
    Defaults are the phone conventions (hold then move = drag; swipe left = the row's remove action, with Undo).
    Swipe right and hold-without-moving are unassigned (no single clear meaning yet). The drag itself (where a song
    lands) is the page's own aim / drop above; gestures.js only recognizes the gesture and moves the lifted copy. */
-const USE_GESTURES_MODULE = true;   // false = the old inline gesture code (dragInit), kept until the module is proven on the phone
+const USE_GESTURES_MODULE = false;   // false = the old inline gesture code (dragInit), kept until the module is proven on the phone
 function gesturesInit(){
   DRAG.line = el("div", { class:"dropline" });
   Gestures.attach({
