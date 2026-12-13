@@ -27,6 +27,8 @@ h1{font-size:20px;margin:0 0 4px}.mut{color:var(--mut);font-size:14px}.card{back
 <li><b>Swipe left</b>: remove (red). <b>Swipe right</b>: star (green). Short swipes spring back.</li>
 <li>Tap the small button: it still works. Swiping from the button works too.</li>
 </ul>
+<p class="mut" id="env"></p>
+<label class="mut" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="raw" checked> Record raw touch events (what Chrome sends)</label>
 <div class="card"><b>List A</b><div class="list" id="A"></div></div>
 <div class="card"><b>List B</b><div class="list" id="B"></div></div>
 </main><div id="log"></div>
@@ -54,4 +56,17 @@ const g = Gestures.attach({
     clear(){ line.remove(); for (const z of document.querySelectorAll(".list.on")) z.classList.remove("on"); },
     drop(row, t){ const from = row.dataset.g === "A" ? A : B, to = t.list === "A" ? A : B, name = row.dataset.t; from.splice(from.indexOf(name), 1); to.splice(t.i, 0, name); log(`drag: ${name} → list ${t.list}, #${t.i + 1}`); draw(); } } });
 log("ready: map " + JSON.stringify(g.map));
+// Raw recorder: what the browser actually sends, and whether gestures.js stopped it. Read from window, after the module's own
+// listeners on document have run, so "stopped" shows whether the module took the event.
+$("env").textContent = `gestures.js ${window.Gestures ? "loaded" : "NOT loaded"} · touch points ${navigator.maxTouchPoints} · pointer ${matchMedia("(pointer: coarse)").matches ? "coarse" : "fine"} · ${navigator.userAgent.replace(/^.*?\) /, "").slice(0, 60)}`;
+let t0 = 0, moves = 0;
+const raw = (e, extra) => { if (!$("raw").checked) return; const t = Math.round(performance.now() - t0);
+  log(`raw ${e.type}${extra || ""} · t=${t}ms · cancelable=${e.cancelable} · stopped=${e.defaultPrevented}`); };
+addEventListener("touchstart", e => { t0 = performance.now(); moves = 0; raw(e, ` (${Math.round(e.touches[0].clientX)},${Math.round(e.touches[0].clientY)})`); });
+addEventListener("touchmove", e => { moves++; if (moves <= 3 || moves % 15 === 0) raw(e, ` #${moves}`); }, { passive:true });
+addEventListener("touchend", e => raw(e, ` after ${moves} moves`));
+addEventListener("touchcancel", e => raw(e, ` after ${moves} moves  ← the browser took over`));
+addEventListener("contextmenu", e => raw(e, "  ← long-press menu"));
+addEventListener("selectstart", e => raw(e, "  ← text selection"));
+addEventListener("pointercancel", e => raw(e));
 </script></body></html>
