@@ -27,7 +27,7 @@ label{font-size:14px}fieldset{border:0;padding:0;margin:0 0 10px;display:flex;ga
 .by{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;margin:8px 0}.by span{color:var(--mut);font-size:14px;width:100%}.by small{color:var(--mut);font-size:15px}a.ext{color:var(--acc);font-size:16px;padding:4px 0}.wiki{margin:4px 0 10px}.wiki:empty{display:none}.wiki p{margin:0 0 2px;font-size:15px;line-height:1.45}.wiki a.ext{font-size:14px}.lk.big{font-size:18px;font-weight:600;padding:6px 0}.lk.seen{color:var(--mut)}
 .fold{border-top:1px solid var(--line);margin-top:8px}.fold>summary{padding:12px 0;font-weight:600;font-size:16px}
 .row{display:flex;flex-direction:column;align-items:flex-start;width:100%;text-align:left;font:inherit;font-size:16px;margin:0;padding:10px 8px;border:0;border-top:1px solid var(--line);border-radius:0;background:none;color:var(--ink);min-height:48px}.row span{font-weight:500;overflow-wrap:anywhere}.row small{color:var(--mut);font-size:13px}.row:hover{background:var(--soft)}.row.seen span{color:var(--mut);font-weight:400}.moreb{width:100%;margin:6px 0 4px;padding:10px;color:var(--acc);font-size:15px}.moreb[hidden]{display:none}button:focus-visible,summary:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
-#navbar{display:flex;gap:8px;margin-bottom:-6px}#navbar[hidden]{display:none}#navbar button{margin:0;padding:8px 14px;font-size:15px}#navbar button:disabled{opacity:.35}
+.albnav{display:flex;gap:6px 10px;align-items:center;flex-wrap:wrap;margin:4px 0 8px}.albnav[hidden]{display:none}.albnav button{margin:0;padding:6px 10px;font-size:15px;max-width:42%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.albnav button:disabled{opacity:.35}.albnav small{color:var(--mut)}#navbar{display:flex;gap:8px;margin-bottom:-6px}#navbar[hidden]{display:none}#navbar button{margin:0;padding:8px 14px;font-size:15px}#navbar button:disabled{opacity:.35}
 #sheeturl{width:100%;font:inherit;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--s);color:var(--ink)}#sheetset button{margin:0 6px 0 0;padding:8px 14px;font-size:15px}
 .keep{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin:6px 0 4px}.keep button{margin:0;padding:9px 18px;font-size:16px;border-radius:999px;border:1px solid var(--acc);color:var(--acc);background:var(--s);font-weight:600}
 .keep button.kept{background:var(--soft);border-color:var(--soft)}.keep small{color:var(--mut);font-size:13px}
@@ -631,8 +631,13 @@ async function resolve(a, fresh){
 let trail = [], token = null;
 const seen = new Set((() => { try { return JSON.parse(localStorage.getItem("ms.seen") || "[]"); } catch { return []; } })());
 let hpos = 0, htop = 0; try { htop = +sessionStorage.getItem("ms.htop") || 0; } catch {}
-function push(){ hidePanel(); hpos = (history.state?.n ?? 0) + 1; htop = hpos; try { sessionStorage.setItem("ms.htop", htop); history.pushState({ trail, n:hpos }, ""); } catch {} render(); }
-window.addEventListener("popstate", e => { trail = e.state?.trail || []; hpos = e.state?.n ?? 0; resolving = null; render(); if (e.state?.panel) showPanel(); else hidePanel(); });
+function push(){ hidePanel(); keepY(); hpos = (history.state?.n ?? 0) + 1; htop = hpos; try { sessionStorage.setItem("ms.htop", htop); history.pushState({ trail, n:hpos }, ""); } catch {} render(); }
+window.addEventListener("popstate", e => { trail = e.state?.trail || []; hpos = e.state?.n ?? 0; resolving = null; render(e.state?.y); if (e.state?.panel) showPanel(); else hidePanel(); });
+// The scroll position is saved with each card in the history, and put back once the card's lists have loaded (unless you've scrolled by then).
+function keepY(){ try { if (history.state && !history.state.panel) history.replaceState({ ...history.state, y:scrollY }, ""); } catch {} }
+let yTimer = 0, yGive = false; ["wheel", "touchstart", "keydown"].forEach(t => addEventListener(t, () => { yGive = true; }, { passive:true }));
+function backTo(y){ clearInterval(yTimer); yGive = false; let k = 0; const go = () => { if (yGive || ++k > 15) return clearInterval(yTimer); if (document.documentElement.scrollHeight - innerHeight >= y - 2){ scrollTo(0, y); if (k > 3) clearInterval(yTimer); } };
+  go(); yTimer = setInterval(go, 100); }
 window.addEventListener("search:chosen", e => { const { fresh, ...h } = e.detail; resolving = null;
   if (trail.at(-1)?.id === h.id) return render(); trail = fresh ? [h] : [...trail, h].slice(-40); push(); });
 
@@ -640,10 +645,15 @@ const open1 = h => hand(h.src ? { src:h.src, i:h.i, type:h.type, id:h.id, name:h
 function nameBtn(h){ const b = el("button", h.name); b.type = "button"; b.className = "lk big" + (seen.has(h.id) ? " seen" : ""); b.addEventListener("click", () => open1(h)); return b; }
 function row(name, note, go, id){ const b = el("button"), n = el("span", name); b.type = "button"; b.className = "row" + (id && seen.has(id) ? " seen" : ""); b.append(n, el("small", note)); b.addEventListener("click", go); return b; }
 // A heading with a count that opens and closes a list. fill() runs the first time it opens.
+// Each card remembers which of its lists you opened or closed, so Back returns to them as you left them.
+let curCard = "", folds = new Map(); try { folds = new Map(JSON.parse(sessionStorage.getItem("ms.folds") || "[]")); } catch {}
 function section(label, startOpen, fill){
   const d = el("details"), sm = el("summary", label), box = el("div"); d.className = "fold"; d.append(sm, box); let filled = false;
+  const key = curCard + "|" + label.replace(/[\s(…].*$/, ""), was = folds.get(key);
   const run = () => { if (d.open && !filled){ filled = true; fill(box, x => { sm.textContent = x; }); } };
-  d.addEventListener("toggle", run); if (startOpen){ d.open = true; run(); } return d;
+  d.addEventListener("toggle", () => { run(); if (d.open === !!startOpen) folds.delete(key); else folds.set(key, d.open);
+    try { sessionStorage.setItem("ms.folds", JSON.stringify([...folds].slice(-300))); } catch {} });
+  if (was ?? startOpen){ d.open = true; run(); } return d;
 }
 // Loads something into a box, with a message while it waits and a Try again button if it fails.
 async function load(box, tok, get, paint, msg = "Loading…"){
@@ -756,18 +766,32 @@ const ext = (t, u) => { const a = el("a", t + " ↗"); a.className = "ext"; a.hr
 function albumsSection(getId, by){
   return section("Albums", false, (b, setLabel) => { const tok = token; load(b, tok, async () => {
     const id = await getId(); if (!id) throw new Error("this artist's MusicBrainz ID isn't available");
-    by.mbid = id; const list = [];
+    by.mbid = id; return artistAlbums(id, by.name, tok);
+  }, list => { setLabel(`Albums (${list.length})`);
+    if (!list.length) return b.append(el("p", "MusicBrainz lists no studio albums by them.", "mut"));
+    list.forEach(g => b.append(row(g.name, g.date.slice(0, 4) || "year not listed", () => hand({ type:"album", id:g.id, name:g.name, by }), g.id))); }); });
+}
+// An artist's studio albums, oldest first. Cached, so the album card's Previous / Next reuses what the artist card fetched.
+async function artistAlbums(id, name, tok){
+    const list = [];
     for (let off = 0; off < 300; off += 100){
-      const res = await mbGet(`release-group?artist=${id}&type=album&release-group-status=website-default&limit=100&offset=${off}&fmt=json`, { ttl:TTL.lookup, what:`albums of ${by.name}`, stillWanted:() => token === tok,
+      const res = await mbGet(`release-group?artist=${id}&type=album&release-group-status=website-default&limit=100&offset=${off}&fmt=json`, { ttl:TTL.lookup, what:`albums of ${name}`, stillWanted:() => token === tok,
         slim:x => ({ v:1, n:(x["release-groups"] || []).length, all:x["release-group-count"] || 0, list:(x["release-groups"] || []).filter(g => !(g["secondary-types"] || []).length).map(g => ({ id:g.id, name:g.title, date:g["first-release-date"] || "" })) }) });
       if (!res) return null; list.push(...res.data.list);
       if (res.data.list.length < res.data.n || off + 100 >= res.data.all) break;   // the studio albums ended on this page
     }
     return { data:list.sort((x, y) => (x.date || "~").padEnd(10, "~").localeCompare((y.date || "~").padEnd(10, "~")) || x.name.localeCompare(y.name)) };
-  }, list => { setLabel(`Albums (${list.length})`);
-    if (!list.length) return b.append(el("p", "MusicBrainz lists no studio albums by them.", "mut"));
-    list.forEach(g => b.append(row(g.name, g.date.slice(0, 4) || "year not listed", () => hand({ type:"album", id:g.id, name:g.name, by }), g.id))); }); });
 }
+// Previous / Next album by the same artist. It replaces the album in the trail, so Back still goes straight to the artist.
+async function albumSteps(h, nav, artistId, tok){
+  if (!artistId) return; let r; try { r = await artistAlbums(artistId, h.by?.name || "", tok); } catch { return; }
+  if (!r || token !== tok) return; const list = r.data, i = list.findIndex(g => g.id === h.id); if (i < 0 || list.length < 2) return;
+  const by = h.by?.mbid === artistId ? h.by : { ...(h.by || { type:"artist", id:artistId }), mbid:artistId };
+  const step = (g, label) => { const b = el("button", label); b.type = "button"; b.disabled = !g; if (g) b.addEventListener("click", () => swapCard({ type:"album", id:g.id, name:g.name, by })); return b; };
+  const p = list[i - 1], n = list[i + 1];
+  nav.replaceChildren(step(p, "‹ " + (p ? p.name : "Previous")), el("small", `${i + 1} of ${list.length}`), step(n, (n ? n.name : "Next") + " ›")); nav.hidden = false;
+}
+function swapCard(h){ trail = [...trail.slice(0, -1), h]; try { history.replaceState({ trail, n:hpos }, ""); } catch {} render(); }
 const pickRelease = rs => { const ok = rs.filter(r => r.date), off = ok.filter(r => r.status === "Official"), pool = off.length ? off : ok.length ? ok : rs;
   return [...pool].sort((x, y) => (x.date || "~").padEnd(10, "~").localeCompare((y.date || "~").padEnd(10, "~")) || (["XW", "US", "GB"].includes(x.country) ? 0 : 1) - (["XW", "US", "GB"].includes(y.country) ? 0 : 1))[0]?.id || null; };
 // A track's song, found in the song list on this device: same title, then the ID confirms it. Otherwise the live song card opens.
@@ -779,7 +803,8 @@ async function localWork(w){
   return null;
 }
 function albumCard(h, c, tok){
-  const about = el("p", "", "mut about"), by = el("div"), box = el("div"); by.className = "by"; c.append(about, by, aboutBox("release-group", async () => h.id), box);
+  const about = el("p", "", "mut about"), by = el("div"), nav = el("div", null, "albnav"), box = el("div"); by.className = "by"; nav.hidden = true; c.append(about, by, nav, aboutBox("release-group", async () => h.id), box);
+  if (h.by?.mbid) albumSteps(h, nav, h.by.mbid, tok);
   load(box, tok, async () => {
     const g = await mbGet(`release-group/${h.id}?inc=artist-credits+releases&fmt=json`, { ttl:TTL.lookup, what:`lookup album ${h.name}`, stillWanted:() => token === tok,
       slim:x => ({ v:1, date:x["first-release-date"] || "", credit:(x["artist-credit"] || []).map(a => ({ id:a.artist.id, name:a.name })), rel:pickRelease(x.releases || []) }) });
@@ -791,6 +816,7 @@ function albumCard(h, c, tok){
   }, d => {
     about.textContent = [d.date.slice(0, 4), d.tracks.length ? `${d.tracks.length} tracks` : ""].filter(Boolean).join(" · ");
     if (d.credit.length){ by.append(el("span", "By")); d.credit.forEach(a => by.append(nameBtn(h.by && h.by.mbid === a.id ? (({ mbid, ...x }) => x)(h.by) : { type:"artist", id:a.id, name:a.name }))); }
+    if (!h.by?.mbid && d.credit.length) albumSteps({ ...h, by:{ type:"artist", id:d.credit[0].id, name:d.credit[0].name } }, nav, d.credit[0].id, tok);
     const wbox = el("div"); wbox.className = "by"; box.append(wbox);
     const lw = el("div"); lw.className = "by"; lw.append(el("span", "Listen"), ext("YouTube", "https://www.youtube.com/results?search_query=" + encodeURIComponent(h.name + " " + d.credit.map(a => a.name).join(" ") + " full album")), ext("musicbrainz.org", "https://musicbrainz.org/release-group/" + h.id)); box.append(lw);
     if (!d.tracks.length) return box.append(el("p", "MusicBrainz has no track list for this album.", "mut"));
@@ -1027,8 +1053,8 @@ $("padd").addEventListener("click", () => {
   for (const i of [...P.checked]) if (!isKeptL(i)) P.checked.delete(i); P.checked.clear(); saveKeep(); $("pmsg").textContent = `Added ${add.length} song${add.length === 1 ? "" : "s"}.` + (navigator.onLine ? " Sending…" : " They'll send when you have a signal."); paintPanel(); paintKeep(); flush();
 });
 
-function render(){
-  const c = $("chosen"), t = $("trail"), h = trail.at(-1), tok = token = {};
+function render(y){
+  const c = $("chosen"), t = $("trail"), h = trail.at(-1), tok = token = {}; curCard = h ? h.type + ":" + h.id : "";
   t.hidden = trail.length < 2; t.replaceChildren(...trail.flatMap((x, i) => { const last = i === trail.length - 1, e = last ? el("b", x.name) : el("button", x.name);
     if (!last){ e.type = "button"; e.className = "lk"; e.addEventListener("click", () => { trail = trail.slice(0, i + 1); push(); }); } return i ? [el("span", "›"), e] : [e]; }));
   t.scrollLeft = t.scrollWidth; $("navbar").hidden = !h; $("nback").disabled = hpos <= 0; $("nfwd").disabled = hpos >= htop;
@@ -1038,11 +1064,12 @@ function render(){
   if (h.type === "album") albumCard(h, c, tok);
   else if (h.src === "L"){ if (!L.ready){ c.append(el("p", "Opening the song list…", "mut")); } else (h.type === "work" ? localSongCard : localPersonCard)(h, c); }
   else (h.type === "work" ? songCard : personCard)(h, c, tok);
+  if (y != null) return backTo(y);
   const nb = $("navbar"), top = nb.getBoundingClientRect().top; if (top < 0 || top > innerHeight * .6) nb.scrollIntoView({ block:"start" });
 }
 try { trail = history.state?.trail || []; hpos = history.state?.n ?? 0; history.replaceState({ trail, n:hpos }, ""); } catch {}
 $("nback").addEventListener("click", () => history.back()); $("nfwd").addEventListener("click", () => history.forward());
-loaded.then(render);
+loaded.then(() => render());
 
 $("clr").addEventListener("click", () => { Cache.clear(); for (const k in pools){ pools[k].clear(); done[k].clear(); recents[k] = []; try { localStorage.removeItem("ms.recent." + k); } catch {} } drawStats(); });
 $("rst").addEventListener("click", () => { calls = []; drawStats(); });
