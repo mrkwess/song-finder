@@ -35,6 +35,7 @@ label{display:block;font-size:13px;color:var(--mut);margin:0 0 3px}
    Heading, search, filter and buttons stay put; only the list scrolls, taking whatever height is left. */
 dialog{border:1px solid var(--line);border-radius:12px;background:var(--s);color:var(--ink);padding:14px;width:min(640px,94vw);max-height:88vh;max-height:calc(100dvh - 24px);overflow:auto}
 dialog[open]{display:flex;flex-direction:column}dialog[open]>*:not(.dlgx){display:flex;flex-direction:column;min-height:0;flex:1 1 auto}dialog[open]>*>*{flex-shrink:0}
+body.kb #status{display:none}.gap8{height:8px}body.kb .card.typing>.gap8,body.kb .card.typing>.gap8+div{display:none}body.kb main{padding-bottom:16px}
 body.kb dialog[open]{margin:calc(var(--vvt, 0px) + 8px) auto auto;max-height:calc(var(--vvh, 100dvh) - 16px)}dialog:focus{outline:none}
 .dlgx{position:absolute;top:6px;right:6px;width:40px;height:40px;padding:0;border:0;background:none;color:var(--mut);font-size:26px;line-height:1;z-index:2}
 dialog[open]>div>.top:first-child,dialog[open]>div>h2:first-child,dialog[open]>form>h2:first-child{padding-right:40px}
@@ -432,7 +433,10 @@ function library(app){
         el("span", { class:"mut", style:"font-size:13px" }, songTime(s.key, 0).label), SEL.on ? null : dots(s)); }, 300, draw); };
   const fc = filterControls(draw);
   fc.node.firstChild.firstChild.after(selb);
-  q.addEventListener("input", draw); app.append(el("div", { class:"card" }, q, el("div", { style:"height:8px" }), fc.node), box); draw(); if (!FOPEN && !SEL.on) q.focus();
+  // while typing in the search box, the Filter / Group / Sort row steps aside so the results get the room above the keyboard
+  const top = el("div", { class:"card" }, q, el("div", { class:"gap8" }), fc.node);
+  q.addEventListener("focus", () => top.classList.add("typing")); q.addEventListener("blur", () => top.classList.remove("typing"));
+  q.addEventListener("input", draw); app.append(top, box); draw(); if (!FOPEN && !SEL.on) searchFocus(q);
 }
 const SEL = { on:false, picked:new Set(), note:"", res:[] };
 // Stage the ticked songs in a show (songs already staged there are skipped), or start a new show with them
@@ -712,7 +716,7 @@ function addToStaging(id){
   q.addEventListener("input", draw); draw();
   dialog(el("div", null, el("h2", null, "Staging for " + (showOf(id).Name || "this show")), q, el("div", { style:"height:8px" }), fc.node, cnt, box,
     el("p", { class:"hint", style:"margin:6px 0 0" }, "Ticked songs are in this show. Unticking a song that's in a set takes it out of the set too (you'll be asked first)."),
-    el("p", { class:"top", style:"margin:8px 0 0" }, saveb, el("button", { type:"button", onclick:closeDlg }, "Cancel")))); q.focus();
+    el("p", { class:"top", style:"margin:8px 0 0" }, saveb, el("button", { type:"button", onclick:closeDlg }, "Cancel")))); searchFocus(q);
   DLG.guard = () => saveb.disabled ? null : () => saveb.click();
 }
 function copyStaging(id){
@@ -891,6 +895,9 @@ document.addEventListener("visibilitychange", () => { if (document.visibilitySta
 // a sync that lands while you're typing waits until you leave the field, so nothing you typed is lost
 function safeRender(){ const a = document.activeElement; if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) { a.addEventListener("blur", () => setTimeout(render, 50), { once:true }); return; } render(); }
 /* ---------- dialog ---------- */
+// Search boxes take the cursor on opening only with a mouse or trackpad. On a phone the keyboard waits for a tap on the box,
+// as in every phone app. (Typing dialogs like Rename and Add by hand still focus their box: typing is the point there.)
+const searchFocus = box => { try { if (matchMedia("(pointer: fine)").matches) box.focus(); } catch {} };
 // The dialog itself takes focus on opening (autofocus on the dialog), so no keyboard pops up unasked;
 // dialogs meant for typing (search, rename) focus their box themselves.
 // A × in the corner, tapping outside and Back all close it. A dialog with unsaved work sets DLG.guard (see askSave);
@@ -911,9 +918,11 @@ $("dlg").addEventListener("click", e => { const d = e.currentTarget, r = d.getBo
   if (e.target === d && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)) requestClose(); });
 // When the on-screen keyboard is up, dialogs fit the space above it. interactive-widget (in the viewport tag) does this
 // in Chrome; this covers browsers that only shrink the visual viewport.
-if (window.visualViewport){ const vv = visualViewport, fit = () => { const kb = vv.height < innerHeight - 120;
+if (window.visualViewport){ let tall = 0; const vv = visualViewport, fit = () => { tall = Math.max(tall, vv.height, innerHeight);   // the keyboard is up when the visible height drops well below the tallest seen
+    const kb = vv.height < innerHeight - 120 || vv.height < tall * 0.75 && !!document.activeElement && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName);
     document.documentElement.style.setProperty("--vvh", vv.height + "px"); document.documentElement.style.setProperty("--vvt", vv.offsetTop + "px"); document.body.classList.toggle("kb", kb); };
-  vv.addEventListener("resize", fit); vv.addEventListener("scroll", fit); fit(); }
+  vv.addEventListener("resize", fit); vv.addEventListener("scroll", fit); addEventListener("focusout", () => setTimeout(fit, 250)); addEventListener("focusin", () => setTimeout(fit, 250));
+  addEventListener("orientationchange", () => { tall = 0; setTimeout(fit, 400); }); fit(); }
 function closeDlg(fromBack){ const d = $("dlg"); if (!d.open) return; const oc = DLG.onClose; DLG.onClose = DLG.guard = null; if (oc) oc(); d.close();
   if (DLG.hist){ DLG.hist = false; if (!fromBack){ DLG.backing = true; history.back(); } } }
 
