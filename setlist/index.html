@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#1f6f6b"><link rel="manifest" href="manifest.json">
 <title>Set builder</title><style>
 :root{--bg:#f4f5f2;--s:#fff;--ink:#1d2421;--mut:#5d6a64;--line:#d9dfdb;--acc:#1f6f6b;--soft:#e3efed;--bad:#b24a3b;--warn:#a86a12;
@@ -35,6 +35,7 @@ label{display:block;font-size:13px;color:var(--mut);margin:0 0 3px}
    Heading, search, filter and buttons stay put; only the list scrolls, taking whatever height is left. */
 dialog{border:1px solid var(--line);border-radius:12px;background:var(--s);color:var(--ink);padding:14px;width:min(640px,94vw);max-height:88vh;max-height:calc(100dvh - 24px);overflow:auto}
 dialog[open]{display:flex;flex-direction:column}dialog[open]>*{display:flex;flex-direction:column;min-height:0;flex:1 1 auto}dialog[open]>*>*{flex-shrink:0}
+body.kb dialog[open]{margin:calc(var(--vvt, 0px) + 8px) auto auto;max-height:calc(var(--vvh, 100dvh) - 16px)}dialog:focus{outline:none}
 dialog::backdrop{background:rgba(0,0,0,.45)}dialog .list{overflow:auto;margin-top:8px;flex:1 1 auto;flex-shrink:1;min-height:min(160px,30dvh);overscroll-behavior:contain}
 pre.chart{white-space:pre-wrap;font:15px/1.5 ui-monospace,monospace;margin:0}
 .hint{font-size:13px;color:var(--mut);margin:4px 0 0}
@@ -83,7 +84,7 @@ button.sm.on{background:var(--soft);border-color:var(--acc);color:var(--acc);fon
 .apps{display:flex;gap:16px;justify-content:flex-end;align-items:baseline;font-size:14px;max-width:760px;margin:0 auto -14px;padding:10px 14px 0}.apps a{color:var(--acc);padding:8px 0}.apps b{color:var(--mut);font-weight:600}
 </style></head><body><nav class="apps" aria-label="Switch app"><a href="../">Song finder</a><b aria-current="page">Set builder</b></nav><main id="app"></main>
 <div id="sselbar" class="sselbar" hidden></div><div id="undo" class="undo" hidden role="status"></div><div id="status"><span id="stx">Starting…</span><span style="flex:1"></span><button class="sm" id="syncb" type="button">Sync now</button></div>
-<dialog id="dlg"></dialog>
+<dialog id="dlg" autofocus tabindex="-1"></dialog>
 <script src="../filter.js"></script>
 <script>
 "use strict";
@@ -588,14 +589,15 @@ function slotMenu(id, no, s){
   const kh = el("input", { value:s["Key here"] || "", placeholder:sg && sg.d.Key ? "usual: " + sg.d.Key : "" }), nt = el("input", { value:s.Note || "" });
   const opt = el("input", { type:"checkbox", style:"width:auto", checked:s.Optional === "yes" });
   const saveF = () => editIndex(id, (S, L) => { const x = find(L); if (!x) return; x["Key here"] = kh.value.trim(); x.Note = nt.value.trim(); x.Optional = opt.checked ? "yes" : ""; });
-  dialog(el("div", null, el("h2", null, sg ? sg.title : "Empty slot"),
-    el("div", { class:"grid" }, el("div", null, el("label", null, "Key for this show"), kh), el("div", null, el("label", null, "Note"), nt)),
-    el("p", null, el("label", { style:"display:flex;gap:8px;align-items:center;font-size:15px;color:inherit" }, opt, "Optional: play if there's time, drop if running late")),
-    el("p", { class:"top" }, el("button", { type:"button", class:"main", onclick:() => { saveF(); closeDlg(); } }, "Done"),
-      el("button", { type:"button", onclick:() => { closeDlg(); pickFor(id, no, s); } }, sg ? "Swap from staging" : "Fill from staging"),
+  // what you came to do first; the per-show details (key, note, optional) below, saved with Done
+  dialog(el("div", null, el("div", { class:"top" }, el("h2", { style:"flex:1;margin:0" }, sg ? sg.title : "Empty slot"), el("button", { type:"button", class:sg ? "main" : "", onclick:() => { saveF(); closeDlg(); } }, "Done")),
+    el("p", { class:"top", style:"margin:10px 0" },
+      el("button", { type:"button", class:sg ? "" : "main", onclick:() => { closeDlg(); pickFor(id, no, s); } }, sg ? "Swap from staging" : "Fill from staging"),
       el("button", { type:"button", onclick:() => { closeDlg(); targetSlot(id, no, s); } }, "Flow target"),
       sg ? el("button", { type:"button", onclick:() => { closeDlg(); go({ v:"song", key:sg.key, from:{ v:"show", id } }); } }, "Song details") : null,
-      el("button", { type:"button", onclick:() => { closeDlg(); editIndex(id, (S, L) => { const x = find(L); if (!x) return; if (x["Entry ID"]){ toStaging(L, x["Entry ID"]); x["Entry ID"] = ""; } else L.splice(L.indexOf(x), 1); }, sg ? sg.title + " back to staging" : "Slot removed"); } }, sg ? "Back to staging" : "Remove slot"))));
+      el("button", { type:"button", onclick:() => { closeDlg(); editIndex(id, (S, L) => { const x = find(L); if (!x) return; if (x["Entry ID"]){ toStaging(L, x["Entry ID"]); x["Entry ID"] = ""; } else L.splice(L.indexOf(x), 1); }, sg ? sg.title + " back to staging" : "Slot removed"); } }, sg ? "Back to staging" : "Remove slot")),
+    el("div", { class:"grid" }, el("div", null, el("label", null, "Key for this show"), kh), el("div", null, el("label", null, "Note"), nt)),
+    el("p", { style:"margin-bottom:0" }, el("label", { style:"display:flex;gap:8px;align-items:center;font-size:15px;color:inherit" }, opt, "Optional: play if there's time, drop if running late"))));
 }
 // a flow target: what this spot in the set wants, before (or instead of) a particular song
 function targetSlot(id, no, s){
@@ -821,7 +823,14 @@ document.addEventListener("visibilitychange", () => { if (document.visibilitySta
 // a sync that lands while you're typing waits until you leave the field, so nothing you typed is lost
 function safeRender(){ const a = document.activeElement; if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) { a.addEventListener("blur", () => setTimeout(render, 50), { once:true }); return; } render(); }
 /* ---------- dialog ---------- */
+// The dialog itself takes focus on opening (autofocus on the dialog), so no keyboard pops up unasked;
+// dialogs meant for typing (search, rename) focus their box themselves.
 function dialog(node){ const d = $("dlg"); d.replaceChildren(node); if (!d.open) d.showModal(); }
+// When the on-screen keyboard is up, dialogs fit the space above it. interactive-widget (in the viewport tag) does this
+// in Chrome; this covers browsers that only shrink the visual viewport.
+if (window.visualViewport){ const vv = visualViewport, fit = () => { const kb = vv.height < innerHeight - 120;
+    document.documentElement.style.setProperty("--vvh", vv.height + "px"); document.documentElement.style.setProperty("--vvt", vv.offsetTop + "px"); document.body.classList.toggle("kb", kb); };
+  vv.addEventListener("resize", fit); vv.addEventListener("scroll", fit); fit(); }
 function closeDlg(){ const d = $("dlg"); if (d.open) d.close(); }
 
 /* ---------- start ---------- */
