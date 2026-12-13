@@ -82,7 +82,7 @@ button.sm.on{background:var(--soft);border-color:var(--acc);color:var(--acc);fon
 .swipezone{position:relative}.swiping{transform:translateX(var(--sx, 0px));background:var(--s);position:relative;z-index:1}
 .springback{transition:transform .18s ease-out}
 .swipebg{position:absolute;left:0;right:0;display:flex;align-items:center;justify-content:flex-end;padding:0 16px;font-weight:600;font-size:14px;color:#fff;opacity:.55;z-index:0}
-.swipebg.go{background:var(--acc)}.swipebg.bad{background:var(--bad)}.swipebg.past{opacity:1}
+.swipebg.right{justify-content:flex-start}.swipebg.go{background:var(--acc)}.swipebg.bad{background:var(--bad)}.swipebg.past{opacity:1}
 /* drag */
 [data-drag]{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}body.dragging{user-select:none;-webkit-user-select:none}
 .ghost{position:fixed;left:0;top:0;z-index:50;pointer-events:none;background:var(--s);border:1px solid var(--acc);border-radius:8px;box-shadow:0 10px 28px rgba(0,0,0,.28);opacity:.96;margin:0}
@@ -94,6 +94,7 @@ button.sm.on{background:var(--soft);border-color:var(--acc);color:var(--acc);fon
 <div id="sselbar" class="sselbar" hidden></div><div id="undo" class="undo" hidden role="status"></div><div id="status"><span id="stx">Starting…</span><span style="flex:1"></span><button class="sm" id="syncb" type="button">Sync now</button></div>
 <dialog id="dlg" autofocus tabindex="-1"></dialog>
 <script src="../filter.js"></script>
+<script src="../gestures.js"></script>
 <script>
 "use strict";
 /* ======================================================================================================
@@ -760,8 +761,7 @@ function dragInit(){
   document.addEventListener("mousedown", e => { if (e.button === 0) start(e, e.clientX, e.clientY); });
   document.addEventListener("mousemove", e => move(e, e.clientX, e.clientY));
   document.addEventListener("mouseup", end);
-  document.addEventListener("click", e => { if (SSEL.on && view.v === "show"){ const r = e.target.closest && e.target.closest("#app [data-drag]"); if (r){ e.stopPropagation(); e.preventDefault(); const k = r.dataset.key; if (k){ SSEL.keys.has(k) ? SSEL.keys.delete(k) : SSEL.keys.add(k); paintSel(); } return; } }
-    if (DRAG.dropped && Date.now() - DRAG.dropped < 250){ DRAG.dropped = 0; e.stopPropagation(); e.preventDefault(); } }, true);   // the release isn't also a tap
+  document.addEventListener("click", e => { if (DRAG.dropped && Date.now() - DRAG.dropped < 250){ DRAG.dropped = 0; e.stopPropagation(); e.preventDefault(); } }, true);   // the release isn't also a tap
   document.addEventListener("contextmenu", e => { if (DRAG.ghost || DRAG.src) e.preventDefault(); });
 }
 /* Swipe left on a show-page row: a song in a set goes back to staging (its slot stays), an empty slot is removed,
@@ -778,11 +778,15 @@ function swipeTo(dx){ const r = SWIPE.row; if (!r) return; SWIPE.dx = Math.min(0
 function swipeCancel(){ const r = SWIPE.row; if (!r) return; r.classList.remove("swiping"); r.style.removeProperty("--sx"); SWIPE.bg && SWIPE.bg.remove(); SWIPE.row = SWIPE.bg = null; }
 function swipeEnd(){ const r = SWIPE.row, go = r && -SWIPE.dx > r.offsetWidth * 0.4; DRAG.dropped = Date.now();
   if (!go){ r.classList.add("springback"); r.style.setProperty("--sx", "0px"); setTimeout(() => { r.classList.remove("springback"); swipeCancel(); }, 180); return; }
-  const id = view.id, set = +r.dataset.set, pos = r.dataset.pos, key = r.dataset.key || "", title = key ? (BYKEY.get(key) || {}).title || "Song" : "";
-  swipeCancel();
+  swipeCancel(); rowAction(r); }
+// What a row's remove action does: a song in a set goes back to staging (slot stays), an empty slot goes, a staged song leaves the show.
+function rowAction(r){ const id = view.id, set = +r.dataset.set, pos = r.dataset.pos, key = r.dataset.key || "", title = key ? (BYKEY.get(key) || {}).title || "Song" : "";
   if (r.dataset.drag === "stage"){ if (okToRemove(id, [key])) editIndex(id, (S, L) => dropFromShow(L, [key]), title + " taken out of the show"); return; }
   editIndex(id, (S, L) => { const x = L.find(y => +y.Set === set && String(y.Pos) === String(pos)); if (!x) return false; if (key){ toStaging(L, key); x["Entry ID"] = ""; } else L.splice(L.indexOf(x), 1); },
     key ? title + " back to staging" : "Slot removed"); }
+// Select songs: while selecting, a tap on a song ticks it instead of opening it. Not a gesture: it runs with either gesture code.
+function selectTapInit(){ document.addEventListener("click", e => { if (!(SSEL.on && view.v === "show")) return; const r = e.target.closest && e.target.closest("#app [data-drag]"); if (!r) return;
+  e.stopPropagation(); e.preventDefault(); const k = r.dataset.key; if (k){ SSEL.keys.has(k) ? SSEL.keys.delete(k) : SSEL.keys.add(k); paintSel(); } }, true); }
 function lift(x, y){ const r = DRAG.src; if (!r || !r.isConnected) return; const b = r.getBoundingClientRect();
   DRAG.dx = x - b.left; DRAG.dy = y - b.top; DRAG.x = x; DRAG.y = y;
   const g = r.cloneNode(true); g.classList.add("ghost"); g.style.width = b.width + "px"; document.body.append(g); DRAG.ghost = g;
@@ -818,6 +822,25 @@ function drop(){ const to = DRAG.to, src = DRAG.src, id = view.id; unlift(); DRA
     if (to.fill != null){ const e = L.find(x => +x.Set === to.set && String(x.Pos) === String(to.fill)); if (!e) return false; e["Entry ID"] = key; row["Entry ID"] = ""; return; }
     const list = L.filter(x => +x.Set === to.set && x !== row).sort((a, b) => (+a.Pos || 0) - (+b.Pos || 0)); list.splice(to.index, 0, row); row.Set = to.set; list.forEach((x, k) => { x.Pos = k + 1; });
   }, msg); }
+
+/* ---------- gestures.js: the set builder's map ----------
+   Which gesture does what on the show page. Kinds: a song in a set, an empty slot, a song in staging.
+   Defaults are the phone conventions (hold then move = drag; swipe left = the row's remove action, with Undo).
+   Swipe right and hold-without-moving are unassigned (no single clear meaning yet). The drag itself (where a song
+   lands) is the page's own aim / drop above; gestures.js only recognizes the gesture and moves the lifted copy. */
+const USE_GESTURES_MODULE = true;   // false = the old inline gesture code (dragInit), kept until the module is proven on the phone
+function gesturesInit(){
+  DRAG.line = el("div", { class:"dropline" });
+  Gestures.attach({
+    item:"[data-drag]", enabled:() => view.v === "show" && !SSEL.on,
+    kind:r => r.dataset.drag === "stage" ? "staged" : r.dataset.key ? "song" : "empty",
+    map:{ song:{ swipeLeft:"toStaging" }, empty:{ swipeLeft:"removeSlot" }, staged:{ swipeLeft:"outOfShow" } },
+    actions:{ toStaging:{ label:() => "Back to staging", tone:"go", run:rowAction },
+      removeSlot:{ label:() => "Remove slot", tone:"bad", run:rowAction },
+      outOfShow:{ label:() => "Take out of the show", tone:"bad", run:rowAction } },
+    drag:{ aim(row, x, y){ DRAG.src = row; DRAG.x = x; DRAG.y = y; aim(); return DRAG.to; }, clear:clearAim,
+      drop(row, to){ DRAG.src = row; DRAG.to = to; drop(); } },
+    store:"sb.gestures" }); }
 
 /* ---------- stage: one hand, dark, no signal needed. "Next" is the stopwatch. ---------- */
 let tick = 0;
@@ -900,6 +923,6 @@ const _call = call; call = async body => body && body.action === "songs" ? _call
 $("syncb").addEventListener("click", () => refresh());
 addEventListener("online", () => refresh());
 try { history.replaceState(view, ""); } catch {}
-reindex(); render(); paintStatus(); refresh(); dragInit();
+reindex(); render(); paintStatus(); refresh(); selectTapInit(); if (USE_GESTURES_MODULE && window.Gestures) gesturesInit(); else dragInit();
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 </script></body></html>
