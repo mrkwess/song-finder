@@ -1,0 +1,101 @@
+/* Gestures: recognizes touch and mouse gestures on list rows and hands each one to a named action.
+   It knows nothing about songs or shows. A page says which rows take gestures, what kind of row each is,
+   which action each gesture runs for that kind, and what the actions do. Defaults follow the conventions
+   of phone apps everywhere (notion 34); anything else is a choice the page writes into its map.
+
+   Gestures.attach(o) → { detach(), map }
+     o.item        CSS selector for rows that take gestures, e.g. "[data-drag]".
+     o.enabled()   false turns everything off for the moment (e.g. while the page is in select mode).
+     o.kind(row)   the row's kind: a key into the map, e.g. "song", "empty", "staged".
+     o.map         { kind: { swipeLeft, swipeRight, hold, holdMove } } → action names, or null for nothing.
+                   Missing entries come from Gestures.DEFAULTS. o.store (a localStorage key) can hold overrides
+                   in the same shape, laid on top: the hook a settings screen would use. Nothing writes it yet.
+     o.actions     { name: { label(row) → text shown under a swipe, tone:"go"|"bad", run(row) } }
+     o.drag        what "drag" means on this page: { aim(row, x, y) → target or null (and draw where it would land),
+                   clear() (remove those marks), drop(row, target) }.
+     o.holdMs      hold time before a row lifts (350). o.swipeAt: share of the row's width a swipe must pass (0.4).
+     o.edge        px at each side of the screen left to the phone's own Back gesture (24).
+
+   How a touch is read (the same rules the set builder has used since Dec 13):
+     moves sideways first (>10 px, 1.5× more than vertical, not from the edges) → swipe, if that direction is mapped
+     moves any other way first (>8 px)                                          → the page scrolls; nothing happens here
+     stays still for holdMs                                                     → the row lifts (a short buzz):
+        then moves                                                              → holdMove (usually "drag")
+        then lets go without moving                                             → hold, if mapped; otherwise nothing
+     a plain tap is left alone: the page's own click handlers do it. After any gesture, the click that follows is eaten.
+   Mouse: press-and-hold then move drags, like touch; swipes are touch only. Buttons inside a row (the dots, ✕) can start
+   a swipe but not a hold, so tapping them still works.
+   Desktop keys (Delete, Esc) aren't handled here yet. */
+(function(){
+"use strict";
+const DEFAULTS = { swipeLeft:null, swipeRight:null, hold:null, holdMove:"drag" };
+const lsGet = k => { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch { return null; } };
+
+function attach(o){
+  const holdMs = o.holdMs || 350, swipeAt = o.swipeAt || 0.4, edge = o.edge ?? 24;
+  // the map: defaults, then the page's map, then any stored overrides
+  const over = o.store ? lsGet(o.store) || {} : {}, kinds = new Set([...Object.keys(o.map || {}), ...Object.keys(over)]), map = {};
+  for (const k of kinds) map[k] = { ...DEFAULTS, ...(o.map || {})[k], ...over[k] };
+  const want = (row, g) => { const m = map[o.kind(row)] || DEFAULTS; const a = m[g]; return a && (a === "drag" || o.actions[a]) ? a : null; };
+
+  const S = { row:null, sx:0, sy:0, x:0, y:0, touch:false, onBtn:false, t:0, lifted:false, moved:false, ghost:null, dx:0, dy:0, raf:0, target:null, swipe:null, eat:0 };
+  const reset = () => { clearTimeout(S.t); S.row = null; };
+
+  // ---- hold and drag
+  function lift(){ const r = S.row; if (!r || !r.isConnected) return; S.lifted = true; S.moved = false;
+    const b = r.getBoundingClientRect(); S.dx = S.sx - b.left; S.dy = S.sy - b.top; S.x = S.sx; S.y = S.sy;
+    try { navigator.vibrate && navigator.vibrate(15); } catch {}
+    if (want(r, "holdMove") === "drag" && o.drag){ const g = r.cloneNode(true); g.classList.add("ghost"); g.style.width = b.width + "px"; document.body.append(g); S.ghost = g;
+      r.classList.add("lifted"); document.body.classList.add("dragging"); follow(); cancelAnimationFrame(S.raf); S.raf = requestAnimationFrame(edgeScroll); } }
+  function follow(){ if (S.ghost){ S.ghost.style.transform = `translate(${S.x - S.dx}px, ${S.y - S.dy}px)`; aim(); } }
+  function aim(){ o.drag.clear(); S.target = o.drag.aim(S.row, S.x, S.y); }
+  function edgeScroll(){ if (!S.ghost) return; const top = 70, bot = innerHeight - 110; let v = 0;
+    if (S.y < top) v = -(top - S.y) / 4; else if (S.y > bot) v = (S.y - bot) / 4;
+    if (v){ scrollBy(0, Math.max(-22, Math.min(22, v))); aim(); } S.raf = requestAnimationFrame(edgeScroll); }
+  function unlift(){ cancelAnimationFrame(S.raf); if (S.ghost){ o.drag.clear(); S.ghost.remove(); S.ghost = null; } S.row && S.row.classList.remove("lifted"); document.body.classList.remove("dragging"); S.lifted = false; }
+  function release(){ const r = S.row, t = S.target, moved = S.moved, hadGhost = !!S.ghost; unlift(); S.eat = Date.now();
+    if (!moved){ const a = want(r, "hold"); if (a) o.actions[a].run(r); return; }   // held, let go without moving
+    if (hadGhost && t) o.drag.drop(r, t); }
+
+  // ---- swipe
+  function swipeStart(r, dir){ const a = want(r, dir === "left" ? "swipeLeft" : "swipeRight"); if (!a) return false; const act = o.actions[a], zone = r.parentElement;
+    const bg = document.createElement("div"); bg.className = "swipebg " + (act.tone || "go") + (dir === "right" ? " right" : "");
+    bg.textContent = act.label ? act.label(r) : a; bg.style.top = r.offsetTop + "px"; bg.style.height = r.offsetHeight + "px";
+    zone.classList.add("swipezone"); zone.append(bg); r.classList.add("swiping"); S.swipe = { row:r, bg, dir, act, dx:0 }; return true; }
+  function swipeTo(dx){ const w = S.swipe; w.dx = w.dir === "left" ? Math.min(0, dx) : Math.max(0, dx);
+    w.row.style.setProperty("--sx", w.dx + "px"); w.bg.classList.toggle("past", Math.abs(w.dx) > w.row.offsetWidth * swipeAt); }
+  function swipeDone(){ const w = S.swipe; if (!w) return; w.row.classList.remove("swiping", "springback"); w.row.style.removeProperty("--sx"); w.bg.remove(); S.swipe = null; }
+  function swipeEnd(){ const w = S.swipe, go = Math.abs(w.dx) > w.row.offsetWidth * swipeAt; S.eat = Date.now();
+    if (!go){ w.row.classList.add("springback"); w.row.style.setProperty("--sx", "0px"); setTimeout(swipeDone, 180); return; }
+    const r = w.row; swipeDone(); w.act.run(r); }
+
+  // ---- reading the pointer
+  function start(e, x, y, touch){ if (o.enabled && !o.enabled()) return; const r = e.target.closest && e.target.closest(o.item); if (!r || e.target.closest("input,select,textarea,a")) return;
+    const onBtn = !!e.target.closest("button"); if (onBtn && !touch) return;
+    S.row = r; S.sx = x; S.sy = y; S.touch = touch; S.onBtn = onBtn; clearTimeout(S.t); if (!onBtn) S.t = setTimeout(lift, holdMs); }
+  function move(e, x, y){
+    if (S.lifted){ if (e.cancelable) e.preventDefault(); S.x = x; S.y = y; if (Math.hypot(x - S.sx, y - S.sy) > 10) S.moved = true; follow(); return; }
+    if (S.swipe){ if (e.cancelable) e.preventDefault(); swipeTo(x - S.sx); return; }
+    if (!S.row) return; const dx = x - S.sx, dy = y - S.sy;
+    if (S.touch && Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy) * 1.5 && S.sx > edge && S.sx < innerWidth - edge){
+      clearTimeout(S.t); const r = S.row; S.row = null; if (swipeStart(r, dx < 0 ? "left" : "right")){ if (e.cancelable) e.preventDefault(); swipeTo(dx); } return; }
+    if (Math.hypot(dx, dy) > 8) reset(); }
+  function end(e){ clearTimeout(S.t); if (S.lifted){ if (e.cancelable) e.preventDefault(); release(); } else if (S.swipe){ if (e.cancelable) e.preventDefault(); swipeEnd(); } S.row = null; }
+  function cancel(){ clearTimeout(S.t); if (S.lifted) unlift(); swipeDone(); S.row = null; }
+
+  const L = [
+    ["touchstart", e => { if (e.touches.length === 1) start(e, e.touches[0].clientX, e.touches[0].clientY, true); else cancel(); }, { passive:true }],
+    ["touchmove", e => move(e, e.touches[0].clientX, e.touches[0].clientY), { passive:false }],
+    ["touchend", end, { passive:false }],
+    ["touchcancel", cancel],
+    ["mousedown", e => { if (e.button === 0) start(e, e.clientX, e.clientY, false); }],
+    ["mousemove", e => move(e, e.clientX, e.clientY)],
+    ["mouseup", end],
+    ["click", e => { if (S.eat && Date.now() - S.eat < 250){ S.eat = 0; e.stopPropagation(); e.preventDefault(); } }, true],   // the release isn't also a tap
+    ["contextmenu", e => { if (S.lifted || S.row) e.preventDefault(); }]];
+  for (const [t, f, opt] of L) document.addEventListener(t, f, opt);
+  return { map, detach(){ cancel(); for (const [t, f, opt] of L) document.removeEventListener(t, f, opt); } };
+}
+
+window.Gestures = { attach, DEFAULTS };
+})();

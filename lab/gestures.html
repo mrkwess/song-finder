@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Gestures test</title><style>
+:root{--bg:#f4f5f2;--s:#fff;--ink:#1d2421;--mut:#5d6a64;--line:#d9dfdb;--acc:#1f6f6b;--soft:#e3efed;--bad:#b24a3b}
+@media(prefers-color-scheme:dark){:root{--bg:#141917;--s:#1c2320;--ink:#e6ece9;--mut:#9aa8a1;--line:#2e3833;--acc:#5fb3ad;--soft:#1f3331;--bad:#e58a7b;color-scheme:dark}}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,sans-serif}main{max-width:640px;margin:0 auto;padding:16px 14px 220px}
+h1{font-size:20px;margin:0 0 4px}.mut{color:var(--mut);font-size:14px}.card{background:var(--s);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-top:12px}
+.list{position:relative;min-height:40px;border-radius:8px}.list.on{outline:2px dashed var(--acc);background:var(--soft)}
+.row{display:flex;gap:10px;align-items:center;padding:12px 6px;border-top:1px solid var(--line);background:var(--s)}.row:first-child{border-top:0}.row b{flex:1}
+.row button{font:inherit;font-size:13px;padding:4px 9px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+.row.star b::after{content:" ★";color:var(--acc)}
+#log{position:fixed;left:0;right:0;bottom:0;max-height:180px;overflow:auto;background:var(--s);border-top:1px solid var(--line);font:13px/1.4 ui-monospace,monospace;padding:8px 14px}
+/* what the module expects the page to style */
+[data-g]{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.ghost{position:fixed;left:0;top:0;z-index:50;pointer-events:none;border:1px solid var(--acc);border-radius:8px;box-shadow:0 10px 28px rgba(0,0,0,.28);opacity:.96}
+.lifted{opacity:.3}.dropline{height:3px;background:var(--acc);border-radius:2px;margin:-1px 0}
+.swipezone{position:relative}.swiping{transform:translateX(var(--sx,0px));position:relative;z-index:1}.springback{transition:transform .18s ease-out}
+.swipebg{position:absolute;left:0;right:0;display:flex;align-items:center;justify-content:flex-end;padding:0 16px;font-weight:600;font-size:14px;color:#fff;opacity:.55;z-index:0}
+.swipebg.right{justify-content:flex-start}.swipebg.go{background:var(--acc)}.swipebg.bad{background:var(--bad)}.swipebg.past{opacity:1}
+</style></head><body><main>
+<h1>Gestures test</h1>
+<p class="mut">Tries <code>gestures.js</code> on its own. Nothing here is saved. Every gesture writes a line in the log at the bottom.</p>
+<ul class="mut">
+<li><b>Tap</b> a row: the page's own tap (logged as "tap").</li>
+<li><b>Hold, then move</b>: drag within a list or to the other list.</li>
+<li><b>Hold, let go without moving</b>: the "hold" action (here: a menu, logged).</li>
+<li><b>Swipe left</b>: remove (red). <b>Swipe right</b>: star (green). Short swipes spring back.</li>
+<li>Tap the small button: it still works. Swiping from the button works too.</li>
+</ul>
+<div class="card"><b>List A</b><div class="list" id="A"></div></div>
+<div class="card"><b>List B</b><div class="list" id="B"></div></div>
+</main><div id="log"></div>
+<script src="../gestures.js"></script>
+<script>
+"use strict";
+const $ = id => document.getElementById(id), log = t => { const p = document.createElement("div"); p.textContent = new Date().toLocaleTimeString() + "  " + t; $("log").prepend(p); };
+let A = ["Wild Horses", "The Weight", "Alison", "Angie", "Beast of Burden"], B = ["Blackbird", "Cocaine"], stars = new Set();
+function draw(){ for (const [id, list] of [["A", A], ["B", B]]){ const box = $(id); box.replaceChildren(...list.map(t => { const r = document.createElement("div"); r.className = "row" + (stars.has(t) ? " star" : ""); r.dataset.g = id; r.dataset.t = t;
+  const b = document.createElement("b"); b.textContent = t; const btn = document.createElement("button"); btn.type = "button"; btn.textContent = "i"; btn.onclick = e => { e.stopPropagation(); log("button on " + t); };
+  r.append(b, btn); r.onclick = () => log("tap " + t); return r; })); } }
+draw();
+const lists = { A, B }, line = Object.assign(document.createElement("div"), { className:"dropline" });
+const g = Gestures.attach({
+  item:"[data-g]", kind:() => "row",
+  map:{ row:{ swipeLeft:"remove", swipeRight:"star", hold:"menu", holdMove:"drag" } },
+  actions:{
+    remove:{ label:() => "Remove", tone:"bad", run:r => { const L = r.dataset.g === "A" ? A : B; L.splice(L.indexOf(r.dataset.t), 1); log("swipe left: removed " + r.dataset.t); draw(); } },
+    star:{ label:r => stars.has(r.dataset.t) ? "Unstar" : "Star", tone:"go", run:r => { const t = r.dataset.t; stars.has(t) ? stars.delete(t) : stars.add(t); log("swipe right: star " + t); draw(); } },
+    menu:{ run:r => log("hold: menu for " + r.dataset.t) } },
+  drag:{
+    aim(row, x, y){ const under = document.elementFromPoint(x, y), zone = under && under.closest(".list"); if (!zone) return null; zone.classList.add("on");
+      const rows = [...zone.querySelectorAll(":scope > [data-g]")].filter(r => r !== row); let i = rows.findIndex(r => { const b = r.getBoundingClientRect(); return y < b.top + b.height / 2; }); if (i < 0) i = rows.length;
+      rows[i] ? zone.insertBefore(line, rows[i]) : zone.append(line); return { list:zone.id, i }; },
+    clear(){ line.remove(); for (const z of document.querySelectorAll(".list.on")) z.classList.remove("on"); },
+    drop(row, t){ const from = row.dataset.g === "A" ? A : B, to = t.list === "A" ? A : B, name = row.dataset.t; from.splice(from.indexOf(name), 1); to.splice(t.i, 0, name); log(`drag: ${name} → list ${t.list}, #${t.i + 1}`); draw(); } } });
+log("ready: map " + JSON.stringify(g.map));
+</script></body></html>
