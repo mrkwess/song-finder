@@ -832,7 +832,21 @@ function drop(){ const to = DRAG.to, src = DRAG.src, id = view.id; unlift(); DRA
    Defaults are the phone conventions (hold then move = drag; swipe left = the row's remove action, with Undo).
    Swipe right and hold-without-moving are unassigned (no single clear meaning yet). The drag itself (where a song
    lands) is the page's own aim / drop above; gestures.js only recognizes the gesture and moves the lifted copy. */
-const USE_GESTURES_MODULE = false;   // false = the old inline gesture code (dragInit), kept until the module is proven on the phone
+// Which gesture code runs. The old inline code (dragInit) is the default: it works on Yes's phone. Adding ?module to the address
+// runs gestures.js instead, for that visit only, with a recorder panel of the raw touch events (for diagnosing it on the phone).
+const TRY_MODULE = /[?&]module\b/.test(location.search), USE_GESTURES_MODULE = TRY_MODULE;
+function traceInit(){
+  const box = el("div", { id:"trace", style:"position:fixed;left:0;right:0;top:0;z-index:60;max-height:34vh;overflow:auto;background:#111;color:#9f9;font:11px/1.35 ui-monospace,monospace;padding:6px 8px;opacity:.92" });
+  const say = t => { const d = document.createElement("div"); d.textContent = t; box.prepend(d); while (box.childNodes.length > 80) box.lastChild.remove(); };
+  document.body.append(box);
+  say(`?module: gestures.js ${window.Gestures ? "loaded" : "NOT loaded"} · touch ${navigator.maxTouchPoints} · ${matchMedia("(pointer: coarse)").matches ? "coarse" : "fine"} pointer · tap here to clear`);
+  box.addEventListener("click", () => box.replaceChildren());
+  let t0 = 0, n = 0; const raw = (e, x) => say(`${e.type}${x || ""} t=${Math.round(performance.now() - t0)} cancelable=${e.cancelable} stopped=${e.defaultPrevented}`);
+  addEventListener("touchstart", e => { t0 = performance.now(); n = 0; const r = e.target.closest && e.target.closest("[data-drag]"); raw(e, r ? " on row " + (r.dataset.key || "(empty)") : " (not a row)"); });
+  addEventListener("touchmove", e => { n++; if (n <= 3 || n % 15 === 0) raw(e, " #" + n); }, { passive:true });
+  addEventListener("touchend", e => raw(e, ` after ${n} moves`)); addEventListener("touchcancel", e => raw(e, ` after ${n} moves  <- browser took over`));
+  addEventListener("contextmenu", e => raw(e, "  <- long-press menu")); addEventListener("click", e => { if (!box.contains(e.target)) raw(e); }, true);
+  return say; }
 function gesturesInit(){
   DRAG.line = el("div", { class:"dropline" });
   Gestures.attach({
@@ -844,7 +858,8 @@ function gesturesInit(){
       outOfShow:{ label:() => "Take out of the show", tone:"bad", run:rowAction } },
     drag:{ aim(row, x, y){ DRAG.src = row; DRAG.x = x; DRAG.y = y; aim(); return DRAG.to; }, clear:clearAim,
       drop(row, to){ DRAG.src = row; DRAG.to = to; drop(); } },
-    store:"sb.gestures" }); }
+    store:"sb.gestures" });
+  if (TRY_MODULE){ const say = traceInit(); const g = window.__g = { say }; say("module attached"); } }
 
 /* ---------- stage: one hand, dark, no signal needed. "Next" is the stopwatch. ---------- */
 let tick = 0;
@@ -932,6 +947,6 @@ const _call = call; call = async body => body && body.action === "songs" ? _call
 $("syncb").addEventListener("click", () => refresh());
 addEventListener("online", () => refresh());
 try { history.replaceState(view, ""); } catch {}
-reindex(); render(); paintStatus(); refresh(); selectTapInit(); if (USE_GESTURES_MODULE && window.Gestures) gesturesInit(); else dragInit();
+reindex(); render(); paintStatus(); refresh(); selectTapInit(); if (USE_GESTURES_MODULE && window.Gestures){ try { gesturesInit(); } catch (e){ dragInit(); if (TRY_MODULE) traceInit()("gesturesInit failed: " + e.message + " — old code used"); } } else { dragInit(); if (TRY_MODULE) traceInit()("gestures.js NOT loaded — old code used"); }
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 </script></body></html>
