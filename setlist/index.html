@@ -404,7 +404,9 @@ function show(app){
   const gap = num(sh["Gap (sec)"], 30), sets = setsOf(id);
   const upd = (k, v) => { const n = { ...showOf(id), [k]:v }; saveShow(n); reindex(); render(); };
   const fi = (label, k, props) => el("div", null, el("label", null, label), el("input", { value:sh[k] || "", ...props, onchange:e => upd(k, e.target.value.trim()) }));
-  app.append(el("div", { class:"top" }, back("Shows", { v:"home" }), el("h1", null, sh.Name || "(unnamed)"), el("button", { type:"button", class:"main", onclick:() => go({ v:"stage", id }) }, "Stage")));
+  // the name is the rename button; ⋯ holds rename, copy and delete (they're also at the bottom of Show details)
+  app.append(el("div", { class:"top" }, back("Shows", { v:"home" }), el("h1", { class:"tap", title:"Rename", onclick:() => renameShow(id), style:"border-radius:6px" }, sh.Name || "(unnamed)", el("span", { class:"mut", style:"font-size:15px;font-weight:400" }, " ✎")),
+    el("button", { type:"button", "aria-label":"More", onclick:() => showMenu(id) }, "⋯"), el("button", { type:"button", class:"main", onclick:() => go({ v:"stage", id }) }, "Stage")));
   app.append(el("details", { class:"card", open:!sets.some(s => slotsOf(id, s.Set).length) }, el("summary", null, el("b", null, "Show details")),
     el("div", { class:"grid", style:"margin-top:10px" }, fi("Name", "Name"), el("div", null, el("label", null, "Type"), el("select", { onchange:e => upd("Type", e.target.value) },
       ["show", "rehearsal"].map(t => el("option", { value:t, selected:(sh.Type || "show") === t }, t)))),
@@ -550,6 +552,14 @@ function copyStaging(id){
     el("div", { class:"t" }, el("b", null, o.Name), el("small", null, [o.Date, slotsOf(o["Show ID"]).filter(s => s["Entry ID"]).length + " songs (staged and placed)"].join(" · ")))))) : el("p", { class:"mut" }, "No other shows yet."),
     el("p", null, el("button", { type:"button", onclick:closeDlg }, "Cancel"))));
 }
+function renameShow(id){ const sh = showOf(id), t = el("input", { value:sh.Name || "", "aria-label":"Show name" });
+  const save = () => { const name = t.value.trim(); if (!name) return; closeDlg(); if (name !== sh.Name){ saveShow({ ...showOf(id), Name:name }); reindex(); render(); } };
+  dialog(el("form", { method:"dialog", onsubmit:e => { e.preventDefault(); save(); } }, el("h2", null, "Rename show"), t,
+    el("p", { class:"top", style:"margin:12px 0 0" }, el("button", { class:"main", type:"submit" }, "Save"), el("button", { type:"button", onclick:closeDlg }, "Cancel")))); t.focus(); t.select(); }
+function showMenu(id){ const item = (label, fn, hint) => el("div", { class:"row tap", onclick:() => { closeDlg(); fn(); } }, el("div", { class:"t" }, el("b", null, label), hint ? el("small", null, hint) : null));
+  dialog(el("div", null, el("div", { class:"top" }, el("h2", { style:"flex:1;margin:0" }, showOf(id).Name || "(unnamed)"), el("button", { type:"button", onclick:closeDlg }, "Close")),
+    el("div", { class:"list" }, item("Rename", () => renameShow(id)), item("Copy this show", () => copyShow(id), "Same sets, slots and staging, as a new show"),
+      item("Delete show", () => delShow(id), "Asks first. The timing log stays in your sheet's Runs tab.")))); }
 function copyShow(id){ const sh = showOf(id), nid = uid("sh-"); saveShow({ ...sh, "Show ID":nid, Name:sh.Name + " (copy)", Status:"planned" });
   saveIndex(nid, setsOf(id).map(s => ({ ...s })), slotsOf(id).map(s => ({ ...s }))); reindex(); go({ v:"show", id:nid }); }
 function delShow(id){ if (!confirm("Delete this show? Its timing log stays in the Runs tab.")) return;
