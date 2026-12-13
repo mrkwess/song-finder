@@ -62,6 +62,11 @@ body.stage #status{background:#000;border-color:#222;color:#789}
 .fctl{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.fctl select{width:auto;font-size:14px;padding:6px 8px}.fctl label{margin:0;font-size:14px}
 .selbar{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:6px 0 8px;font-size:14px}.row.picked{background:var(--soft)}
 .fctl button.on{background:var(--soft);border-color:var(--acc);color:var(--acc);font-weight:600}
+/* drag */
+[data-drag]{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}body.dragging{user-select:none;-webkit-user-select:none}
+.ghost{position:fixed;left:0;top:0;z-index:50;pointer-events:none;background:var(--s);border:1px solid var(--acc);border-radius:8px;box-shadow:0 10px 28px rgba(0,0,0,.28);opacity:.96;margin:0}
+.lifted{opacity:.3}.dropline{height:3px;background:var(--acc);border-radius:2px;margin:-1px 0}
+.dropfill{outline:2px dashed var(--acc);outline-offset:-2px;background:var(--soft)}.drop{min-height:6px;border-radius:8px}.drop.dropon{outline:2px dashed var(--acc);background:var(--soft)}.droptip{margin:6px 0;font-size:13px}
 .fbtn.on{background:var(--soft);border-color:var(--acc);color:var(--acc);font-weight:600}
 .apps{display:flex;gap:16px;justify-content:flex-end;align-items:baseline;font-size:14px;max-width:760px;margin:0 auto -14px;padding:10px 14px 0}.apps a{color:var(--acc);padding:8px 0}.apps b{color:var(--mut);font-weight:600}
 </style></head><body><nav class="apps" aria-label="Switch app"><a href="../">Song finder</a><b aria-current="page">Set builder</b></nav><main id="app"></main>
@@ -440,7 +445,7 @@ function setCard(id, st, t, gap){
     el("input", { style:"width:64px", type:"number", min:"0", inputmode:"numeric", value:list.length, "aria-label":"Number of slots in set " + no, onchange:e => setSlots(id, no, e.target.value) }),
     fitN ? el("span", { class:"mut" }, `about ${fitN} fit ${target} min at 4:00 a song`) : null),
     ...[note ? el("p", { class:"under", style:"margin:2px 0;font-size:14px" }, note) : null].filter(Boolean));
-  list.forEach((s, i) => c.append(slotRow(id, no, s, i, list.length, gap)));
+  c.append(el("div", { class:"drop", "data-set":no }, list.map((s, i) => slotRow(id, no, s, i, list.length, gap)), list.length ? null : el("p", { class:"mut droptip" }, "Drop songs here")));
   c.append(el("p", { class:"top", style:"margin:10px 0 0" }, el("button", { type:"button", onclick:() => pickFor(id, no, null) }, "Add from staging"),
     el("button", { type:"button", onclick:() => targetSlot(id, no, null) }, "Add empty slot"),
     el("span", { style:"flex:1" }), el("button", { type:"button", class:"sm", onclick:() => { if (list.length && !confirm(`Remove set ${no}? Its songs go back to staging.`)) return;
@@ -464,7 +469,7 @@ function slotRow(id, no, s, i, n, gap){
     [mine[i].Pos, mine[j].Pos] = [mine[j].Pos, mine[i].Pos]; });
   const me = L => L.find(x => +x.Set === no && +x.Pos === +s.Pos);
   const t = sg ? songTime(sg.key, gap) : null;
-  return el("div", { class:"slot" + (s.Optional === "yes" ? " opt" : "") + (sg ? "" : " empty") }, el("span", { class:"n" }, i + 1),
+  return el("div", { class:"slot" + (s.Optional === "yes" ? " opt" : "") + (sg ? "" : " empty"), "data-drag":"slot", "data-set":no, "data-pos":s.Pos, "data-key":s["Entry ID"] || "" }, el("span", { class:"n" }, i + 1),
     el("div", { class:"t tap", onclick:() => slotMenu(id, no, s) }, el("b", null, sg ? sg.title : "Empty slot" + (tgt ? ": " + tgt : "")),
       el("small", null, [sg ? t.label : "", s["Key here"] ? "in " + s["Key here"] : sg && sg.d.Key ? sg.d.Key : "", sg && sg.d.Tempo ? sg.d.Tempo + " bpm" : "", sg && sg.d.Energy ? "E" + sg.d.Energy : "",
         sg && tgt ? "target " + tgt : "", s.Optional === "yes" ? "optional" : "", s.Note].filter(Boolean).join(" · "))),
@@ -483,7 +488,7 @@ function slotMenu(id, no, s){
       el("button", { type:"button", onclick:() => { closeDlg(); pickFor(id, no, s); } }, sg ? "Swap from staging" : "Fill from staging"),
       el("button", { type:"button", onclick:() => { closeDlg(); targetSlot(id, no, s); } }, "Flow target"),
       sg ? el("button", { type:"button", onclick:() => { closeDlg(); go({ v:"song", key:sg.key, from:{ v:"show", id } }); } }, "Song details") : null,
-      el("button", { type:"button", onclick:() => { closeDlg(); editIndex(id, (S, L) => { const x = find(L); if (!x) return; if (x["Entry ID"] && !L.some(y => +y.Set === 0 && y["Entry ID"] === x["Entry ID"])) L.push({ Set:0, "Entry ID":x["Entry ID"] }); L.splice(L.indexOf(x), 1); }); } }, sg ? "Back to staging" : "Remove"))));
+      el("button", { type:"button", onclick:() => { closeDlg(); editIndex(id, (S, L) => { const x = find(L); if (!x) return; if (x["Entry ID"]){ toStaging(L, x["Entry ID"]); x["Entry ID"] = ""; } else L.splice(L.indexOf(x), 1); }); } }, sg ? "Back to staging" : "Remove slot"))));
 }
 // a flow target: what this spot in the set wants, before (or instead of) a particular song
 function targetSlot(id, no, s){
@@ -523,28 +528,38 @@ function place(id, no, slot, key){ editIndex(id, (S, L) => {
 function stagingCard(id, gap){
   const list = slotsOf(id, 0), c = el("div", { class:"card" });
   const placed = new Set(slotsOf(id).filter(s => +s.Set > 0).map(s => s["Entry ID"]));
-  c.append(el("div", { class:"top" }, el("h2", { style:"flex:1;margin:0" }, `Staging (${list.length})`), el("button", { type:"button", onclick:() => addToStaging(id) }, "Add songs"),
+  c.append(el("div", { class:"top" }, el("h2", { style:"flex:1;margin:0" }, `Staging (${list.length})`), el("button", { type:"button", onclick:() => addToStaging(id) }, "Add or remove"),
     el("button", { type:"button", onclick:() => copyStaging(id) }, "Copy from a show")),
-    el("p", { class:"hint" }, "Your pool for this show: pick more than you need. Songs swapped out on stage come back here."));
+    el("p", { class:"hint" }, "Your pool for this show: pick more than you need. Press and hold any song, here or in a set, to drag it."));
   const rows = list.map(s => BYKEY.get(s["Entry ID"])).filter(Boolean).sort((a, b) => (parseFloat(b.d.Energy) || 0) - (parseFloat(a.d.Energy) || 0) || a.title.localeCompare(b.title));
-  for (const sg of rows) c.append(el("div", { class:"row" }, el("div", { class:"t tap", onclick:() => go({ v:"song", key:sg.key, from:{ v:"show", id } }) }, el("b", null, sg.title),
+  const zone = el("div", { class:"drop", "data-set":0 }); c.append(zone);
+  if (!rows.length) zone.append(el("p", { class:"mut droptip" }, "Drop a song here to send it back to staging"));
+  for (const sg of rows) zone.append(el("div", { class:"row", "data-drag":"stage", "data-set":0, "data-key":sg.key }, el("div", { class:"t tap", onclick:() => go({ v:"song", key:sg.key, from:{ v:"show", id } }) }, el("b", null, sg.title),
     el("small", null, [songTime(sg.key, gap).label, placed.has(sg.key) ? "also placed" : ""].filter(Boolean).join(" · ")), chips(sg)), dots(sg),
     el("button", { type:"button", class:"sm", "aria-label":"Remove from staging", onclick:() => editIndex(id, (S, L) => { L.splice(L.findIndex(x => +x.Set === 0 && x["Entry ID"] === sg.key), 1); }) }, "✕")));
   return c;
 }
+// Ticked means "in this show's staging". Tap a row to tick or untick it; nothing changes until Save.
 function addToStaging(id){
-  const have = new Set(slotsOf(id, 0).map(s => s["Entry ID"])), q = el("input", { type:"search", placeholder:"Search your master list", autocomplete:"off" }), box = el("div", { class:"list" }), picked = new Set();
-  const cnt = el("p", { class:"mut", style:"margin:8px 0 0" }); let n = 0, shown = [];
+  const have = new Set(slotsOf(id, 0).map(s => s["Entry ID"])), now = new Set(have), q = el("input", { type:"search", placeholder:"Search your master list", autocomplete:"off" }), box = el("div", { class:"list" });
+  const cnt = el("p", { class:"mut", style:"margin:8px 0 0" }), saveb = el("button", { type:"button", class:"main", onclick:() => {
+    const add = [...now].filter(k => !have.has(k)), rm = new Set([...have].filter(k => !now.has(k))); closeDlg();
+    if (add.length || rm.size) editIndex(id, (S, L) => { for (let i = L.length - 1; i >= 0; i--) if (+L[i].Set === 0 && rm.has(L[i]["Entry ID"])) L.splice(i, 1); for (const k of add) L.push({ Set:0, "Entry ID":k }); }); } });
+  const paintSave = () => { const a = [...now].filter(k => !have.has(k)).length, r = [...have].filter(k => !now.has(k)).length;
+    saveb.textContent = a || r ? "Save: " + [a ? "+" + a : "", r ? "−" + r : ""].filter(Boolean).join(", ") : "Save"; saveb.disabled = !a && !r; };
+  let n = 0, shown = [];
   const draw = async () => { const me = ++n, res = await pickSongs(q.value, fc.ui); if (me !== n) return; shown = res.slice(0, 200);
-    cnt.replaceChildren(`${res.length} of ${SONGS.length} songs in your master list` + (res.length > 200 ? " (first 200 shown)" : "") + " · ", el("button", { type:"button", class:"lk", onclick:() => { for (const s of shown) if (!have.has(s.key)) picked.add(s.key); draw(); } }, "Tick all shown"));
-    box.replaceChildren(...shown.map(s => { const cb = el("input", { type:"checkbox", style:"width:auto", checked:have.has(s.key) || picked.has(s.key), disabled:have.has(s.key),
-      onchange:e => e.target.checked ? picked.add(s.key) : picked.delete(s.key) });
-    return el("label", { class:"row", style:"color:inherit;font-size:15px;margin:0" }, cb, el("span", { class:"t" }, el("b", null, s.title), el("small", null, s.writers)), chips(s)); })); };
+    cnt.replaceChildren(`${res.length} of ${SONGS.length} songs in your master list` + (res.length > 200 ? " (first 200 shown)" : "") + ` · ${now.size} staged · `,
+      el("button", { type:"button", class:"lk", onclick:() => { for (const s of shown) now.add(s.key); draw(); } }, "Tick all shown"));
+    box.replaceChildren(...shown.map(s => { const cb = el("input", { type:"checkbox", style:"width:auto", checked:now.has(s.key),
+      onchange:e => { e.target.checked ? now.add(s.key) : now.delete(s.key); row.classList.toggle("picked", e.target.checked); paintSave(); } });
+      const row = el("label", { class:"row" + (now.has(s.key) ? " picked" : ""), style:"color:inherit;font-size:15px;margin:0;cursor:pointer" }, cb, el("span", { class:"t" }, el("b", null, s.title), el("small", null, s.writers)), chips(s)); return row; }));
+    paintSave(); };
   const fc = filterControls(draw);
   q.addEventListener("input", draw); draw();
-  dialog(el("div", null, el("h2", null, "Add to staging"), q, el("div", { style:"height:8px" }), fc.node, cnt, box, el("p", { class:"top", style:"margin:10px 0 0" },
-    el("button", { type:"button", class:"main", onclick:() => { closeDlg(); if (picked.size) editIndex(id, (S, L) => { for (const k of picked) L.push({ Set:0, "Entry ID":k }); }); } }, "Add"),
-    el("button", { type:"button", onclick:closeDlg }, "Cancel")))); q.focus();
+  dialog(el("div", null, el("h2", null, "Staging for " + (showOf(id).Name || "this show")), q, el("div", { style:"height:8px" }), fc.node, cnt, box,
+    el("p", { class:"hint", style:"margin:6px 0 0" }, "Ticked songs are in staging. Unticking only takes a song out of staging, not out of a set."),
+    el("p", { class:"top", style:"margin:8px 0 0" }, saveb, el("button", { type:"button", onclick:closeDlg }, "Cancel")))); q.focus();
 }
 function copyStaging(id){
   const others = DB.Shows.filter(s => s["Show ID"] !== id);
@@ -567,6 +582,61 @@ function copyShow(id){ const sh = showOf(id), nid = uid("sh-"); saveShow({ ...sh
 function delShow(id){ if (!confirm("Delete this show? Its timing log stays in the Runs tab.")) return;
   change({ action:"replace", tab:"Shows", match:{ "Show ID":id }, rows:[] }, "show:" + id); change({ action:"replace", tab:"Sets", match:{ "Show ID":id }, rows:[] }, "sets:" + id);
   change({ action:"replace", tab:"Slots", match:{ "Show ID":id }, rows:[] }, "slots:" + id); reindex(); go({ v:"home" }); }
+
+/* ---------- press, hold and drag (show page only) ----------
+   Hold a song about a third of a second, then drag. Between songs: move it there. Onto an empty slot: fill it.
+   Onto staging: back to staging, leaving its slot empty (an empty slot dropped there is removed). Moving the finger
+   before the hold is up means you're scrolling, so nothing is picked up. Touch and mouse both work. */
+const toStaging = (L, key) => { if (key && !L.some(y => +y.Set === 0 && y["Entry ID"] === key)) L.push({ Set:0, "Entry ID":key }); };
+const DRAG = { t:0, src:null, ghost:null, line:null, fill:null, zone:null, to:null, raf:0, x:0, y:0, dx:0, dy:0, sx:0, sy:0, dropped:0 };
+function dragInit(){
+  const start = (e, x, y) => { const r = e.target.closest && e.target.closest("[data-drag]"); if (!r || view.v !== "show" || e.target.closest("button,input,select,textarea,a")) return;
+    DRAG.src = r; DRAG.sx = x; DRAG.sy = y; clearTimeout(DRAG.t); DRAG.t = setTimeout(() => lift(DRAG.sx, DRAG.sy), 350); };
+  const move = (e, x, y) => { if (DRAG.ghost){ if (e.cancelable) e.preventDefault(); DRAG.x = x; DRAG.y = y; follow(); return; }
+    if (DRAG.src && Math.hypot(x - DRAG.sx, y - DRAG.sy) > 8){ clearTimeout(DRAG.t); DRAG.src = null; } };
+  const end = e => { clearTimeout(DRAG.t); if (DRAG.ghost){ if (e.cancelable) e.preventDefault(); drop(); } DRAG.src = null; };
+  document.addEventListener("touchstart", e => { if (e.touches.length === 1) start(e, e.touches[0].clientX, e.touches[0].clientY); else { clearTimeout(DRAG.t); DRAG.src = null; } }, { passive:true });
+  document.addEventListener("touchmove", e => move(e, e.touches[0].clientX, e.touches[0].clientY), { passive:false });
+  document.addEventListener("touchend", end, { passive:false });
+  document.addEventListener("touchcancel", () => { clearTimeout(DRAG.t); unlift(); DRAG.src = null; });
+  document.addEventListener("mousedown", e => { if (e.button === 0) start(e, e.clientX, e.clientY); });
+  document.addEventListener("mousemove", e => move(e, e.clientX, e.clientY));
+  document.addEventListener("mouseup", end);
+  document.addEventListener("click", e => { if (DRAG.dropped && Date.now() - DRAG.dropped < 250){ DRAG.dropped = 0; e.stopPropagation(); e.preventDefault(); } }, true);   // the release isn't also a tap
+  document.addEventListener("contextmenu", e => { if (DRAG.ghost || DRAG.src) e.preventDefault(); });
+}
+function lift(x, y){ const r = DRAG.src; if (!r || !r.isConnected) return; const b = r.getBoundingClientRect();
+  DRAG.dx = x - b.left; DRAG.dy = y - b.top; DRAG.x = x; DRAG.y = y;
+  const g = r.cloneNode(true); g.classList.add("ghost"); g.style.width = b.width + "px"; document.body.append(g); DRAG.ghost = g;
+  r.classList.add("lifted"); DRAG.line = el("div", { class:"dropline" }); document.body.classList.add("dragging");
+  try { navigator.vibrate && navigator.vibrate(15); } catch {}
+  follow(); cancelAnimationFrame(DRAG.raf); DRAG.raf = requestAnimationFrame(edgeScroll); }
+function follow(){ DRAG.ghost.style.transform = `translate(${DRAG.x - DRAG.dx}px, ${DRAG.y - DRAG.dy}px)`; aim(); }
+function clearAim(){ DRAG.line && DRAG.line.remove(); DRAG.fill && DRAG.fill.classList.remove("dropfill"); DRAG.zone && DRAG.zone.classList.remove("dropon"); DRAG.fill = DRAG.zone = DRAG.to = null; }
+// where it would land: { set:0 } staging, { set, fill:pos } an empty slot, { set, index } between songs
+function aim(){ clearAim(); const under = document.elementFromPoint(DRAG.x, DRAG.y), zone = under && under.closest(".drop"); if (!zone) return;
+  const set = +zone.dataset.set, src = DRAG.src, carrying = !!src.dataset.key;
+  if (set === 0){ if (src.dataset.drag === "stage") return; zone.classList.add("dropon"); DRAG.zone = zone; DRAG.to = { set:0 }; return; }
+  const over = under.closest("[data-drag]");
+  if (carrying && over && over !== src && !over.dataset.key && zone.contains(over)){ const b = over.getBoundingClientRect();
+    if (DRAG.y > b.top + b.height * 0.2 && DRAG.y < b.bottom - b.height * 0.2){ over.classList.add("dropfill"); DRAG.fill = over; DRAG.to = { set, fill:over.dataset.pos }; return; } }
+  const rows = [...zone.querySelectorAll(":scope > [data-drag]")].filter(r => r !== src);
+  let i = rows.findIndex(r => { const b = r.getBoundingClientRect(); return DRAG.y < b.top + b.height / 2; }); if (i < 0) i = rows.length;
+  if (rows[i]) zone.insertBefore(DRAG.line, rows[i]); else zone.append(DRAG.line); DRAG.to = { set, index:i }; }
+function edgeScroll(){ if (!DRAG.ghost) return; const top = 70, bot = innerHeight - 110; let v = 0;
+  if (DRAG.y < top) v = -(top - DRAG.y) / 4; else if (DRAG.y > bot) v = (DRAG.y - bot) / 4;
+  if (v){ scrollBy(0, Math.max(-22, Math.min(22, v))); aim(); } DRAG.raf = requestAnimationFrame(edgeScroll); }
+function unlift(){ cancelAnimationFrame(DRAG.raf); clearAim(); DRAG.ghost && DRAG.ghost.remove(); DRAG.src && DRAG.src.classList.remove("lifted"); DRAG.ghost = null; document.body.classList.remove("dragging"); }
+function drop(){ const to = DRAG.to, src = DRAG.src, id = view.id; unlift(); DRAG.dropped = Date.now(); if (!to || !src) return;
+  const from = +src.dataset.set, pos = src.dataset.pos, key = src.dataset.key || "";
+  editIndex(id, (S, L) => {
+    const row = from === 0 ? L.find(x => +x.Set === 0 && x["Entry ID"] === key) : L.find(x => +x.Set === from && String(x.Pos) === String(pos)); if (!row) return;
+    if (to.set === 0){ if (key){ toStaging(L, key); row["Entry ID"] = ""; } else L.splice(L.indexOf(row), 1); return; }   // the set keeps its slot
+    if (to.fill != null){ const e = L.find(x => +x.Set === to.set && String(x.Pos) === String(to.fill)); if (!e) return; e["Entry ID"] = key;
+      if (from === 0) L.splice(L.indexOf(row), 1); else row["Entry ID"] = ""; return; }
+    let r = row; if (from === 0){ L.splice(L.indexOf(row), 1); r = { Set:to.set, "Entry ID":key }; L.push(r); }
+    const list = L.filter(x => +x.Set === to.set && x !== r).sort((a, b) => (+a.Pos || 0) - (+b.Pos || 0)); list.splice(to.index, 0, r); r.Set = to.set; list.forEach((x, k) => { x.Pos = k + 1; });
+  }); }
 
 /* ---------- stage: one hand, dark, no signal needed. "Next" is the stopwatch. ---------- */
 let tick = 0;
@@ -626,6 +696,6 @@ const _call = call; call = async body => body && body.action === "songs" ? _call
 $("syncb").addEventListener("click", () => refresh());
 addEventListener("online", () => refresh());
 try { history.replaceState(view, ""); } catch {}
-reindex(); render(); paintStatus(); refresh();
+reindex(); render(); paintStatus(); refresh(); dragInit();
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 </script></body></html>
