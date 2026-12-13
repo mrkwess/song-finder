@@ -47,6 +47,14 @@ label{font-size:14px}fieldset{border:0;padding:0;margin:0 0 10px;display:flex;ga
 .pi .t{flex:1;min-width:0;text-align:left;border:0;background:none;padding:0;margin:0;font:inherit;font-size:16px;color:var(--ink);cursor:pointer}.pi .t b{display:block;font-weight:500;overflow-wrap:anywhere;text-decoration:underline;text-decoration-color:var(--line)}.pi .t small{color:var(--mut);font-size:13px}
 .pi.kept b{color:var(--mut)}.pi .k{flex:none;font-size:13px;color:var(--acc);font-weight:600;margin-top:2px}
 .pfoot{position:sticky;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding:10px 16px calc(10px + env(safe-area-inset-bottom));display:flex;gap:12px;align-items:center;flex-wrap:wrap}.pfoot button{margin:0;padding:11px 20px;font-size:16px;border-radius:8px}.pfoot button:disabled{opacity:.45}
+.psort{display:flex;gap:6px;align-items:center;font-size:14px}#psort{font:inherit;font-size:14px;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--s);color:var(--ink)}#pfbtn.on{background:var(--soft);border-color:var(--acc);color:var(--acc);font-weight:600}
+.fb{padding:12px 16px;border-bottom:1px solid var(--line);background:var(--s);display:grid;gap:10px;max-width:760px}.fb[hidden]{display:none}.fb button{margin:0}.fread{background:var(--soft);border-radius:8px;padding:8px 12px;font-size:15px;line-height:1.4}.fread small{display:block;color:var(--mut);font-size:12px}
+.fline{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.fsel,.fin{font:inherit;font-size:15px;padding:7px 8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);min-height:40px}.fin{min-width:0;flex:1 1 140px}.fsel.b{font-weight:600}
+.frule{display:flex;gap:8px;align-items:flex-start;border-top:1px solid var(--line);padding-top:8px}.frule>div{flex:1;display:grid;gap:6px;min-width:0}.fx{border:0;background:none;color:var(--mut);font-size:20px;width:40px;height:40px;padding:0;flex:none}
+.fgroup{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;display:grid;gap:8px}.fgroup .frule:first-of-type{border-top:0}
+.fchip{display:inline-flex;align-items:center;padding:3px 2px 3px 10px;border-radius:999px;background:var(--soft);color:var(--acc);font-weight:600;font-size:14px}.fchip button{border:0;background:none;color:var(--acc);padding:0 8px;font-size:16px}
+.fsug[hidden]{display:none}.fsug{display:grid;border:1px solid var(--line);border-radius:6px;overflow:hidden}.fsug button{text-align:left;border:0;border-top:1px solid var(--line);border-radius:0;background:var(--s);padding:8px 10px;font-size:15px}.fsug button:first-child{border-top:0}.fsug small{display:block;color:var(--mut);font-size:12px}
+.flink{border:0;background:none;color:var(--acc);text-decoration:underline;padding:6px 0;font-size:15px}.ferr{color:var(--bad);font-size:14px}.ftext{font:15px ui-monospace,Menlo,monospace}
 .allb{width:100%;margin:4px 0 6px;padding:10px;font-size:15px;color:var(--acc);background:var(--s)}
 .mem{margin:6px 0 10px}.mem .lab{display:block;color:var(--mut);font-size:14px}.mem>div{display:inline-block;margin-right:16px}.mem>.lk{margin-right:16px}.mem small{color:var(--mut);font-size:13px}.mem .lk.big{font-size:17px}
 .pbar{height:6px;background:var(--line);border-radius:3px;overflow:hidden;margin-top:8px}.pbar i{display:block;height:100%;width:0;background:var(--acc)}#dlbar p{margin:0}#dlbtns button{margin:0 8px 0 0}.mbrow{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}.mbrow button{margin:0}
@@ -54,7 +62,7 @@ label{font-size:14px}fieldset{border:0;padding:0;margin:0 0 10px;display:flex;ga
 </style></head><body><main>
 <header><h1>Song finder</h1><p class="mut">Type a song title or an artist. For a song, add a comma and a performer or writer to narrow it down, like “hard handle, crowes”.</p></header>
 <div>
-<div class="box"><input id="q" type="text" autocomplete="off" spellcheck="false" role="combobox" aria-label="Search" aria-autocomplete="list" aria-controls="dd" aria-expanded="false" autofocus><ul id="dd" role="listbox" hidden></ul></div></div>
+<div class="box"><input id="q" type="text" autocomplete="off" spellcheck="false" role="combobox" aria-label="Search" aria-autocomplete="list" aria-controls="dd" aria-expanded="false" autofocus><ul id="dd" role="listbox" hidden></ul></div><button id="fall" type="button" class="allb" hidden>Filter all songs</button></div>
 <div id="dlbar" class="card" hidden><p id="dltext"></p><div class="pbar" id="pbar" hidden><i></i></div><p id="dlbtns" style="margin-top:10px"></p></div>
 <div id="st" role="status"></div>
 <section class="card" id="sheetset" hidden><h2 style="font-size:18px;margin:0 0 6px">Connect your song sheet</h2>
@@ -74,9 +82,11 @@ label{font-size:14px}fieldset{border:0;padding:0;margin:0 0 10px;display:flex;ga
 </main>
 <section id="panel" hidden aria-labelledby="ptitle"><div class="phead"><div class="ptop"><h2 id="ptitle"></h2><button id="pclose" type="button" aria-label="Close">✕</button></div>
 <input id="pfilter" type="search" placeholder="Filter by title" autocomplete="off" spellcheck="false" aria-label="Filter by title">
-<div class="pctl"><button id="pall" type="button">Select all shown</button><button id="pnone" type="button">Clear</button><span id="pcount" class="mut"></span></div></div>
+<div class="pctl"><button id="pfbtn" type="button" aria-expanded="false">Filter</button><label class="mut psort">Sort <select id="psort"><option value="recs">Most recorded</option><option value="az">A–Z</option><option value="old">Oldest first</option><option value="new">Newest first</option><option value="kept">Kept first</option></select></label><button id="pall" type="button">Select all shown</button><button id="pnone" type="button">Clear</button><span id="pcount" class="mut"></span></div></div>
+<div id="pbuild" class="fb" hidden></div>
 <div id="plist"></div><div class="pfoot"><button id="padd" class="mainb" type="button" disabled>Add to sheet</button><button id="prem" type="button" disabled>Remove</button><span id="pmsg" class="mut" role="status"></span></div></section>
 <div id="kbar" hidden role="status"><span id="ktext"></span><span id="kbtns"></span></div>
+<script src="filter.js"></script>
 <script>
 "use strict";
 /* ===== 0. CACHE: answers kept in this browser (IndexedDB), so a repeat never goes over the network ===== */
@@ -387,7 +397,7 @@ async function openList(fresh){
     const N = +head[3], na = +head[4], A = lines.slice(1, 1 + na), T = new Array(N), P = new Int32Array(N), WR = new Array(N), PF = new Array(N), F = new Array(N), OG = new Array(N);
     for (let i = 0; i < N; i++){ const f = lines[1 + na + i].split("\t"); T[i] = f[0]; P[i] = +f[1]; WR[i] = f[2] || ""; PF[i] = f[3] || ""; OG[i] = f[5] || ""; F[i] = f[4] ? lfold(f[0] + " " + f[4].replace(/\|/g, " ")) : lfold(f[0]);
       if (i % 25000 === 0){ bar("Getting the song list ready…", [], .05 + .95 * i / N); await tick(); } }   // in pieces, so the page stays usable
-    Object.assign(L, { ready:true, N, A, T, P, WR, PF, F, OG, AF:A.map(lfold), ver:head[2] }); bar("");
+    Object.assign(L, { ready:true, N, A, T, P, WR, PF, F, OG, AF:A.map(lfold), ver:head[2] }); bar(""); $("fall").hidden = false;
     $("dlinfo").replaceChildren(`Song list on this device: ${N.toLocaleString()} songs, from ${fmtDate(head[2])}. `, btn("Check for update", () => checkVersion(true)), " ", btn("Remove it", async () => { await ldel(); location.reload(); }));
     checkVersion(false);
     if (q.value.trim().length >= 3 && document.activeElement === q) typed();
@@ -465,13 +475,13 @@ function ainfo(a){
 const knownFor = inf => inf?.known?.length ? "known for " + inf.known.slice(0, 2).map(i => L.T[i]).join(", ") : "";
 function anote(a){ const inf = ainfo(a); return [inf?.type || "Artist", inf?.place, knownFor(inf)].filter(Boolean).join(" · "); }
 // Artists whose name has every typed word (the last may be unfinished). "Strong" = the typed words cover the whole name, apart from "the".
-function artistRank(text){
+function artistRank(text, n = 2){
   if (!L.AF || /[,+]/.test(text)) return [];
   const qw = lfold(text).trim().split(" ").filter(Boolean); if (!qw.length) return [];
   const last = qw.length - 1, whole = qw.slice(0, last).map(w => " " + w + " "), pre = " " + qw[last], hits = [];
   for (let a = 0; a < L.AF.length && hits.length < 300; a++){ const f = L.AF[a]; if (!f.includes(pre)) continue; let ok = true; for (const w of whole) if (!f.includes(w)){ ok = false; break; } if (ok) hits.push(a); }
   const out = hits.map(a => { const nw = L.AF[a].trim().split(" ").filter(w => w !== "the"), strong = nw.every(w => qw.some((q, i) => q === w || (i === last && w.startsWith(q)))), exact = nw.join(" ") === qw.filter(w => w !== "the").join(" "); return { a, strong, exact, w:ainfo(a)?.w || 0 }; });
-  return out.sort((x, y) => (y.strong ? y.w + 3 : y.w) - (x.strong ? x.w + 3 : x.w)).slice(0, 2);
+  return out.sort((x, y) => (y.strong ? y.w + 3 : y.w) - (x.strong ? x.w + 3 : x.w)).slice(0, n);
 }
 const lnote = i => `${lby(i)} · ${L.P[i]} recording${L.P[i] === 1 ? "" : "s"}`;
 // Every title word must be in the title; the last can be unfinished. Names after a comma must match a writer or main performer.
@@ -525,7 +535,7 @@ function localSongCard(h, c){
 }
 function localPersonCard(h, c){
   const a = h.i, inf = ainfo(a), band = inf && (inf.members.length || /Band|Orchestra|Choir/.test(inf.type)), wrote = [], played = [];
-  if (a < (L.NA ?? L.A.length)){ const k = a.toString(36), re = new RegExp("(^|,)" + k + "(:|,|$)"); for (let i = 0; i < L.N; i++){ if (L.WR[i] && re.test(L.WR[i])) wrote.push(i); if (L.PF[i] && re.test(L.PF[i])) played.push(i); } }
+  if (a < (L.NA ?? L.A.length)){ const k = a.toString(36), re = new RegExp("(^|,)" + k + "(:|,|$)"); for (let i = 0; i < L.N; i++){ if (L.WR[i] && re.test(L.WR[i])) wrote.push(i); if (L.PF[i] && re.test(L.PF[i])) played.push(i); } wrote.sort(SORTS.az); played.sort(SORTS.az); }   // an artist's songs read A–Z
   const list = (ids, what) => b => { const ctx = selector(b, () => ids.map(sL), viaNow); const rows = () => ids.map(i => () => songRow(L.T[i], lnote(i), () => open1(lsong(i)), "lw" + i, sL(i), ctx));
     pager(b, rows, () => ids.length)(); b.append(btn(`Show all ${ids.length.toLocaleString()} in a full list`, () => openPanel(`${what} ${h.name}`, ids), false, "allb")); };
   if (inf){ const about = [inf.type, inf.place, band || inf.type !== "Person" ? yrs(inf.by, inf.ey, !inf.ey) : ""].filter(Boolean).join(" · "); if (about) c.append(el("p", about, "mut about")); }
@@ -802,18 +812,20 @@ async function localWork(w){
   for (const i of (TI.get(lfold(w.name)) || []).slice(0, 4)){ try { if (await lmbid("w", i) === w.id) return i; } catch { return null; } }
   return null;
 }
-function albumCard(h, c, tok){
-  const about = el("p", "", "mut about"), by = el("div"), nav = el("div", null, "albnav"), box = el("div"); by.className = "by"; nav.hidden = true; c.append(about, by, nav, aboutBox("release-group", async () => h.id), box);
-  if (h.by?.mbid) albumSteps(h, nav, h.by.mbid, tok);
-  load(box, tok, async () => {
-    const g = await mbGet(`release-group/${h.id}?inc=artist-credits+releases&fmt=json`, { ttl:TTL.lookup, what:`lookup album ${h.name}`, stillWanted:() => token === tok,
+// An album's year, credit and tracks (each track's song and writers). Cached, so the filter and the album card share it.
+async function fetchAlbum(id, name, stillWanted){
+    const g = await mbGet(`release-group/${id}?inc=artist-credits+releases&fmt=json`, { ttl:TTL.lookup, what:`lookup album ${name}`, stillWanted,
       slim:x => ({ v:1, date:x["first-release-date"] || "", credit:(x["artist-credit"] || []).map(a => ({ id:a.artist.id, name:a.name })), rel:pickRelease(x.releases || []) }) });
     if (!g) return null; if (!g.data.rel) return { data:{ ...g.data, tracks:[] } };
-    const t = await mbGet(`release/${g.data.rel}?inc=recordings+artist-credits+recording-level-rels+work-rels+work-level-rels+artist-rels&fmt=json`, { ttl:TTL.lookup, what:`tracks of ${h.name}`, stillWanted:() => token === tok,
+    const t = await mbGet(`release/${g.data.rel}?inc=recordings+artist-credits+recording-level-rels+work-rels+work-level-rels+artist-rels&fmt=json`, { ttl:TTL.lookup, what:`tracks of ${name}`, stillWanted,
       slim:x => ({ v:1, tracks:(x.media || []).flatMap((m, mi) => (m.tracks || []).map(tr => { const w = (tr.recording?.relations || []).find(y => y.type === "performance" && y.work)?.work;
         return { n:(x.media.length > 1 ? (mi + 1) + "." : "") + tr.position, title:tr.title, work:w ? { id:w.id, name:w.title } : null, writers:w ? uniq((w.relations || []).filter(y => WRITER.has(y.type) && y.artist).map(y => ({ type:"artist", id:y.artist.id, name:y.artist.name }))) : [] }; })) }) });
     if (!t) return null; return { data:{ ...g.data, tracks:t.data.tracks } };
-  }, d => {
+}
+function albumCard(h, c, tok){
+  const about = el("p", "", "mut about"), by = el("div"), nav = el("div", null, "albnav"), box = el("div"); by.className = "by"; nav.hidden = true; c.append(about, by, nav, aboutBox("release-group", async () => h.id), box);
+  if (h.by?.mbid) albumSteps(h, nav, h.by.mbid, tok);
+  load(box, tok, () => fetchAlbum(h.id, h.name, () => token === tok), d => {
     about.textContent = [d.date.slice(0, 4), d.tracks.length ? `${d.tracks.length} tracks` : ""].filter(Boolean).join(" · ");
     if (d.credit.length){ by.append(el("span", "By")); d.credit.forEach(a => by.append(nameBtn(h.by && h.by.mbid === a.id ? (({ mbid, ...x }) => x)(h.by) : { type:"artist", id:a.id, name:a.name }))); }
     if (!h.by?.mbid && d.credit.length) albumSteps({ ...h, by:{ type:"artist", id:d.credit[0].id, name:d.credit[0].name } }, nav, d.credit[0].id, tok);
@@ -837,7 +849,7 @@ function albumCard(h, c, tok){
 
 /* ===== KEEP: one tap sends a song to your Google Sheet. Songs wait on this device until they're sent. ===== */
 const lsj = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } }, lss = (k, v) => { try { localStorage.setItem(k, typeof v === "string" ? v : JSON.stringify(v)); } catch {} };
-let sheetUrl = (() => { try { const v = localStorage.getItem("ms.sheet") || ""; return v.startsWith('"') ? JSON.parse(v) : v; } catch { return ""; } })(), kept = new Set(lsj("ms.kept", [])), queue = lsj("ms.keepq", []), flushing = false, pendingKeep = null;
+let sheetUrl = (() => { try { const v = localStorage.getItem("ms.sheet") || ""; return v.startsWith('"') ? JSON.parse(v) : v; } catch { return ""; } })(), kept = new Set(lsj("ms.kept", [])), keptRows = lsj("ms.keptrows", []), keptIdx = null, queue = lsj("ms.keepq", []), flushing = false, pendingKeep = null;
 const keepButtons = new Set();
 const saveKeep = () => { lss("ms.kept", [...kept].slice(-20000)); lss("ms.keepq", queue); };
 async function sheetCall(opt){
@@ -847,6 +859,7 @@ async function sheetCall(opt){
 }
 // The sheet is the truth: rebuild "kept" from its rows, plus songs still waiting to send. Deleting a row frees the song again.
 function applyRows(d){ const k = new Set(); for (const x of d.songs){ if (x.mbid) k.add(x.mbid); if (x.id) k.add(x.id); }
+  keptRows = d.songs.map(x => ({ title:x.title, mbid:x.mbid, id:x.id })); lss("ms.keptrows", keptRows);
   for (const it of queue){ k.add(it.id); if (it.mbid) k.add(it.mbid); if (it.i != null) k.add("lw" + it.i + "@" + it.ver); } kept = k; saveKeep(); }
 async function refreshKept(){
   if (!sheetUrl) return; try { const d = await sheetCall(); applyRows(d); applySaved(d); applyFeatures(d); flushSaved();
@@ -1016,39 +1029,166 @@ function selector(box, all, via){
 
 /* ===== SHOW ALL: a full list with checkboxes. Ticks survive opening a song and coming back. ===== */
 let P = null;
-const lkey = i => "lw" + i + "@" + L.ver, isKeptL = i => kept.has(lkey(i)) || (P?.mb.has(i) && kept.has(P.mb.get(i)));
+const lkey = i => "lw" + i + "@" + L.ver, isKeptL = i => kept.has(lkey(i)) || (P?.mb.has(i) && kept.has(P.mb.get(i))) || !!keptIdx?.set.has(i);
+const loadQ = () => { const q = lsj("ms.filter", null); return q && Array.isArray(q.rules) ? q : { match:"all", rules:[] }; };
+// ids: the card's list, or null for every song on the phone.
 function openPanel(title, ids){
-  P = { title, ids, checked:new Set(), filter:"", mb:new Map(), via:trail.map(x => x.name).join(" › ") + " › all songs" };
+  P = { title, list:ids, scope:ids ? "list" : "all", q:loadQ(), sort:lsj(ids ? "ms.fsort.list" : "ms.fsort", ids ? "az" : "recs"), shown:[], checked:new Set(), filter:"", mb:new Map(), via:trail.map(x => x.name).join(" › ") + (ids ? " › all songs" : "filter") };
   hpos = (history.state?.n ?? 0) + 1; htop = hpos; try { sessionStorage.setItem("ms.htop", htop); history.pushState({ trail, n:hpos, panel:true }, ""); } catch {}
-  showPanel();
+  showPanel(); runFilter(); keptLocal().then(() => { if (P) paintPanel(); }).catch(() => {});
+  if (!ids) return;
   // Look up MusicBrainz IDs in the background, so songs kept on another device show as kept.
   const files = new Map(); for (const i of ids){ const f = lfile("w", i); if (!files.has(f)) files.set(f, []); files.get(f).push(i); }
   const me = P; (async () => { for (const [, list] of files){ for (const i of list){ try { me.mb.set(i, await lmbid("w", i)); } catch { return; } } if (P === me) paintPanel(); } })();
 }
-function showPanel(){ if (!P) return hidePanel(); $("panel").hidden = false; document.body.style.overflow = "hidden"; $("ptitle").textContent = `${P.title} (${P.ids.length.toLocaleString()})`; $("pfilter").value = P.filter; paintPanel(true); }
+function showPanel(){ if (!P) return hidePanel(); $("panel").hidden = false; document.body.style.overflow = "hidden"; $("pfilter").value = P.filter; $("psort").value = P.sort;
+  $("pbuild").hidden = !P.open; paintFilterBtn(); paintBuilder(); paintPanel(true); }
 function hidePanel(){ $("panel").hidden = true; document.body.style.overflow = ""; }
-const shownIds = () => { const f = lfold(P.filter).trim(); return f ? P.ids.filter(i => L.F[i].includes(" " + f)) : P.ids; };
+const shownIds = () => P?.shown || [];
 function paintPanel(full){
   if (!P || $("panel").hidden) return; const ids = shownIds(), lst = $("plist");
-  if (full || lst.dataset.f !== P.filter){ lst.dataset.f = P.filter;
+  $("ptitle").textContent = `${P.title} (${ids.length.toLocaleString()}${P.scope === "all" || ids.length !== P.list?.length ? " of " + (P.scope === "all" ? L.N : P.list.length).toLocaleString() : ""})`;
+  if (full){
     lst.replaceChildren(...ids.slice(0, 3000).map(i => { const d = el("div", null, "pi"), cb = el("input"), t = el("button", null, "t"), k = el("span", "", "k"); cb.type = "checkbox"; cb.dataset.i = i; cb.setAttribute("aria-label", "Select " + L.T[i]);
       cb.addEventListener("change", () => { cb.checked ? P.checked.add(i) : P.checked.delete(i); count(); }); t.type = "button"; t.append(el("b", L.T[i]), el("small", lnote(i)));
       t.addEventListener("click", () => open1(lsong(i))); d.append(cb, t, k); return d; }));
-    if (ids.length > 3000) lst.append(el("p", `Showing the first 3,000. Type in the filter to narrow it down.`, "mut")); }
+    if (ids.length > 3000) lst.append(el("p", `Showing the first 3,000. Add a rule or type in the title box to narrow it down.`, "mut"));
+    if (!ids.length) lst.append(el("p", P.running ? "Filtering…" : "No songs match.", "mut")); }
   for (const d of lst.children){ const cb = d.firstChild; if (!cb?.dataset) continue; const i = +cb.dataset.i, on = isKeptL(i), waiting = on && queue.some(it => it.i === i && it.ver === L.ver);
     d.classList.toggle("kept", on); cb.checked = P.checked.has(i); d.lastChild.textContent = waiting ? "Kept, sending" : on ? "Kept ✓" : ""; }
   count();
 }
-function count(){ const n = P.checked.size, shown = shownIds().length, rm = [...P.checked].filter(isKeptL).length, add = n - rm; $("pcount").textContent = `${n} selected · ${shown.toLocaleString()} shown`;
+function count(){ const n = P.checked.size, shown = shownIds().length, rm = [...P.checked].filter(isKeptL).length, add = n - rm; $("pcount").textContent = P.running ? "Filtering…" : `${n} selected · ${shown.toLocaleString()} shown`;
   $("padd").disabled = !add; $("padd").textContent = add ? `Add ${add} to sheet` : "Add to sheet"; $("prem").disabled = !rm; $("prem").textContent = rm ? `Remove ${rm}` : "Remove"; }
-$("prem").addEventListener("click", () => { const l = [...P.checked].filter(isKeptL).map(i => { const so = sL(i); if (P.mb.has(i) && !so.mbid){ so.mbid = P.mb.get(i); so.keys.push(so.mbid); } return so; }); P.checked.clear(); paintPanel(); removeSongs(l); });
-$("pfilter").addEventListener("input", () => { P.filter = $("pfilter").value; paintPanel(); });
+
+/* ===== FILTER: Song finder's fields for filter.js. Each says its type; the type decides the match choices. ===== */
+// Kept songs as positions in this song list: kept here directly, or kept anywhere and matched by MusicBrainz ID.
+async function keptLocal(){
+  if (!L.ready) return new Set(); const key = [...kept].length + ":" + keptRows.length + ":" + L.ver; if (keptIdx?.key === key) return keptIdx.set;
+  const set = new Set(); for (const k of kept){ const m = /^lw(\d+)@(.+)$/.exec(k); if (m && m[2] === L.ver) set.add(+m[1]); }
+  for (const r of keptRows){ if (!r.mbid || !r.title || (r.id && /^lw\d+@/.test(r.id) && r.id.endsWith("@" + L.ver))) continue; const i = await localWork({ id:r.mbid, name:r.title }); if (i != null) set.add(i); }
+  keptIdx = { key, set }; return set;
+}
+// "Does this song list this artist?" by looking for the artist's number in the song's writer or performer refs.
+const artTest = (src, sep, r) => { const ks = r.values.map(v => "," + (+v.id).toString(36) + sep), pos = r.op === "is" || r.op === "any";
+  return i => { const s = src[i]; let hit = false; if (s){ const t = "," + s + ","; for (const k of ks) if (t.includes(k)){ hit = true; break; } } return hit === pos; }; };
+const ALB = new Map();
+function albumLocal(id, name){ if (!ALB.has(id)) ALB.set(id, (async () => { const r = await fetchAlbum(id, name || "album", () => true); const set = new Set();
+  if (r) for (const i of await Promise.all(r.data.tracks.map(tr => localWork(tr.work)))) if (i != null) set.add(i); return set; })().catch(e => { ALB.delete(id); throw e; })); return ALB.get(id); }
+const FIELDS = [
+  { key:"title", label:"Title", type:"text", folded:true, get:i => L.F[i] },
+  { key:"wrote", label:"Wrote", short:"by", type:"artist", prep:r => artTest(L.WR, ",", r) },
+  { key:"sang", label:"Sang", type:"artist", prep:r => artTest(L.PF, ":", r) },
+  { key:"album", label:"On album", short:"on", type:"member", prep:async r => { const sets = await Promise.all(r.values.map(v => albumLocal(v.id, v.name))), u = new Set(); sets.forEach(x => x.forEach(i => u.add(i))); return r.op === "in" ? i => u.has(i) : i => !u.has(i); } },
+  { key:"year", label:"Year", type:"number", get:i => { const v = parseInt(L.OG[i]); return isNaN(v) ? null : v; } },
+  { key:"recs", label:"Recordings", type:"number", get:i => L.P[i] },
+  { key:"kept", label:"Kept", type:"bool", prep:async r => { const set = await keptLocal(), want = (r.op === "is") === !!r.values[0]; return i => set.has(i) === want; } }
+];
+const firstArtist = q => { for (const r of q.rules){ const rs = Filter.isGroup(r) ? r.rules : [r]; for (const x of rs) if ((x.field === "wrote" || x.field === "sang") && x.values[0]?.id != null) return x.values[0].id; } return null; };
+async function findAlbums(text, artist){
+  let arid = ""; if (artist != null) try { arid = await lmbid("a", artist); } catch {}
+  const qs = `releasegroup:"${text.replace(/"/g, "")}" AND primarytype:album` + (arid ? ` AND arid:${arid}` : "");
+  const res = await mbGet(`release-group?query=${encodeURIComponent(qs)}&limit=8&fmt=json`, { ttl:TTL.search, what:`find album ${text}`, stillWanted:() => true,
+    slim:x => ({ v:1, list:(x["release-groups"] || []).map(g => ({ id:g.id, name:g.title, year:(g["first-release-date"] || "").slice(0, 4), by:(g["artist-credit"] || []).map(a => a.name).join(", ") })) }) });
+  return res ? res.data.list : [];
+}
+const albumPick = g => ({ id:g.id, name:g.name + (g.year ? " · " + g.year : "") });
+// Typed names become real picks: an artist from the song list, an album from MusicBrainz (by the filter's first artist, if it has one).
+async function resolveName(f, name, q){
+  if (f.type === "artist"){ const r = artistRank(name, 1)[0]; return r ? { id:r.a, name:L.A[r.a] } : null; }
+  if (f.type === "member"){ const g = (await findAlbums(name, firstArtist(q)))[0]; return g ? albumPick(g) : null; }
+  return null;
+}
+const allSort = { recs:null };
+const sortKey = i => L.F[i].replace(/^ (the|a|an) /, " ");
+const yearOf = i => { const v = parseInt(L.OG[i]); return isNaN(v) ? null : v; };
+const SORTS = { recs:(a, b) => L.P[b] - L.P[a], az:(a, b) => { const x = sortKey(a), y = sortKey(b); return x < y ? -1 : x > y ? 1 : 0; },
+  old:(a, b) => (yearOf(a) ?? 1e4) - (yearOf(b) ?? 1e4), new:(a, b) => (yearOf(b) ?? -1) - (yearOf(a) ?? -1), kept:(a, b) => isKeptL(b) - isKeptL(a) };
+let runN = 0, runT = 0;
+const rerun = () => { clearTimeout(runT); runT = setTimeout(runFilter, 200); };
+async function runFilter(){
+  if (!P || !L.ready) return; const me = ++runN, p = P; p.running = true; count();
+  let test = () => true; p.err = "";
+  try { test = await Filter.compile(p.q, FIELDS); } catch (e){ p.err = "Part of the filter couldn't be checked: " + e.message; }
+  if (me !== runN || P !== p) return;
+  if (p.sort === "kept") await keptLocal().catch(() => {});
+  const base = p.scope === "all" ? (allSort.recs ||= Array.from({ length:L.N }, (_, i) => i).sort(SORTS.recs)) : p.list, f = lfold(p.filter).trim(), out = [];
+  for (const i of base) if ((!f || L.F[i].includes(" " + f)) && test(i)) out.push(i);
+  if (!(p.sort === "recs" && p.scope === "all")) out.sort(SORTS[p.sort] || SORTS.recs);
+  p.shown = out; p.running = false; paintPanel(true); paintRead();
+}
+const saveQ = () => lss("ms.filter", P.q);
+const nRules = q => q.rules.reduce((n, r) => n + (Filter.isGroup(r) ? r.rules.filter(x => Filter.ready(x, FIELDS.find(f => f.key === x.field))).length : Filter.ready(r, FIELDS.find(f => f.key === r.field)) ? 1 : 0), 0);
+function paintFilterBtn(){ const n = nRules(P.q), b = $("pfbtn"); b.textContent = n ? `Filter (${n} rule${n === 1 ? "" : "s"})` : "Filter"; b.classList.toggle("on", !!n || !!P.open); b.setAttribute("aria-expanded", String(!!P.open)); }
+// changed(true): the shape changed, so the rules are redrawn. changed(false): a value is being typed, so only the results follow.
+function changed(redraw){ saveQ(); paintFilterBtn(); if (redraw) paintBuilder(); else paintRead(); rerun(); }
+function paintRead(){ const r = $("fread"); if (!r || !P) return; r.lastChild.textContent = Filter.describe(P.q, FIELDS) + "."; const e = $("ferr"); if (e) e.textContent = P.err || "";
+  const t = $("ftext"); if (t && document.activeElement !== t) t.value = Filter.print(P.q, FIELDS); }
+const sel = (label, opts, val, onch, bold) => { const s = el("select", null, "fsel" + (bold ? " b" : "")); s.setAttribute("aria-label", label);
+  for (const [v, t] of opts){ const o = el("option", t); o.value = v; s.append(o); } s.value = val; s.addEventListener("change", () => onch(s.value)); return s; };
+const xbtn = (label, f) => { const b = el("button", "×", "fx"); b.type = "button"; b.setAttribute("aria-label", label); b.addEventListener("click", f); return b; };
+const link = (t, f) => { const b = el("button", t, "flink"); b.type = "button"; b.addEventListener("click", f); return b; };
+function paintBuilder(){
+  const b = $("pbuild"); if (!P || b.hidden) return; const q = P.q; b.replaceChildren();
+  const rd = el("div", null, "fread"); rd.id = "fread"; rd.append(el("small", "Reads as"), el("span", "")); b.append(rd);
+  if (P.list){ const sc = el("div", null, "fline"); sc.append(el("span", "Look in", "mut"), sel("Where to look", [["list", "this list (" + P.list.length.toLocaleString() + ")"], ["all", "every song on this phone"]], P.scope, v => { P.scope = v; rerun(); })); b.append(sc); }
+  const top = el("div", null, "fline"); top.append("Match", sel("Match all or any", [["all", "all"], ["any", "any"]], q.match, v => { q.match = v; changed(true); }, true), "of these rules"); b.append(top);
+  q.rules.forEach((r, k) => b.append(Filter.isGroup(r) ? groupBox(r, k) : ruleRow(r, q.rules, k)));
+  const add = el("div", null, "fline"); add.style.gap = "18px";
+  add.append(link("＋ Rule", () => { q.rules.push(Filter.blank(FIELDS, "wrote")); changed(true); }), link("＋ Group", () => { q.rules.push({ match:"any", rules:[Filter.blank(FIELDS, "kept")] }); changed(true); }));
+  if (q.rules.length) add.append(link("Clear all", () => { P.q = { match:"all", rules:[] }; changed(true); }));
+  b.append(add);
+  const tl = el("label", null, "fline"), tc = el("input"); tc.type = "checkbox"; tc.checked = !!lsj("ms.ftext", false); tl.append(tc, "Show as text");
+  tc.addEventListener("change", () => { lss("ms.ftext", tc.checked); paintBuilder(); }); b.append(tl);
+  if (tc.checked){ const row = el("div", null, "fline"), t = el("input", null, "fin ftext"); t.id = "ftext"; t.setAttribute("aria-label", "Filter as text"); t.placeholder = 'by:jagger|richards (-kept | on:"some girls")'; t.autocapitalize = "off"; t.spellcheck = false;
+    const go = async () => { const e = $("ferr"); e.textContent = "Reading…"; try { const nq = await Filter.parse(t.value, FIELDS, resolveName); P.q = nq; P.err = ""; t.blur(); changed(true); } catch (x){ e.textContent = "Couldn't use that: " + x.message + "."; } };
+    t.addEventListener("keydown", e => { if (e.key === "Enter"){ e.preventDefault(); go(); } }); row.append(t, btn("Use", go)); b.append(row); }
+  const er = el("div", "", "ferr"); er.id = "ferr"; er.setAttribute("role", "status"); b.append(er);
+  paintRead();
+}
+function groupBox(g, k){
+  const box = el("div", null, "fgroup"), head = el("div", null, "fline");
+  head.append("Group: match", sel("Group matches all or any", [["all", "all"], ["any", "any"]], g.match, v => { g.match = v; changed(true); }, true), "of");
+  const sp = el("span"); sp.style.flex = "1"; head.append(sp, xbtn("Remove this group", () => { P.q.rules.splice(k, 1); changed(true); })); box.append(head);
+  g.rules.forEach((r, j) => box.append(ruleRow(r, g.rules, j, () => { if (!g.rules.length) P.q.rules.splice(k, 1); })));
+  box.append(link("＋ Rule in this group", () => { g.rules.push(Filter.blank(FIELDS, "kept")); changed(true); })); return box;
+}
+function ruleRow(r, arr, k, after){
+  const f = FIELDS.find(x => x.key === r.field) || FIELDS[0], row = el("div", null, "frule"), inner = el("div"), line = el("div", null, "fline"), val = el("div", null, "fline");
+  line.append(sel("Field", FIELDS.map(x => [x.key, x.label]), f.key, v => { arr[k] = Filter.blank(FIELDS, v); changed(true); }, true),
+    sel("Match", Filter.OPS[f.type], r.op, v => { r.op = v; if (!Filter.MULTI[v] && ["artist", "list"].includes(f.type)) r.values = r.values.slice(0, 1); if (f.type === "number" && v !== "between") r.values = r.values.slice(0, 1); changed(true); }));
+  inner.append(line, val); row.append(inner, xbtn("Remove this rule", () => { arr.splice(k, 1); after?.(); changed(true); }));
+  if (f.type === "bool") val.append(sel("Value", [["1", "Yes"], ["0", "No"]], r.values[0] ? "1" : "0", v => { r.values = [v === "1"]; changed(true); }));
+  else if (f.type === "text"){ const t = el("input", null, "fin"); t.value = r.values[0] || ""; t.setAttribute("aria-label", f.label + " words"); t.addEventListener("input", () => { r.values = [t.value]; changed(false); }); val.append(t); }
+  else if (f.type === "number"){ const num = (j, lab) => { const t = el("input", null, "fin"); t.type = "number"; t.inputMode = "numeric"; t.style.flex = "0 1 110px"; t.value = r.values[j] ?? ""; t.setAttribute("aria-label", lab);
+      t.addEventListener("input", () => { r.values[j] = t.value === "" ? "" : +t.value; changed(false); }); return t; };
+    val.append(num(0, f.label)); if (r.op === "between") val.append("and", num(1, f.label + ", upper end")); }
+  else pickBox(r, f, val);
+  return row;
+}
+// Artist and album values: chips, plus a search that only offers real artists (from the song list) or albums (from MusicBrainz).
+function pickBox(r, f, val){
+  r.values.forEach((v, j) => { const c = el("span", v.name, "fchip"); c.append(xbtn("Remove " + v.name, () => { r.values.splice(j, 1); changed(true); })); c.lastChild.className = ""; val.append(c); });
+  const one = f.type !== "member" && !Filter.MULTI[r.op]; if (one && r.values.length) return;
+  const t = el("input", null, "fin"), sug = el("div", null, "fsug"); sug.hidden = true; t.placeholder = f.type === "member" ? "Find an album…" : "Find an artist…"; t.setAttribute("aria-label", t.placeholder); t.autocapitalize = "off";
+  const take = v => { if (!r.values.some(x => x.id === v.id)) r.values.push(v); changed(true); };
+  const show = items => { sug.replaceChildren(...items.map(([v, note]) => { const b = el("button", v.name); b.type = "button"; if (note) b.append(el("small", note)); b.addEventListener("click", () => take(v)); return b; })); sug.hidden = !items.length; };
+  if (f.type === "member"){ const go = async () => { if (!t.value.trim()) return; show([]); const e = $("ferr"); e.textContent = "Looking for albums…";
+      try { const l = await findAlbums(t.value.trim(), firstArtist(P.q)); e.textContent = l.length ? "" : "No albums found by that name."; show(l.map(g => [albumPick(g), g.by])); } catch (x){ e.textContent = "Couldn't search albums: " + x.message; } };
+    t.addEventListener("keydown", e => { if (e.key === "Enter"){ e.preventDefault(); go(); } }); val.append(t, btn("Find", go)); }
+  else { t.addEventListener("input", () => { const x = t.value.trim(); show(x.length < 2 ? [] : artistRank(x, 6).map(h => [{ id:h.a, name:L.A[h.a] }, anote(h.a)])); }); val.append(t); }
+  val.after(sug);
+}
+$("pfbtn").addEventListener("click", () => { P.open = !P.open; $("pbuild").hidden = !P.open; paintFilterBtn(); paintBuilder(); });
+$("psort").addEventListener("change", () => { P.sort = $("psort").value; lss(P.list ? "ms.fsort.list" : "ms.fsort", P.sort); runFilter(); });   // an artist's list and "all songs" remember their own order
+$("fall").addEventListener("click", () => openPanel("All songs", null));
+$("pfilter").addEventListener("input", () => { P.filter = $("pfilter").value; rerun(); });
 $("pall").addEventListener("click", () => { for (const i of shownIds().slice(0, 3000)) P.checked.add(i); paintPanel(); });
 $("pnone").addEventListener("click", () => { P.checked.clear(); paintPanel(); });
 $("pclose").addEventListener("click", () => history.back());
 $("padd").addEventListener("click", () => {
   if (!sheetUrl){ $("pmsg").replaceChildren("Connect your sheet first. ", btn("Connect", () => { history.back(); setTimeout(showSheetSetup, 50); })); return; }
-  const add = [...P.checked].filter(i => !isKeptL(i)).sort((a, b) => P.ids.indexOf(a) - P.ids.indexOf(b));
+  const add = P.shown.filter(i => P.checked.has(i) && !isKeptL(i));
   keepSongs(add.map(i => { const so = sL(i); if (P.mb.has(i) && !so.mbid){ so.mbid = P.mb.get(i); so.keys.push(so.mbid); } return so; }), P.via);
   for (const i of [...P.checked]) if (!isKeptL(i)) P.checked.delete(i); P.checked.clear(); saveKeep(); $("pmsg").textContent = `Added ${add.length} song${add.length === 1 ? "" : "s"}.` + (navigator.onLine ? " Sending…" : " They'll send when you have a signal."); paintPanel(); paintKeep(); flush();
 });
