@@ -62,6 +62,16 @@ body.stage #status{background:#000;border-color:#222;color:#789}
 .fctl{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.fctl select{width:auto;font-size:14px;padding:6px 8px}.fctl label{margin:0;font-size:14px}
 .selbar{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:6px 0 8px;font-size:14px}.row.picked{background:var(--soft)}
 .fctl button.on{background:var(--soft);border-color:var(--acc);color:var(--acc);font-weight:600}
+/* undo, select bar, set check */
+.undo{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(58px + env(safe-area-inset-bottom));z-index:40;background:var(--ink);color:var(--bg);border-radius:999px;padding:6px 6px 6px 16px;display:flex;gap:12px;align-items:center;font-size:14px;box-shadow:0 6px 20px rgba(0,0,0,.25);width:max-content;max-width:92vw}body.selecting .undo{bottom:calc(116px + env(safe-area-inset-bottom))}
+.undo[hidden],.sselbar[hidden]{display:none}.undo button{background:none;color:var(--bg);border-color:rgba(255,255,255,.4)}
+.sselbar{position:fixed;left:0;right:0;bottom:calc(46px + env(safe-area-inset-bottom));z-index:30;background:var(--s);border-top:2px solid var(--acc);padding:8px 14px;display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:14px}
+body.selecting main{padding-bottom:150px}body.selecting #app [data-drag][data-key]:not([data-key=""]){cursor:pointer}
+.row.picked,.slot.picked{background:var(--soft);box-shadow:inset 3px 0 0 var(--acc)}
+.warnb{border:0;background:none;color:var(--warn);font-weight:700;font-size:15px;padding:2px 8px;margin-left:4px}.warnmark{color:var(--warn)}
+.setmark{color:var(--acc);font-weight:600}.infotxt{font-weight:400;color:var(--mut)}
+.flash{animation:flash 1.8s}@keyframes flash{0%,40%{background:var(--soft);box-shadow:inset 0 0 0 2px var(--acc)}100%{background:none}}
+button.sm.on{background:var(--soft);border-color:var(--acc);color:var(--acc);font-weight:600}
 /* drag */
 [data-drag]{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}body.dragging{user-select:none;-webkit-user-select:none}
 .ghost{position:fixed;left:0;top:0;z-index:50;pointer-events:none;background:var(--s);border:1px solid var(--acc);border-radius:8px;box-shadow:0 10px 28px rgba(0,0,0,.28);opacity:.96;margin:0}
@@ -70,7 +80,7 @@ body.stage #status{background:#000;border-color:#222;color:#789}
 .fbtn.on{background:var(--soft);border-color:var(--acc);color:var(--acc);font-weight:600}
 .apps{display:flex;gap:16px;justify-content:flex-end;align-items:baseline;font-size:14px;max-width:760px;margin:0 auto -14px;padding:10px 14px 0}.apps a{color:var(--acc);padding:8px 0}.apps b{color:var(--mut);font-weight:600}
 </style></head><body><nav class="apps" aria-label="Switch app"><a href="../">Song finder</a><b aria-current="page">Set builder</b></nav><main id="app"></main>
-<div id="status"><span id="stx">Starting…</span><span style="flex:1"></span><button class="sm" id="syncb" type="button">Sync now</button></div>
+<div id="sselbar" class="sselbar" hidden></div><div id="undo" class="undo" hidden role="status"></div><div id="status"><span id="stx">Starting…</span><span style="flex:1"></span><button class="sm" id="syncb" type="button">Sync now</button></div>
 <dialog id="dlg"></dialog>
 <script src="../filter.js"></script>
 <script>
@@ -290,7 +300,31 @@ function saveIndex(id, sets, slots){
   change({ action:"replace", tab:"Sets", match:{ "Show ID":id }, rows:sets.map(s => ({ ...s, "Show ID":id })) }, "sets:" + id);
   change({ action:"replace", tab:"Slots", match:{ "Show ID":id }, rows }, "slots:" + id);
 }
-function editIndex(id, fn){ const sets = setsOf(id).map(s => ({ ...s })), slots = slotsOf(id).map(s => ({ ...s })); fn(sets, slots); saveIndex(id, sets, slots); reindex(); render(); }
+// fn edits copies of the show's sets and slots; msg (optional) offers an Undo for the change
+function editIndex(id, fn, msg){ const before = { sets:setsOf(id).map(s => ({ ...s })), slots:slotsOf(id).map(s => ({ ...s })) };
+  const sets = setsOf(id).map(s => ({ ...s })), slots = slotsOf(id).map(s => ({ ...s })); if (fn(sets, slots) === false) return; saveIndex(id, sets, slots); reindex(); render(); if (msg) offerUndo(id, before, msg); }
+let UNDO = null, undoT = 0;
+function offerUndo(id, before, msg){ UNDO = { id, before, msg }; clearTimeout(undoT); undoT = setTimeout(() => { UNDO = null; paintUndo(); }, 9000); paintUndo(); }
+function paintUndo(){ const b = $("undo"); if (!UNDO){ b.hidden = true; return; } b.hidden = false;
+  b.replaceChildren(el("span", null, UNDO.msg), el("button", { type:"button", class:"sm", onclick:() => { const u = UNDO; UNDO = null; clearTimeout(undoT); saveIndex(u.id, u.before.sets, u.before.slots); reindex(); render(); paintUndo(); } }, "Undo")); }
+
+const toStaging = (L, key) => { if (key && !L.some(y => +y.Set === 0 && y["Entry ID"] === key)) L.push({ Set:0, "Entry ID":key }); };
+/* The pool rule: a show's staging is every song for the show. A set picks from it, so a song in a set is in staging too.
+   Worked out from the slots (staged rows plus placed songs), never stored twice, so it can't get out of step. */
+const poolOf = id => { const seen = new Set(), out = []; for (const x of slotsOf(id)){ const k = x["Entry ID"]; if (k && !seen.has(k)){ seen.add(k); out.push(k); } } return out; };
+const placesOf = (id, key) => slotsOf(id).filter(x => +x.Set > 0 && x["Entry ID"] === key).sort((a, b) => a.Set - b.Set || a.Pos - b.Pos);
+const placeLabel = p => p.map(x => `Set ${x.Set}, #${x.Pos}`).join(" and ");
+const plural = (n, w) => n + " " + w + (n === 1 ? "" : "s");
+// inside editIndex: out of the show entirely (its slots stay, empty)
+const dropFromShow = (L, keys) => { const ks = new Set(keys); for (let i = L.length - 1; i >= 0; i--){ const x = L[i]; if (!ks.has(x["Entry ID"])) continue; if (+x.Set === 0) L.splice(i, 1); else x["Entry ID"] = ""; } };
+// inside editIndex: out of every set but this one (slots stay, empty), and kept in staging
+const unplace = (L, key, except) => { for (const x of L) if (+x.Set > 0 && +x.Set !== except && x["Entry ID"] === key) x["Entry ID"] = ""; toStaging(L, key); };
+// inside editIndex: into set no, in its first empty slot, or a new slot at the end
+const intoSet = (L, no, key) => { if (L.some(x => +x.Set === no && x["Entry ID"] === key)) return; const e = L.filter(y => +y.Set === no && !y["Entry ID"]).sort((a, b) => a.Pos - b.Pos)[0];
+  if (e){ e["Entry ID"] = key; return; } const top = L.filter(y => +y.Set === no).reduce((a, y) => Math.max(a, +y.Pos || 0), 0); L.push({ Set:no, Pos:top + 1, "Entry ID":key }); };
+// taking songs out of staging takes them out of their sets too: say where they are first
+function okToRemove(id, keys){ const hit = keys.map(k => [k, placesOf(id, k)]).filter(x => x[1].length); if (!hit.length) return true;
+  return confirm(hit.map(([k, p]) => `${(BYKEY.get(k) || {}).title || "A song"} is in ${placeLabel(p)}.`).join("\n") + "\n\nTake " + (keys.length === 1 ? "it" : "them") + " out of the show? The slots stay, empty."); }
 // An empty slot counts as a 4:00 song plus the gap, like a song with no length yet; once filled, the song's own time takes over.
 function setTotals(id, setNo){ const sh = showOf(id), gap = num(sh["Gap (sec)"], 30), all = slotsOf(id, setNo), list = all.filter(s => s["Entry ID"]);
   let total = 0, guesses = 0, opt = 0, empty = 0; for (const s of list){ const t = songTime(s["Entry ID"], gap); if (s.Optional === "yes") { opt += t.s; continue; } total += t.s; if (t.how === "guess") guesses++; }
@@ -306,7 +340,7 @@ function go(v){ view = v; lss("sb.view", v); try { history.pushState(v, ""); } c
 addEventListener("popstate", e => { view = e.state || { v:"home" }; lss("sb.view", view); closeDlg(); render(); });
 function render(){ document.body.classList.toggle("stage", view.v === "stage"); const app = $("app"); app.replaceChildren();
   try { ({ home, library, song, show, stage }[view.v] || home)(app); } catch (e){ console.error(e); app.append(el("div", { class:"card" }, "Something went wrong drawing this page: " + e.message + " ", el("button", { onclick:() => go({ v:"home" }) }, "Back to shows"))); }
-  setWake(view.v === "stage"); }
+  setWake(view.v === "stage"); if (view.v !== "show") paintSel(); }
 const back = (label, v) => el("button", { type:"button", onclick:() => go(v) }, "‹ " + label);
 
 function home(app){
@@ -315,9 +349,9 @@ function home(app){
   const list = [...DB.Shows].sort((a, b) => String(b.Date).localeCompare(String(a.Date)));
   const c = el("div", { class:"card" }, el("h2", null, "Shows"));
   if (!list.length) c.append(el("p", { class:"mut" }, "No shows yet. Tap New show. Songs come from your master list: keep them in Song finder, then give them a key, tempo and energy under Songs."));
-  for (const s of list){ const id = s["Show ID"], n = slotsOf(id).filter(x => +x.Set > 0 && x["Entry ID"]).length, st = slotsOf(id, 0).length;
-    c.append(el("div", { class:"row tap", onclick:() => go({ v:"show", id }) }, el("div", { class:"t" }, el("b", null, s.Name || "(unnamed)"),
-      el("small", null, [s.Type === "rehearsal" ? "Rehearsal" : "Show", s.Date, s.Start, s["Length (min)"] ? s["Length (min)"] + " min" : "", `${setsOf(id).length} set${setsOf(id).length === 1 ? "" : "s"}, ${n} placed, ${st} staged`].filter(Boolean).join(" · "))),
+  for (const s of list){ const id = s["Show ID"], n = slotsOf(id).filter(x => +x.Set > 0 && x["Entry ID"]).length, st = poolOf(id).length, bad = setsOf(id).some(x => setIssues(id, +x.Set).warn.length);
+    c.append(el("div", { class:"row tap", onclick:() => go({ v:"show", id }) }, el("div", { class:"t" }, el("b", null, s.Name || "(unnamed)", bad ? el("span", { class:"warnmark", title:"A set needs attention" }, " ⚠") : null),
+      el("small", null, [s.Type === "rehearsal" ? "Rehearsal" : "Show", s.Date, s.Start, s["Length (min)"] ? s["Length (min)"] + " min" : "", `${setsOf(id).length} set${setsOf(id).length === 1 ? "" : "s"}, ${n} placed, ${st} in staging`].filter(Boolean).join(" · "))),
       el("button", { type:"button", class:"sm", onclick:e => { e.stopPropagation(); go({ v:"stage", id }); } }, "Stage")));
   }
   app.append(c, el("p", { class:"hint" }, `${SONGS.length} song${SONGS.length === 1 ? "" : "s"} in your master list. Everything here works with no signal; changes go to your sheet when there is one.`));
@@ -353,13 +387,13 @@ const SEL = { on:false, picked:new Set(), note:"", res:[] };
 // Stage the ticked songs in a show (songs already staged there are skipped), or start a new show with them
 function stageIn(keys){
   const list = [...DB.Shows].sort((a, b) => String(b.Date).localeCompare(String(a.Date)));
-  const put = id => { const have = new Set(slotsOf(id, 0).map(x => x["Entry ID"])), add = keys.filter(k => !have.has(k)), sh = showOf(id);
+  const put = id => { const have = new Set(poolOf(id)), add = keys.filter(k => !have.has(k)), sh = showOf(id);
     closeDlg(); SEL.picked.clear(); SEL.on = false; SEL.note = `Staged ${add.length} in ${sh.Name || "(unnamed)"}` + (add.length < keys.length ? ` (${keys.length - add.length} already there)` : "") + ".";
     if (add.length) editIndex(id, (S, L) => add.forEach(k => L.push({ Set:0, "Entry ID":k }))); else render(); };
   dialog(el("div", null, el("div", { class:"top" }, el("h2", { style:"flex:1;margin:0" }, `Stage ${keys.length} song${keys.length === 1 ? "" : "s"} in…`), el("button", { type:"button", onclick:closeDlg }, "Cancel")),
     el("div", { class:"list" }, el("div", { class:"row tap", onclick:() => { closeDlg(); SEL.picked.clear(); SEL.on = false; newShow(keys); } }, el("div", { class:"t" }, el("b", null, "＋ New show"), el("small", null, "Starts a show with these songs staged"))),
       list.map(o => el("div", { class:"row tap", onclick:() => put(o["Show ID"]) }, el("div", { class:"t" }, el("b", null, o.Name || "(unnamed)"),
-        el("small", null, [o.Date, slotsOf(o["Show ID"], 0).length + " staged", keys.filter(k => slotsOf(o["Show ID"], 0).some(x => x["Entry ID"] === k)).length ? keys.filter(k => slotsOf(o["Show ID"], 0).some(x => x["Entry ID"] === k)).length + " of these already there" : ""].filter(Boolean).join(" · ")))))))); }
+        el("small", null, [o.Date, poolOf(o["Show ID"]).length + " in staging", keys.filter(k => poolOf(o["Show ID"]).includes(k)).length ? keys.filter(k => poolOf(o["Show ID"]).includes(k)).length + " of these already there" : ""].filter(Boolean).join(" · ")))))))); }
 // Copy the ticked songs as plain text, in the order on screen: "Wild Horses (G)"
 async function copyList(keys){
   const pos = new Map(SEL.res.map((s, i) => [s.key, i])), ordered = [...keys].sort((a, b) => (pos.get(a) ?? 1e9) - (pos.get(b) ?? 1e9));
@@ -425,16 +459,35 @@ function show(app){
   const brk = nb ? (len - played) / nb : null;
   app.append(el("div", { class:"card" }, el("div", { class:"sum" }, el("b", null, "Show: " + mmss(played) + " of music"), len ? el("span", null, "length " + mmss(len)) : null,
     nb && len ? el("span", { class:brk < 5 * 60 ? "over" : "ok" }, `${nb} break${nb === 1 ? "" : "s"} of ${mmss(brk)} each`) : !nb && len ? el("span", { class:verdict(played, len / 60, 0)[0] }, verdict(played, len / 60, 0)[1]) : null),
+    el("div", { class:"top", style:"margin-top:6px" }, el("span", { style:"flex:1" }), el("button", { type:"button", class:"sm" + (SSEL.on ? " on" : ""), onclick:() => { SSEL.on = !SSEL.on; SSEL.keys.clear(); render(); } }, SSEL.on ? "Done selecting" : "Select songs")),
     el("p", { class:"hint" }, "Song times: measured from your Next taps when there are 2 or more runs (changeover included); otherwise typed duration plus the gap; otherwise a 4:00 guess. An empty slot counts as 4:00 until a song fills it.")));
   sets.forEach((st, i) => app.append(setCard(id, st, tot[i], gap)));
+  if (SSEL.id !== id){ SSEL.on = false; SSEL.keys.clear(); SSEL.id = id; }
   app.append(el("p", null, el("button", { type:"button", onclick:() => editIndex(id, (S) => { S.push({ Set:(S.at(-1)?.Set || 0) + 1, "Target (min)":45, "Flex (min)":5 }); }) }, "Add a set")));
   app.append(stagingCard(id, gap));
+  paintSel();
 }
+/* Select songs on the show page: tap songs (in sets or staging) to tick them, then act on all of them at once. */
+const SSEL = { on:false, keys:new Set(), id:null };
+function paintSel(){ const bar = $("sselbar"), on = SSEL.on && view.v === "show"; document.body.classList.toggle("selecting", on);
+  for (const r of document.querySelectorAll("#app [data-drag]")) r.classList.toggle("picked", on && !!r.dataset.key && SSEL.keys.has(r.dataset.key));
+  if (!on){ bar.hidden = true; return; } bar.hidden = false; const id = view.id, keys = [...SSEL.keys], n = keys.length;
+  bar.replaceChildren(el("b", null, n + " ticked"), el("span", { style:"flex:1" }),
+    el("button", { type:"button", class:"sm main", disabled:!n, onclick:() => moveDlg(id, keys) }, "Move to…"),
+    el("button", { type:"button", class:"sm", disabled:!n, onclick:() => { editIndex(id, (S, L) => keys.forEach(k => unplace(L, k, -1)), plural(n, "song") + " back to staging"); SSEL.keys.clear(); paintSel(); } }, "To staging"),
+    el("button", { type:"button", class:"sm", disabled:!n, onclick:() => { if (!okToRemove(id, keys)) return; editIndex(id, (S, L) => dropFromShow(L, keys), plural(n, "song") + " taken out of the show"); SSEL.keys.clear(); paintSel(); } }, "Remove"),
+    el("button", { type:"button", class:"sm", onclick:() => { SSEL.on = false; SSEL.keys.clear(); render(); } }, "Done")); }
+function moveDlg(id, keys){ const item = (label, hint, fn) => el("div", { class:"row tap", onclick:() => { closeDlg(); fn(); SSEL.keys.clear(); paintSel(); } }, el("div", { class:"t" }, el("b", null, label), el("small", null, hint)));
+  dialog(el("div", null, el("div", { class:"top" }, el("h2", { style:"flex:1;margin:0" }, `Move ${plural(keys.length, "song")} to…`), el("button", { type:"button", onclick:closeDlg }, "Cancel")),
+    el("div", { class:"list" }, setsOf(id).map(st => { const no = +st.Set, free = slotsOf(id, no).filter(x => !x["Entry ID"]).length;
+      return item("Set " + no, `${plural(slotsOf(id, no).filter(x => x["Entry ID"]).length, "song")}` + (free ? `, ${plural(free, "empty slot")} filled first` : "") + "; in the order you ticked",
+        () => editIndex(id, (S, L) => keys.forEach(k => { unplace(L, k, no); intoSet(L, no, k); }), `${plural(keys.length, "song")} into Set ${no}`)); })))); }
 function setCard(id, st, t, gap){
   const no = +st.Set, target = num(st["Target (min)"], 0), flex = num(st["Flex (min)"], 0), [cls, txt] = verdict(t.total, target, flex);
   const setF = (k, v) => editIndex(id, S => { const x = S.find(s => +s.Set === no); x[k] = v; });
   const list = slotsOf(id, no), c = el("div", { class:"card" });
-  c.append(el("div", { class:"top" }, el("h2", { style:"flex:1;margin:0" }, "Set " + no),
+  const iss = setIssues(id, no);
+  c.append(el("div", { class:"top" }, el("h2", { style:"flex:1;margin:0" }, "Set " + no, iss.warn.length ? el("button", { type:"button", class:"warnb", "aria-label":`Set ${no}: ${plural(iss.warn.length, "thing")} to check`, onclick:() => issuesDlg(id, no) }, "⚠ " + iss.warn.length) : null),
     el("label", { style:"margin:0" }, "Target"), el("input", { style:"width:64px", inputmode:"numeric", value:target || "", onchange:e => setF("Target (min)", e.target.value) }),
     el("label", { style:"margin:0" }, "± min"), el("input", { style:"width:52px", inputmode:"numeric", value:flex, title:"0 means strict", onchange:e => setF("Flex (min)", e.target.value) })),
     el("div", { class:"sum" }, el("b", null, mmss(t.total)), el("span", { class:cls }, txt), flex === 0 ? el("span", { class:"mut" }, "strict") : null,
@@ -446,7 +499,7 @@ function setCard(id, st, t, gap){
     fitN ? el("span", { class:"mut" }, `about ${fitN} fit ${target} min at 4:00 a song`) : null),
     ...[note ? el("p", { class:"under", style:"margin:2px 0;font-size:14px" }, note) : null].filter(Boolean));
   c.append(el("div", { class:"drop", "data-set":no }, list.map((s, i) => slotRow(id, no, s, i, list.length, gap)), list.length ? null : el("p", { class:"mut droptip" }, "Drop songs here")));
-  c.append(el("p", { class:"top", style:"margin:10px 0 0" }, el("button", { type:"button", onclick:() => pickFor(id, no, null) }, "Add from staging"),
+  c.append(el("p", { class:"top", style:"margin:10px 0 0" }, el("button", { type:"button", onclick:() => setPicker(id, no) }, "Add or remove"),
     el("button", { type:"button", onclick:() => targetSlot(id, no, null) }, "Add empty slot"),
     el("span", { style:"flex:1" }), el("button", { type:"button", class:"sm", onclick:() => { if (list.length && !confirm(`Remove set ${no}? Its songs go back to staging.`)) return;
       editIndex(id, (S, L) => { S.splice(S.findIndex(s => +s.Set === no), 1); L.forEach(s => { if (+s.Set === no){ s.Set = 0; s.Pos = ""; } }); S.forEach((s, j) => { if (+s.Set > no){ L.forEach(x => { if (+x.Set === +s.Set) x.Set = +s.Set - 1; }); s.Set = +s.Set - 1; } }); }); } }, "Remove set")));
@@ -476,6 +529,26 @@ function slotRow(id, no, s, i, n, gap){
     sg ? dots(sg) : null, el("span", { class:"ctl" }, el("button", { type:"button", disabled:i === 0, "aria-label":"Up", onclick:() => move(-1) }, "↑"),
       el("button", { type:"button", disabled:i === n - 1, "aria-label":"Down", onclick:() => move(1) }, "↓")));
 }
+/* The set check: what still needs doing in a set. Warnings get the ⚠; charts and lyrics are only a note. */
+function setIssues(id, no){
+  const sh = showOf(id), gap = num(sh["Gap (sec)"], 30), st = setsOf(id).find(s => +s.Set === no) || {}, list = slotsOf(id, no), t = setTotals(id, no), warn = [], info = [];
+  const empty = list.map((x, i) => [x, i + 1]).filter(([x]) => !x["Entry ID"]);
+  if (empty.length) warn.push({ text:`${plural(empty.length, "empty slot")}: #${empty.map(x => x[1]).join(", #")}`, pos:empty[0][0].Pos });
+  const [cls, txt] = verdict(t.total, num(st["Target (min)"], 0), num(st["Flex (min)"], 0)); if (cls === "over" || cls === "under") warn.push({ text:`Time: ${mmss(t.total)}, ${txt}` + (empty.length ? " (empty slots counted as 4:00)" : "") });
+  const songsIn = list.filter(x => x["Entry ID"]), guessed = songsIn.filter(x => songTime(x["Entry ID"], gap).how === "guess");
+  if (guessed.length) warn.push({ text:`${plural(guessed.length, "song")} with no length yet, counted as 4:00: ` + guessed.map(x => (BYKEY.get(x["Entry ID"]) || {}).title).join(", "), pos:guessed[0].Pos });
+  const without = f => songsIn.filter(x => !String((BYKEY.get(x["Entry ID"]) || { d:{} }).d[f] || "").trim());
+  const nc = without("Chart"), nl = without("Lyrics");
+  if (nc.length) info.push({ text:`No chart: ` + nc.map(x => (BYKEY.get(x["Entry ID"]) || {}).title).join(", "), pos:nc[0].Pos });
+  if (nl.length) info.push({ text:`No lyrics: ` + nl.map(x => (BYKEY.get(x["Entry ID"]) || {}).title).join(", "), pos:nl[0].Pos });
+  return { warn, info }; }
+function issuesDlg(id, no){ const { warn, info } = setIssues(id, no);
+  const goTo = pos => { closeDlg(); if (pos == null) return; const r = document.querySelector(`[data-drag=slot][data-set="${no}"][data-pos="${pos}"]`); if (r){ r.scrollIntoView({ block:"center", behavior:"smooth" }); r.classList.add("flash"); setTimeout(() => r.classList.remove("flash"), 1800); } };
+  const item = (x, cls) => el("div", { class:"row" + (x.pos != null ? " tap" : ""), onclick:() => goTo(x.pos) }, el("div", { class:"t" }, el("b", { class:cls }, x.text)));
+  dialog(el("div", null, el("div", { class:"top" }, el("h2", { style:"flex:1;margin:0" }, `Set ${no}: to check`), el("button", { type:"button", onclick:closeDlg }, "Close")),
+    el("div", { class:"list" }, warn.length ? warn.map(x => item(x, "")) : el("p", { class:"ok" }, "Nothing to fix."),
+      info.length ? [el("p", { class:"mut", style:"margin:12px 0 2px" }, "Nice to have"), info.map(x => item(x, "infotxt"))] : null),
+    el("p", { class:"hint" }, "Tap a line to go to it."))); }
 function slotMenu(id, no, s){
   const sg = BYKEY.get(s["Entry ID"]), find = L => L.find(x => +x.Set === no && +x.Pos === +s.Pos);
   const kh = el("input", { value:s["Key here"] || "", placeholder:sg && sg.d.Key ? "usual: " + sg.d.Key : "" }), nt = el("input", { value:s.Note || "" });
@@ -488,7 +561,7 @@ function slotMenu(id, no, s){
       el("button", { type:"button", onclick:() => { closeDlg(); pickFor(id, no, s); } }, sg ? "Swap from staging" : "Fill from staging"),
       el("button", { type:"button", onclick:() => { closeDlg(); targetSlot(id, no, s); } }, "Flow target"),
       sg ? el("button", { type:"button", onclick:() => { closeDlg(); go({ v:"song", key:sg.key, from:{ v:"show", id } }); } }, "Song details") : null,
-      el("button", { type:"button", onclick:() => { closeDlg(); editIndex(id, (S, L) => { const x = find(L); if (!x) return; if (x["Entry ID"]){ toStaging(L, x["Entry ID"]); x["Entry ID"] = ""; } else L.splice(L.indexOf(x), 1); }); } }, sg ? "Back to staging" : "Remove slot"))));
+      el("button", { type:"button", onclick:() => { closeDlg(); editIndex(id, (S, L) => { const x = find(L); if (!x) return; if (x["Entry ID"]){ toStaging(L, x["Entry ID"]); x["Entry ID"] = ""; } else L.splice(L.indexOf(x), 1); }, sg ? sg.title + " back to staging" : "Slot removed"); } }, sg ? "Back to staging" : "Remove slot"))));
 }
 // a flow target: what this spot in the set wants, before (or instead of) a particular song
 function targetSlot(id, no, s){
@@ -507,7 +580,7 @@ function fit(sg, slot){ if (!slot) return 0; let d = 0; const tb = slot["Tempo t
   if (tb){ const b = band(sg.d.Tempo); d += b ? Math.abs(["slow", "mid", "up"].indexOf(b) - ["slow", "mid", "up"].indexOf(tb)) * 1.5 : 1; }
   if (en){ const e = parseFloat(sg.d.Energy); d += isFinite(e) ? Math.abs(e - en) : 1; } return d; }
 function pickFor(id, no, slot, onDone){
-  const gap = num(showOf(id)["Gap (sec)"], 30), staged = slotsOf(id, 0).map(s => BYKEY.get(s["Entry ID"])).filter(Boolean);
+  const gap = num(showOf(id)["Gap (sec)"], 30), staged = poolOf(id).filter(k => !(slot && slot["Entry ID"] === k)).map(k => BYKEY.get(k)).filter(Boolean);
   const placed = new Set(slotsOf(id).filter(s => +s.Set > 0).map(s => s["Entry ID"]));
   const t = setTotals(id, no), st = setsOf(id).find(s => +s.Set === no), left = st ? num(st["Target (min)"], 0) * 60 + num(st["Flex (min)"], 0) * 60 - t.total + (slot ? (slot["Entry ID"] ? songTime(slot["Entry ID"], gap).s : GUESS + gap) : slotsOf(id, no).some(x => !x["Entry ID"]) ? GUESS + gap : 0) : null;   // the slot being filled gives back its time
   const list = staged.map(sg => ({ sg, f:fit(sg, slot), t:songTime(sg.key, gap).s })).sort((a, b) => a.f - b.f || (placed.has(a.sg.key) - placed.has(b.sg.key)) || a.sg.title.localeCompare(b.sg.title));
@@ -515,36 +588,59 @@ function pickFor(id, no, slot, onDone){
   for (const x of list){ const fitsTime = left == null || x.t <= left;
     box.append(el("div", { class:"row tap", onclick:() => { closeDlg(); place(id, no, slot, x.sg.key); onDone && onDone(); } },
       el("div", { class:"t" }, el("b", null, x.sg.title), el("small", null, [songTime(x.sg.key, gap).label, x.sg.d.Key, x.sg.d.Tempo ? x.sg.d.Tempo + " bpm" : "", x.sg.d.Energy ? "E" + x.sg.d.Energy : "",
-        placed.has(x.sg.key) ? "already placed" : "", fitsTime ? "" : "longer than the time left"].filter(Boolean).join(" · "))), dots(x.sg))); }
+        placed.has(x.sg.key) ? "now in " + placeLabel(placesOf(id, x.sg.key)) + " (moves here)" : "", fitsTime ? "" : "longer than the time left"].filter(Boolean).join(" · "))), dots(x.sg))); }
   dialog(el("div", null, el("div", { class:"top" }, el("h2", { style:"flex:1;margin:0" }, slot && slot["Entry ID"] ? "Swap " + (BYKEY.get(slot["Entry ID"]) || {}).title : "Pick from staging"), el("button", { type:"button", onclick:closeDlg }, "Close")),
     el("p", { class:"hint" }, (slot && (slot["Tempo target"] || slot["Energy target"]) ? "Closest to the slot's target first. " : "") + (left != null ? "Time left in this set: " + mmss(left) + "." : "")),
     list.length ? box : el("p", { class:"mut" }, "Nothing staged for this show yet. Add songs to the staging list first.")));
 }
-function place(id, no, slot, key){ editIndex(id, (S, L) => {
-  const st = L.findIndex(x => +x.Set === 0 && x["Entry ID"] === key); if (st >= 0) L.splice(st, 1);   // leaves staging…
-  if (slot){ const x = L.find(y => +y.Set === no && +y.Pos === +slot.Pos); if (x){ if (x["Entry ID"] && x["Entry ID"] !== key) L.push({ Set:0, "Entry ID":x["Entry ID"] }); x["Entry ID"] = key; return; } }   // …and a swapped-out song goes back
-  const gapSlot = L.filter(y => +y.Set === no && !y["Entry ID"]).sort((a, b) => a.Pos - b.Pos)[0]; if (gapSlot){ gapSlot["Entry ID"] = key; return; }   // the first empty slot, if the set has one
-  L.push({ Set:no, Pos:1e6, "Entry ID":key }); }); }
+// a song picked from staging goes into a slot (or the set's first empty slot); a song already in another slot moves, leaving that one empty
+function place(id, no, slot, key){ const title = (BYKEY.get(key) || {}).title || "Song"; editIndex(id, (S, L) => {
+  for (const x of L) if (+x.Set > 0 && x["Entry ID"] === key && !(slot && +x.Set === no && +x.Pos === +slot.Pos)) x["Entry ID"] = "";
+  toStaging(L, key);
+  if (slot){ const x = L.find(y => +y.Set === no && +y.Pos === +slot.Pos); if (x){ if (x["Entry ID"] && x["Entry ID"] !== key) toStaging(L, x["Entry ID"]); x["Entry ID"] = key; return; } }   // a swapped-out song stays in staging
+  intoSet(L, no, key); }, `${title} into Set ${no}`); }
 function stagingCard(id, gap){
-  const list = slotsOf(id, 0), c = el("div", { class:"card" });
-  const placed = new Set(slotsOf(id).filter(s => +s.Set > 0).map(s => s["Entry ID"]));
-  c.append(el("div", { class:"top" }, el("h2", { style:"flex:1;margin:0" }, `Staging (${list.length})`), el("button", { type:"button", onclick:() => addToStaging(id) }, "Add or remove"),
+  const pool = poolOf(id).map(k => BYKEY.get(k)).filter(Boolean), c = el("div", { class:"card" });
+  c.append(el("div", { class:"top" }, el("h2", { style:"flex:1;margin:0" }, `Staging (${pool.length})`), el("button", { type:"button", onclick:() => addToStaging(id) }, "Add or remove"),
     el("button", { type:"button", onclick:() => copyStaging(id) }, "Copy from a show")),
-    el("p", { class:"hint" }, "Your pool for this show: pick more than you need. Press and hold any song, here or in a set, to drag it."));
-  const rows = list.map(s => BYKEY.get(s["Entry ID"])).filter(Boolean).sort((a, b) => (parseFloat(b.d.Energy) || 0) - (parseFloat(a.d.Energy) || 0) || a.title.localeCompare(b.title));
+    el("p", { class:"hint" }, "Every song for this show. Songs in a set stay here too, marked with their set. Press and hold to drag; ✕ takes a song out of the show."));
+  // songs not in a set yet first (most energy first), then the ones already placed
+  const where = new Map(pool.map(sg => [sg.key, placesOf(id, sg.key)]));
+  const rows = pool.sort((a, b) => (where.get(a.key).length > 0) - (where.get(b.key).length > 0) || (parseFloat(b.d.Energy) || 0) - (parseFloat(a.d.Energy) || 0) || a.title.localeCompare(b.title));
   const zone = el("div", { class:"drop", "data-set":0 }); c.append(zone);
-  if (!rows.length) zone.append(el("p", { class:"mut droptip" }, "Drop a song here to send it back to staging"));
-  for (const sg of rows) zone.append(el("div", { class:"row", "data-drag":"stage", "data-set":0, "data-key":sg.key }, el("div", { class:"t tap", onclick:() => go({ v:"song", key:sg.key, from:{ v:"show", id } }) }, el("b", null, sg.title),
-    el("small", null, [songTime(sg.key, gap).label, placed.has(sg.key) ? "also placed" : ""].filter(Boolean).join(" · ")), chips(sg)), dots(sg),
-    el("button", { type:"button", class:"sm", "aria-label":"Remove from staging", onclick:() => editIndex(id, (S, L) => { L.splice(L.findIndex(x => +x.Set === 0 && x["Entry ID"] === sg.key), 1); }) }, "✕")));
+  if (!rows.length) zone.append(el("p", { class:"mut droptip" }, "Nothing here yet. Tap Add or remove, or drop a song from a set here."));
+  for (const sg of rows){ const p = where.get(sg.key);
+    zone.append(el("div", { class:"row" + (p.length ? " inset" : ""), "data-drag":"stage", "data-set":0, "data-key":sg.key }, el("div", { class:"t tap", onclick:() => go({ v:"song", key:sg.key, from:{ v:"show", id } }) }, el("b", null, sg.title),
+      el("small", null, songTime(sg.key, gap).label, p.length ? el("span", { class:"setmark" }, " · " + placeLabel(p)) : null), chips(sg)), dots(sg),
+      el("button", { type:"button", class:"sm", "aria-label":"Take out of the show", onclick:() => { if (okToRemove(id, [sg.key])) editIndex(id, (S, L) => dropFromShow(L, [sg.key]), sg.title + " taken out of the show"); } }, "✕"))); }
   return c;
 }
+// A set's own tick list: the show's staging, ticked = in this set. New ticks fill empty slots first; unticking leaves the slot empty.
+function setPicker(id, no){
+  const gap = num(showOf(id)["Gap (sec)"], 30), pool = poolOf(id).map(k => BYKEY.get(k)).filter(Boolean), inSet = new Set(slotsOf(id, no).map(x => x["Entry ID"]).filter(Boolean)), now = new Set(inSet);
+  const saveb = el("button", { type:"button", class:"main" }), box = el("div", { class:"list" });
+  const paintSave = () => { const a = [...now].filter(k => !inSet.has(k)).length, r = [...inSet].filter(k => !now.has(k)).length;
+    saveb.textContent = a || r ? "Save: " + [a ? "+" + a : "", r ? "−" + r : ""].filter(Boolean).join(", ") : "Save"; saveb.disabled = !a && !r; };
+  saveb.addEventListener("click", () => { const add = [...now].filter(k => !inSet.has(k)), rm = new Set([...inSet].filter(k => !now.has(k))); closeDlg();
+    editIndex(id, (S, L) => { for (const x of L) if (+x.Set === no && rm.has(x["Entry ID"])){ toStaging(L, x["Entry ID"]); x["Entry ID"] = ""; } for (const k of add){ unplace(L, k, no); intoSet(L, no, k); } },
+      `Set ${no}: ` + [add.length ? "+" + add.length : "", rm.size ? "−" + rm.size : ""].filter(Boolean).join(", ")); });
+  const order = k => inSet.has(k) ? 0 : placesOf(id, k).length ? 2 : 1;
+  pool.sort((a, b) => order(a.key) - order(b.key) || a.title.localeCompare(b.title));
+  for (const sg of pool){ const other = placesOf(id, sg.key).filter(x => +x.Set !== no);
+    const cb = el("input", { type:"checkbox", style:"width:auto", checked:now.has(sg.key), onchange:e => { e.target.checked ? now.add(sg.key) : now.delete(sg.key); row.classList.toggle("picked", e.target.checked); paintSave(); } });
+    const row = el("label", { class:"row" + (now.has(sg.key) ? " picked" : ""), style:"color:inherit;font-size:15px;margin:0;cursor:pointer" }, cb,
+      el("span", { class:"t" }, el("b", null, sg.title), el("small", null, [songTime(sg.key, gap).label, other.length ? "in " + placeLabel(other) + ", ticking moves it" : ""].filter(Boolean).join(" · "))), chips(sg));
+    box.append(row); }
+  paintSave();
+  dialog(el("div", null, el("h2", null, `Set ${no}: songs`), el("p", { class:"hint", style:"margin:0" }, "From this show's staging. Ticked songs are in this set; new ones fill empty slots first. Unticking leaves the slot empty and the song in staging."),
+    pool.length ? box : el("p", { class:"mut" }, "Staging is empty. Add songs to staging first."),
+    el("p", { class:"top", style:"margin:8px 0 0" }, saveb, el("button", { type:"button", onclick:closeDlg }, "Cancel"), el("span", { style:"flex:1" }), el("button", { type:"button", class:"sm", onclick:() => { closeDlg(); addToStaging(id); } }, "Add to staging…")))); }
 // Ticked means "in this show's staging". Tap a row to tick or untick it; nothing changes until Save.
 function addToStaging(id){
-  const have = new Set(slotsOf(id, 0).map(s => s["Entry ID"])), now = new Set(have), q = el("input", { type:"search", placeholder:"Search your master list", autocomplete:"off" }), box = el("div", { class:"list" });
+  const have = new Set(poolOf(id)), now = new Set(have), q = el("input", { type:"search", placeholder:"Search your master list", autocomplete:"off" }), box = el("div", { class:"list" });
   const cnt = el("p", { class:"mut", style:"margin:8px 0 0" }), saveb = el("button", { type:"button", class:"main", onclick:() => {
-    const add = [...now].filter(k => !have.has(k)), rm = new Set([...have].filter(k => !now.has(k))); closeDlg();
-    if (add.length || rm.size) editIndex(id, (S, L) => { for (let i = L.length - 1; i >= 0; i--) if (+L[i].Set === 0 && rm.has(L[i]["Entry ID"])) L.splice(i, 1); for (const k of add) L.push({ Set:0, "Entry ID":k }); }); } });
+    const add = [...now].filter(k => !have.has(k)), rm = [...have].filter(k => !now.has(k)); if (!okToRemove(id, rm)) return; closeDlg();
+    if (add.length || rm.length) editIndex(id, (S, L) => { dropFromShow(L, rm); for (const k of add) toStaging(L, k); }, "Staging: " + [add.length ? "+" + add.length : "", rm.length ? "−" + rm.length : ""].filter(Boolean).join(", ")); } });
   const paintSave = () => { const a = [...now].filter(k => !have.has(k)).length, r = [...have].filter(k => !now.has(k)).length;
     saveb.textContent = a || r ? "Save: " + [a ? "+" + a : "", r ? "−" + r : ""].filter(Boolean).join(", ") : "Save"; saveb.disabled = !a && !r; };
   let n = 0, shown = [];
@@ -558,13 +654,13 @@ function addToStaging(id){
   const fc = filterControls(draw);
   q.addEventListener("input", draw); draw();
   dialog(el("div", null, el("h2", null, "Staging for " + (showOf(id).Name || "this show")), q, el("div", { style:"height:8px" }), fc.node, cnt, box,
-    el("p", { class:"hint", style:"margin:6px 0 0" }, "Ticked songs are in staging. Unticking only takes a song out of staging, not out of a set."),
+    el("p", { class:"hint", style:"margin:6px 0 0" }, "Ticked songs are in this show. Unticking a song that's in a set takes it out of the set too (you'll be asked first)."),
     el("p", { class:"top", style:"margin:8px 0 0" }, saveb, el("button", { type:"button", onclick:closeDlg }, "Cancel")))); q.focus();
 }
 function copyStaging(id){
   const others = DB.Shows.filter(s => s["Show ID"] !== id);
   dialog(el("div", null, el("h2", null, "Copy staging from"), others.length ? el("div", { class:"list" }, others.map(o => el("div", { class:"row tap", onclick:() => { closeDlg();
-      const have = new Set(slotsOf(id, 0).map(s => s["Entry ID"])); const keys = [...new Set(slotsOf(o["Show ID"]).map(s => s["Entry ID"]).filter(Boolean))].filter(k => !have.has(k));
+      const have = new Set(poolOf(id)); const keys = [...new Set(slotsOf(o["Show ID"]).map(s => s["Entry ID"]).filter(Boolean))].filter(k => !have.has(k));
       editIndex(id, (S, L) => keys.forEach(k => L.push({ Set:0, "Entry ID":k }))); } },
     el("div", { class:"t" }, el("b", null, o.Name), el("small", null, [o.Date, slotsOf(o["Show ID"]).filter(s => s["Entry ID"]).length + " songs (staged and placed)"].join(" · ")))))) : el("p", { class:"mut" }, "No other shows yet."),
     el("p", null, el("button", { type:"button", onclick:closeDlg }, "Cancel"))));
@@ -587,10 +683,9 @@ function delShow(id){ if (!confirm("Delete this show? Its timing log stays in th
    Hold a song about a third of a second, then drag. Between songs: move it there. Onto an empty slot: fill it.
    Onto staging: back to staging, leaving its slot empty (an empty slot dropped there is removed). Moving the finger
    before the hold is up means you're scrolling, so nothing is picked up. Touch and mouse both work. */
-const toStaging = (L, key) => { if (key && !L.some(y => +y.Set === 0 && y["Entry ID"] === key)) L.push({ Set:0, "Entry ID":key }); };
 const DRAG = { t:0, src:null, ghost:null, line:null, fill:null, zone:null, to:null, raf:0, x:0, y:0, dx:0, dy:0, sx:0, sy:0, dropped:0 };
 function dragInit(){
-  const start = (e, x, y) => { const r = e.target.closest && e.target.closest("[data-drag]"); if (!r || view.v !== "show" || e.target.closest("button,input,select,textarea,a")) return;
+  const start = (e, x, y) => { const r = e.target.closest && e.target.closest("[data-drag]"); if (!r || view.v !== "show" || SSEL.on || e.target.closest("button,input,select,textarea,a")) return;
     DRAG.src = r; DRAG.sx = x; DRAG.sy = y; clearTimeout(DRAG.t); DRAG.t = setTimeout(() => lift(DRAG.sx, DRAG.sy), 350); };
   const move = (e, x, y) => { if (DRAG.ghost){ if (e.cancelable) e.preventDefault(); DRAG.x = x; DRAG.y = y; follow(); return; }
     if (DRAG.src && Math.hypot(x - DRAG.sx, y - DRAG.sy) > 8){ clearTimeout(DRAG.t); DRAG.src = null; } };
@@ -602,7 +697,8 @@ function dragInit(){
   document.addEventListener("mousedown", e => { if (e.button === 0) start(e, e.clientX, e.clientY); });
   document.addEventListener("mousemove", e => move(e, e.clientX, e.clientY));
   document.addEventListener("mouseup", end);
-  document.addEventListener("click", e => { if (DRAG.dropped && Date.now() - DRAG.dropped < 250){ DRAG.dropped = 0; e.stopPropagation(); e.preventDefault(); } }, true);   // the release isn't also a tap
+  document.addEventListener("click", e => { if (SSEL.on && view.v === "show"){ const r = e.target.closest && e.target.closest("#app [data-drag]"); if (r){ e.stopPropagation(); e.preventDefault(); const k = r.dataset.key; if (k){ SSEL.keys.has(k) ? SSEL.keys.delete(k) : SSEL.keys.add(k); paintSel(); } return; } }
+    if (DRAG.dropped && Date.now() - DRAG.dropped < 250){ DRAG.dropped = 0; e.stopPropagation(); e.preventDefault(); } }, true);   // the release isn't also a tap
   document.addEventListener("contextmenu", e => { if (DRAG.ghost || DRAG.src) e.preventDefault(); });
 }
 function lift(x, y){ const r = DRAG.src; if (!r || !r.isConnected) return; const b = r.getBoundingClientRect();
@@ -628,15 +724,18 @@ function edgeScroll(){ if (!DRAG.ghost) return; const top = 70, bot = innerHeigh
   if (v){ scrollBy(0, Math.max(-22, Math.min(22, v))); aim(); } DRAG.raf = requestAnimationFrame(edgeScroll); }
 function unlift(){ cancelAnimationFrame(DRAG.raf); clearAim(); DRAG.ghost && DRAG.ghost.remove(); DRAG.src && DRAG.src.classList.remove("lifted"); DRAG.ghost = null; document.body.classList.remove("dragging"); }
 function drop(){ const to = DRAG.to, src = DRAG.src, id = view.id; unlift(); DRAG.dropped = Date.now(); if (!to || !src) return;
-  const from = +src.dataset.set, pos = src.dataset.pos, key = src.dataset.key || "";
+  const from = +src.dataset.set, pos = src.dataset.pos, key = src.dataset.key || "", title = key ? (BYKEY.get(key) || {}).title || "Song" : "Empty slot";
+  const msg = to.set === 0 ? (key ? title + " back to staging" : "Slot removed") : from === to.set ? title + " moved" : title + " into Set " + to.set;
   editIndex(id, (S, L) => {
-    const row = from === 0 ? L.find(x => +x.Set === 0 && x["Entry ID"] === key) : L.find(x => +x.Set === from && String(x.Pos) === String(pos)); if (!row) return;
+    if (from === 0){   // from staging: the song stays in staging; if it was already in a set, it moves (that slot is left empty)
+      if (to.set === 0) return false; for (const x of L) if (+x.Set > 0 && x["Entry ID"] === key) x["Entry ID"] = "";
+      if (to.fill != null){ const e = L.find(x => +x.Set === to.set && String(x.Pos) === String(to.fill)); if (e) e["Entry ID"] = key; return; }
+      const r = { Set:to.set, "Entry ID":key }, list = L.filter(x => +x.Set === to.set).sort((a, b) => (+a.Pos || 0) - (+b.Pos || 0)); list.splice(to.index, 0, r); L.push(r); list.forEach((x, k) => { x.Pos = k + 1; }); return; }
+    const row = L.find(x => +x.Set === from && String(x.Pos) === String(pos)); if (!row) return false;
     if (to.set === 0){ if (key){ toStaging(L, key); row["Entry ID"] = ""; } else L.splice(L.indexOf(row), 1); return; }   // the set keeps its slot
-    if (to.fill != null){ const e = L.find(x => +x.Set === to.set && String(x.Pos) === String(to.fill)); if (!e) return; e["Entry ID"] = key;
-      if (from === 0) L.splice(L.indexOf(row), 1); else row["Entry ID"] = ""; return; }
-    let r = row; if (from === 0){ L.splice(L.indexOf(row), 1); r = { Set:to.set, "Entry ID":key }; L.push(r); }
-    const list = L.filter(x => +x.Set === to.set && x !== r).sort((a, b) => (+a.Pos || 0) - (+b.Pos || 0)); list.splice(to.index, 0, r); r.Set = to.set; list.forEach((x, k) => { x.Pos = k + 1; });
-  }); }
+    if (to.fill != null){ const e = L.find(x => +x.Set === to.set && String(x.Pos) === String(to.fill)); if (!e) return false; e["Entry ID"] = key; row["Entry ID"] = ""; return; }
+    const list = L.filter(x => +x.Set === to.set && x !== row).sort((a, b) => (+a.Pos || 0) - (+b.Pos || 0)); list.splice(to.index, 0, row); row.Set = to.set; list.forEach((x, k) => { x.Pos = k + 1; });
+  }, msg); }
 
 /* ---------- stage: one hand, dark, no signal needed. "Next" is the stopwatch. ---------- */
 let tick = 0;
