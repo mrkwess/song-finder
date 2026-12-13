@@ -284,9 +284,11 @@ function saveIndex(id, sets, slots){
   change({ action:"replace", tab:"Slots", match:{ "Show ID":id }, rows }, "slots:" + id);
 }
 function editIndex(id, fn){ const sets = setsOf(id).map(s => ({ ...s })), slots = slotsOf(id).map(s => ({ ...s })); fn(sets, slots); saveIndex(id, sets, slots); reindex(); render(); }
-function setTotals(id, setNo){ const sh = showOf(id), gap = num(sh["Gap (sec)"], 30), list = slotsOf(id, setNo).filter(s => s["Entry ID"]);
-  let total = 0, guesses = 0, opt = 0; for (const s of list){ const t = songTime(s["Entry ID"], gap); if (s.Optional === "yes") { opt += t.s; continue; } total += t.s; if (t.how === "guess") guesses++; }
-  return { total, opt, guesses, n:list.length }; }
+// An empty slot counts as a 4:00 song plus the gap, like a song with no length yet; once filled, the song's own time takes over.
+function setTotals(id, setNo){ const sh = showOf(id), gap = num(sh["Gap (sec)"], 30), all = slotsOf(id, setNo), list = all.filter(s => s["Entry ID"]);
+  let total = 0, guesses = 0, opt = 0, empty = 0; for (const s of list){ const t = songTime(s["Entry ID"], gap); if (s.Optional === "yes") { opt += t.s; continue; } total += t.s; if (t.how === "guess") guesses++; }
+  for (const s of all) if (!s["Entry ID"] && s.Optional !== "yes"){ empty++; total += GUESS + gap; }
+  return { total, opt, guesses, empty, n:list.length }; }
 function verdict(total, target, flex){ if (!target) return ["", ""]; const d = total - target * 60, f = flex * 60;
   if (flex === 0) return d > 0 ? ["over", mmss(d) + " over"] : d < -60 ? ["under", mmss(-d) + " short"] : ["ok", "on target"];
   return d > f ? ["over", mmss(d - f) + " over the range"] : d < -f ? ["under", mmss(-d - f) + " short of the range"] : ["ok", "in range"]; }
@@ -414,7 +416,7 @@ function show(app){
   const brk = nb ? (len - played) / nb : null;
   app.append(el("div", { class:"card" }, el("div", { class:"sum" }, el("b", null, "Show: " + mmss(played) + " of music"), len ? el("span", null, "length " + mmss(len)) : null,
     nb && len ? el("span", { class:brk < 5 * 60 ? "over" : "ok" }, `${nb} break${nb === 1 ? "" : "s"} of ${mmss(brk)} each`) : !nb && len ? el("span", { class:verdict(played, len / 60, 0)[0] }, verdict(played, len / 60, 0)[1]) : null),
-    el("p", { class:"hint" }, "Song times: measured from your Next taps when there are 2 or more runs (changeover included); otherwise typed duration plus the gap; otherwise a 4:00 guess.")));
+    el("p", { class:"hint" }, "Song times: measured from your Next taps when there are 2 or more runs (changeover included); otherwise typed duration plus the gap; otherwise a 4:00 guess. An empty slot counts as 4:00 until a song fills it.")));
   sets.forEach((st, i) => app.append(setCard(id, st, tot[i], gap)));
   app.append(el("p", null, el("button", { type:"button", onclick:() => editIndex(id, (S) => { S.push({ Set:(S.at(-1)?.Set || 0) + 1, "Target (min)":45, "Flex (min)":5 }); }) }, "Add a set")));
   app.append(stagingCard(id, gap));
@@ -427,13 +429,30 @@ function setCard(id, st, t, gap){
     el("label", { style:"margin:0" }, "Target"), el("input", { style:"width:64px", inputmode:"numeric", value:target || "", onchange:e => setF("Target (min)", e.target.value) }),
     el("label", { style:"margin:0" }, "± min"), el("input", { style:"width:52px", inputmode:"numeric", value:flex, title:"0 means strict", onchange:e => setF("Flex (min)", e.target.value) })),
     el("div", { class:"sum" }, el("b", null, mmss(t.total)), el("span", { class:cls }, txt), flex === 0 ? el("span", { class:"mut" }, "strict") : null,
-      t.opt ? el("span", { class:"mut" }, "+" + mmss(t.opt) + " optional") : null, t.guesses ? el("span", { class:"under" }, t.guesses + " guessed") : null));
+      t.opt ? el("span", { class:"mut" }, "+" + mmss(t.opt) + " optional") : null, t.guesses ? el("span", { class:"under" }, t.guesses + " guessed") : null, t.empty ? el("span", { class:"mut" }, `${t.empty} empty at 4:00`) : null));
+  // how many slots: raising it adds empty slots at the end; lowering it removes empty slots from the end, never a song
+  const fitN = target ? Math.floor(target * 60 / (GUESS + gap)) : 0, note = SLOTNOTE.get(id + ":" + no); SLOTNOTE.delete(id + ":" + no);
+  c.append(el("div", { class:"top", style:"margin:4px 0 2px;gap:8px" }, el("label", { style:"margin:0" }, "Slots"),
+    el("input", { style:"width:64px", type:"number", min:"0", inputmode:"numeric", value:list.length, "aria-label":"Number of slots in set " + no, onchange:e => setSlots(id, no, e.target.value) }),
+    fitN ? el("span", { class:"mut" }, `about ${fitN} fit ${target} min at 4:00 a song`) : null),
+    ...[note ? el("p", { class:"under", style:"margin:2px 0;font-size:14px" }, note) : null].filter(Boolean));
   list.forEach((s, i) => c.append(slotRow(id, no, s, i, list.length, gap)));
   c.append(el("p", { class:"top", style:"margin:10px 0 0" }, el("button", { type:"button", onclick:() => pickFor(id, no, null) }, "Add from staging"),
     el("button", { type:"button", onclick:() => targetSlot(id, no, null) }, "Add empty slot"),
     el("span", { style:"flex:1" }), el("button", { type:"button", class:"sm", onclick:() => { if (list.length && !confirm(`Remove set ${no}? Its songs go back to staging.`)) return;
       editIndex(id, (S, L) => { S.splice(S.findIndex(s => +s.Set === no), 1); L.forEach(s => { if (+s.Set === no){ s.Set = 0; s.Pos = ""; } }); S.forEach((s, j) => { if (+s.Set > no){ L.forEach(x => { if (+x.Set === +s.Set) x.Set = +s.Set - 1; }); s.Set = +s.Set - 1; } }); }); } }, "Remove set")));
   return c;
+}
+const SLOTNOTE = new Map();
+function setSlots(id, no, v){
+  const want = Math.max(0, Math.min(60, parseInt(v, 10) || 0));
+  editIndex(id, (S, L) => { const mine = L.filter(x => +x.Set === no).sort((a, b) => a.Pos - b.Pos);
+    if (want > mine.length){ const top = mine.reduce((a, x) => Math.max(a, +x.Pos || 0), 0); for (let i = 1; i <= want - mine.length; i++) L.push({ Set:no, Pos:top + i, "Entry ID":"" }); return; }
+    let extra = mine.length - want;
+    // plain empty slots go first, then empty ones with a flow target; songs are never removed
+    for (const pass of [x => !x["Tempo target"] && !x["Energy target"], () => true])
+      for (let i = mine.length - 1; i >= 0 && extra > 0; i--){ const x = mine[i]; if (x["Entry ID"] || !pass(x) || !L.includes(x)) continue; L.splice(L.indexOf(x), 1); extra--; }
+    if (extra > 0) SLOTNOTE.set(id + ":" + no, `Set ${no} can't go below ${want + extra} slot${want + extra === 1 ? "" : "s"}: ${want + extra === 1 ? "it has a song" : "those have songs"}. Send songs back to staging to go lower.`); });
 }
 function slotRow(id, no, s, i, n, gap){
   const sg = BYKEY.get(s["Entry ID"]), tgt = [s["Tempo target"], s["Energy target"] ? "E" + s["Energy target"] : ""].filter(Boolean).join(" ");
@@ -481,7 +500,7 @@ function fit(sg, slot){ if (!slot) return 0; let d = 0; const tb = slot["Tempo t
 function pickFor(id, no, slot, onDone){
   const gap = num(showOf(id)["Gap (sec)"], 30), staged = slotsOf(id, 0).map(s => BYKEY.get(s["Entry ID"])).filter(Boolean);
   const placed = new Set(slotsOf(id).filter(s => +s.Set > 0).map(s => s["Entry ID"]));
-  const t = setTotals(id, no), st = setsOf(id).find(s => +s.Set === no), left = st ? num(st["Target (min)"], 0) * 60 + num(st["Flex (min)"], 0) * 60 - t.total + (slot && slot["Entry ID"] ? songTime(slot["Entry ID"], gap).s : 0) : null;
+  const t = setTotals(id, no), st = setsOf(id).find(s => +s.Set === no), left = st ? num(st["Target (min)"], 0) * 60 + num(st["Flex (min)"], 0) * 60 - t.total + (slot ? (slot["Entry ID"] ? songTime(slot["Entry ID"], gap).s : GUESS + gap) : slotsOf(id, no).some(x => !x["Entry ID"]) ? GUESS + gap : 0) : null;   // the slot being filled gives back its time
   const list = staged.map(sg => ({ sg, f:fit(sg, slot), t:songTime(sg.key, gap).s })).sort((a, b) => a.f - b.f || (placed.has(a.sg.key) - placed.has(b.sg.key)) || a.sg.title.localeCompare(b.sg.title));
   const box = el("div", { class:"list" });
   for (const x of list){ const fitsTime = left == null || x.t <= left;
@@ -495,6 +514,7 @@ function pickFor(id, no, slot, onDone){
 function place(id, no, slot, key){ editIndex(id, (S, L) => {
   const st = L.findIndex(x => +x.Set === 0 && x["Entry ID"] === key); if (st >= 0) L.splice(st, 1);   // leaves staging…
   if (slot){ const x = L.find(y => +y.Set === no && +y.Pos === +slot.Pos); if (x){ if (x["Entry ID"] && x["Entry ID"] !== key) L.push({ Set:0, "Entry ID":x["Entry ID"] }); x["Entry ID"] = key; return; } }   // …and a swapped-out song goes back
+  const gapSlot = L.filter(y => +y.Set === no && !y["Entry ID"]).sort((a, b) => a.Pos - b.Pos)[0]; if (gapSlot){ gapSlot["Entry ID"] = key; return; }   // the first empty slot, if the set has one
   L.push({ Set:no, Pos:1e6, "Entry ID":key }); }); }
 function stagingCard(id, gap){
   const list = slotsOf(id, 0), c = el("div", { class:"card" });
