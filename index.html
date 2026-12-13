@@ -63,7 +63,7 @@ label{font-size:14px}fieldset{border:0;padding:0;margin:0 0 10px;display:flex;ga
 <nav class="apps" aria-label="Switch app"><b aria-current="page">Song finder</b><a href="setlist/">Set builder</a></nav>
 <header><h1>Song finder</h1><p class="mut">Type a song title or an artist. For a song, add a comma and a performer or writer to narrow it down, like “hard handle, crowes”.</p></header>
 <div>
-<div class="box"><input id="q" type="text" autocomplete="off" spellcheck="false" role="combobox" aria-label="Search" aria-autocomplete="list" aria-controls="dd" aria-expanded="false" autofocus><ul id="dd" role="listbox" hidden></ul></div><button id="fall" type="button" class="allb" hidden>Filter all songs</button></div>
+<div class="box"><input id="q" type="text" autocomplete="off" spellcheck="false" role="combobox" aria-label="Search" aria-autocomplete="list" aria-controls="dd" aria-expanded="false"><ul id="dd" role="listbox" hidden></ul></div><button id="fall" type="button" class="allb" hidden>Filter all songs</button></div>
 <div id="dlbar" class="card" hidden><p id="dltext"></p><div class="pbar" id="pbar" hidden><i></i></div><p id="dlbtns" style="margin-top:10px"></p></div>
 <div id="st" role="status"></div>
 <section class="card" id="sheetset" hidden><h2 style="font-size:18px;margin:0 0 6px">Connect your song sheet</h2>
@@ -90,6 +90,10 @@ label{font-size:14px}fieldset{border:0;padding:0;margin:0 0 10px;display:flex;ga
 <script src="filter.js"></script>
 <script>
 "use strict";
+// The search box takes the cursor by itself only with a mouse or trackpad. On a phone the keyboard waits for a tap on the box,
+// as in every phone app (it used to pop up on opening and hide the page).
+const searchFocus = box => { try { if (matchMedia("(pointer: fine)").matches) box.focus(); } catch {} };
+addEventListener("DOMContentLoaded", () => { const b = document.getElementById("q"); if (b) searchFocus(b); });
 /* ===== 0. CACHE: answers kept in this browser (IndexedDB), so a repeat never goes over the network ===== */
 const DAY = 864e5, TTL = { search:7 * DAY, lookup:30 * DAY }, CACHE_MAX = 2000;
 const Cache = (() => {
@@ -605,7 +609,7 @@ q.addEventListener("keydown", e => {
 q.addEventListener("blur", close);
 q.addEventListener("focus", () => { if (q.value.trim().length >= 3 && q.value !== chosenName){ open = true; draw(); if (!shown.length) dd.hidden = true; } });
 const hint = () => { q.placeholder = K[kind].hint; };
-document.querySelectorAll("[name=kind]").forEach(r => r.addEventListener("change", () => { kind = r.value; hint(); chosenName = null; q.focus(); typed(); }));
+document.querySelectorAll("[name=kind]").forEach(r => r.addEventListener("change", () => { kind = r.value; hint(); chosenName = null; searchFocus(q); typed(); }));
 hint();
 
 /* ===== 7. HANDOFF: the search ends here. Everything after this uses {type, id, name}, never the typed text. ===== */
