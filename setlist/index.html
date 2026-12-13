@@ -44,10 +44,26 @@ body.stage{background:#000;color:#eee}body.stage main{max-width:none;padding:10p
 body.stage .card{background:#0c0f0e;border-color:#222}body.stage .mut,body.stage .slot .t small{color:#89a}
 body.stage button{background:#151a19;color:#ddd;border-color:#2a3331}
 body.stage #status{background:#000;border-color:#222;color:#789}
+/* the filter's rule builder (drawn by filter.js) */
+.fb{display:grid;gap:10px;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}.fb[hidden]{display:none}.fb button{margin:0}
+.fread{background:var(--soft);border-radius:8px;padding:8px 12px;font-size:15px;line-height:1.4}.fread small{display:block;color:var(--mut);font-size:12px}
+.fline{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:15px}.ftoggle{color:inherit;font-size:15px;margin:0}.ftoggle input{width:auto}
+.fsel,.fin{font:inherit;font-size:15px;padding:7px 8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);min-height:40px;width:auto}.fin{min-width:0;flex:1 1 140px}.fsel.b{font-weight:600}
+.frule{display:flex;gap:8px;align-items:flex-start;border-top:1px solid var(--line);padding-top:8px}.frule>div{flex:1;display:grid;gap:6px;min-width:0}
+.fx{border:0;background:none;color:var(--mut);font-size:20px;width:40px;height:40px;padding:0;flex:none}
+.fgroup{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;display:grid;gap:8px}.fgroup .frule:first-of-type{border-top:0}
+.fchip{display:inline-flex;align-items:center;padding:3px 2px 3px 10px;border-radius:999px;background:var(--soft);color:var(--acc);font-weight:600;font-size:14px}.fchip button{border:0;background:none;color:var(--acc);padding:0 8px;font-size:16px;width:auto;height:auto}
+.fopt{font-size:14px;padding:4px 10px;border-radius:999px;background:var(--s)}
+.fsug[hidden]{display:none}.fsug{display:grid;border:1px solid var(--line);border-radius:6px;overflow:hidden}.fsug button{text-align:left;border:0;border-top:1px solid var(--line);border-radius:0;background:var(--s);padding:8px 10px;font-size:15px}.fsug button:first-child{border-top:0}.fsug small{display:block;color:var(--mut);font-size:12px}
+.flink{border:0;background:none;color:var(--acc);text-decoration:underline;padding:6px 0;font-size:15px}.ferr{color:var(--bad);font-size:14px}.ferr:empty{display:none}.ftext{font:15px ui-monospace,Menlo,monospace}
+.fctl{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.fctl select{width:auto;font-size:14px;padding:6px 8px}.fctl label{margin:0;font-size:14px}
+.fbtn.on{background:var(--soft);border-color:var(--acc);color:var(--acc);font-weight:600}
+dialog{overflow:auto}
 .apps{display:flex;gap:16px;justify-content:flex-end;align-items:baseline;font-size:14px;max-width:760px;margin:0 auto -14px;padding:10px 14px 0}.apps a{color:var(--acc);padding:8px 0}.apps b{color:var(--mut);font-weight:600}
 </style></head><body><nav class="apps" aria-label="Switch app"><a href="../">Song finder</a><b aria-current="page">Set builder</b></nav><main id="app"></main>
 <div id="status"><span id="stx">Starting…</span><span style="flex:1"></span><button class="sm" id="syncb" type="button">Sync now</button></div>
 <dialog id="dlg"></dialog>
+<script src="../filter.js"></script>
 <script>
 "use strict";
 /* ======================================================================================================
@@ -114,12 +130,18 @@ function status(msg, bad){ lastErr = bad ? msg : ""; paintStatus(); }
 const DCOLS = ["Key", "Tempo", "Meter", "Feel", "Energy", "Duration", "Chart", "Lyrics", "Recording", "Demo", "Notes"];
 function songs(){
   const det = new Map(DB.Details.map(d => [d["Entry ID"], d])), seen = new Set(), out = [];
-  for (const s of DB.songs){ if (seen.has(s.key)) continue; seen.add(s.key); out.push({ key:s.key, title:s.title, writers:s.writers || "", mbid:s.mbid || "", d:det.get(s.key) || {} }); }
-  for (const d of DB.Details) if (!seen.has(d["Entry ID"])){ seen.add(d["Entry ID"]); out.push({ key:d["Entry ID"], title:d.Title || "(untitled)", writers:"", d, orphan:true }); }
+  for (const s of DB.songs){ if (seen.has(s.key)) continue; seen.add(s.key); out.push({ key:s.key, title:String(s.title ?? ""), writers:String(s.writers ?? ""), mbid:s.mbid || "", d:det.get(s.key) || {}, n:out.length }); }
+  for (const d of DB.Details) if (!seen.has(d["Entry ID"])){ seen.add(d["Entry ID"]); out.push({ key:d["Entry ID"], title:d.Title || "(untitled)", writers:"", d, orphan:true, n:out.length }); }
+  // split once, for the filter and the sort: "Mick Jagger, Keith Richards" → two writers; "E, or C / G" → keys E, C, G
+  for (const s of out){ s.wr = splitVals(s.writers, /\s*(?:,|;|\/|&)\s*/); s.ks = splitVals(s.d.Key, /\s*(?:,|;|\/|\bor\b)\s*/i, keyId);
+    s.ms = splitVals(s.d.Meter, /\s*(?:,|;|\bor\b)\s*/i); s.fs = splitVals(s.d.Feel, /\s*(?:,|;|\/|\bor\b)\s*/i); }
   return out.sort((a, b) => a.title.localeCompare(b.title));
 }
+const splitVals = (v, re, idOf) => { const out = []; for (const x of String(v ?? "").split(re)){ const name = x.trim(); if (!name) continue; const id = idOf ? idOf(name) : Filter.fold(name).trim(); if (id && !out.some(o => o.id === id)) out.push({ id, name }); } return out; };
+// a key's identity: "A minor", "Am" and "a min" are the same key
+const keyId = k => String(k).normalize("NFKC").toLowerCase().replace(/♯/g, "#").replace(/♭/g, "b").replace(/[^a-z0-9#]+/g, "").replace(/(minor|min)$/, "m").replace(/(major|maj)$/, "").replace(/^([a-g])sharp/, "$1#").replace(/^([a-g])flat/, "$1b");
 let SONGS = [], BYKEY = new Map();
-function reindex(){ SONGS = songs(); BYKEY = new Map(SONGS.map(s => [s.key, s])); MEAS = measure(); }
+function reindex(){ SONGS = songs(); BYKEY = new Map(SONGS.map(s => [s.key, s])); MEAS = measure(); FIELDS = makeFields(); }
 const mmss = s => { if (s == null || !isFinite(s)) return "–"; s = Math.round(s); const neg = s < 0; s = Math.abs(s); return (neg ? "−" : "") + Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); };
 const parseDur = v => { v = String(v || "").trim(); if (!v) return null; const m = v.match(/^(\d+):(\d{1,2})$/); if (m) return +m[1] * 60 + +m[2]; const n = parseFloat(v); return isFinite(n) ? Math.round(n * 60) : null; };
 // The timing log: each "song" event starts a song, "end" closes a set, "undo" cancels the event before it.
@@ -159,6 +181,76 @@ function search(q, list){ const clues = q.split(",").map(norm).filter(Boolean); 
     if (!clues.every(c => hay.includes(c))) continue; const c0 = clues[0]; out.push([t.startsWith(c0) ? 0 : t.includes(c0) ? 1 : 2, s]); }
   return out.sort((a, b) => a[0] - b[0] || a[1].title.localeCompare(b[1].title)).map(x => x[1]); }
 
+/* ---------- filter and sort: the master list's fields for filter.js (the same rule builder as Song finder) ----------
+   Types are declared here, never guessed from the data (decided Dec 12). Columns you add to the Details tab come in as Text. */
+let FIELDS = [];
+// values that exist in the master list, most used first: what the Key, Writers, Meter and Feel pickers offer
+const found = pick => () => { const m = new Map(); for (const s of SONGS) for (const v of pick(s)){ const x = m.get(v.id); if (x) x.n++; else m.set(v.id, { id:v.id, name:v.name, n:1 }); }
+  return [...m.values()].sort((a, b) => b.n - a.n || a.name.localeCompare(b.name)).map(x => ({ id:x.id, name:x.name, note:x.n + " song" + (x.n === 1 ? "" : "s") })); };
+const hasIn = pick => (s, id) => pick(s).some(v => v.id === id);
+const filled = k => s => !!String(s.d[k] ?? "").trim();
+// a song's length for the filter: measured (2+ runs, changeover included) or typed; never the 4:00 guess
+const durOf = s => { const m = MEAS.get(s.key); if (m && m.n >= 2) return m.s; return parseDur(s.d.Duration); };
+function makeFields(){
+  const F = [
+    { key:"title", label:"Title", type:"text", get:s => s.title },
+    { key:"writer", label:"Writers", short:"by", type:"list", has:hasIn(s => s.wr), options:found(s => s.wr) },
+    { key:"key", label:"Key", type:"list", has:hasIn(s => s.ks), options:found(s => s.ks) },
+    { key:"tempo", label:"Tempo (bpm)", short:"bpm", type:"number", get:s => { const n = parseFloat(s.d.Tempo); return isFinite(n) ? n : null; } },
+    { key:"energy", label:"Energy", type:"number", get:s => { const n = parseFloat(s.d.Energy); return isFinite(n) ? n : null; } },
+    { key:"meter", label:"Meter", type:"list", has:hasIn(s => s.ms), options:found(s => s.ms) },
+    { key:"feel", label:"Feel", type:"list", has:hasIn(s => s.fs), options:found(s => s.fs) },
+    { key:"dur", label:"Length", type:"duration", get:durOf },
+    { key:"chart", label:"Has chart", type:"bool", get:filled("Chart") },
+    { key:"lyrics", label:"Has lyrics", type:"bool", get:filled("Lyrics") },
+    { key:"rec", label:"Has recording", type:"bool", get:filled("Recording") },
+    { key:"demo", label:"Has demo", type:"bool", get:filled("Demo") },
+    { key:"show", label:"In show", type:"member", options:() => [...DB.Shows].sort((a, b) => String(b.Date).localeCompare(String(a.Date))).map(x => ({ id:x["Show ID"], name:x.Name || "(unnamed)", note:x.Date || "" })),
+      prep:r => { const sets = r.values.map(v => new Set(slotsOf(v.id).map(x => x["Entry ID"]))), inAny = s => sets.some(x => x.has(s.key)); return r.op === "in" ? inAny : s => !inAny(s); } },   // staged or placed
+    { key:"notes", label:"Notes", type:"text", get:s => s.d.Notes }
+  ];
+  const cols = new Set(); for (const d of DB.Details) for (const k of Object.keys(d)) if (!DCOLS.includes(k) && k !== "Entry ID" && k !== "Title") cols.add(k);
+  for (const c of cols) F.push({ key:"x:" + c, label:c, short:Filter.fold(c).trim().replace(/ /g, "-"), type:"text", get:s => s.d[c] });
+  return F;
+}
+// keys in musical order (C, C#/Db, D…), major before minor; songs with no key go last
+const PC = { c:0, d:2, e:4, f:5, g:7, a:9, b:11 };
+const keyRank = s => { const k = s.ks[0]; if (!k) return 1e3; const m = k.name.trim().match(/^([A-Ga-g])\s*(#|♯|♭|sharp|flat|b)?\s*(.*)$/); if (!m) return 999;
+  const acc = !m[2] ? 0 : /#|♯|sharp/.test(m[2]) ? 1 : -1; return ((PC[m[1].toLowerCase()] + acc + 12) % 12) * 2 + (/^(m(?!aj)|min)/i.test(m[3]) ? 1 : 0); };
+const titleKey = s => Filter.fold(s.title).replace(/^ (the|a|an) /, " ");
+const byTitle = (a, b) => titleKey(a).localeCompare(titleKey(b));
+const numLast = (f, dir) => (a, b) => { const x = f(a), y = f(b); return (x == null) - (y == null) || (x == null ? 0 : (x - y) * dir) || byTitle(a, b); };
+const num0 = k => s => { const n = parseFloat(s.d[k]); return isFinite(n) ? n : null; };
+const SORTS = [
+  ["az", "A–Z", byTitle],
+  ["writer", "Writer", (a, b) => (!a.wr.length) - (!b.wr.length) || (a.wr[0]?.name || "").localeCompare(b.wr[0]?.name || "") || byTitle(a, b)],
+  ["key", "Key", (a, b) => keyRank(a) - keyRank(b) || byTitle(a, b)],
+  ["tempo", "Tempo, slow first", numLast(num0("Tempo"), 1)],
+  ["tempod", "Tempo, fast first", numLast(num0("Tempo"), -1)],
+  ["energy", "Energy, high first", numLast(num0("Energy"), -1)],
+  ["dur", "Length, short first", numLast(durOf, 1)],
+  ["new", "Newest added", (a, b) => b.n - a.n],
+  ["old", "Oldest added", (a, b) => a.n - b.n]];
+let FQ = (() => { const q = lsj("sb.filter", null); return q && Array.isArray(q.rules) ? q : { match:"all", rules:[] }; })(), FOPEN = false;
+// One filter and one sort for the Songs screen and Add to staging, remembered on this device.
+// Returns the controls to put on screen; redraw() is called whenever the results should change.
+function filterControls(redraw){
+  const fb = el("button", { type:"button", class:"fbtn", "aria-expanded":String(FOPEN) }), box = el("div", { class:"fb", hidden:!FOPEN });
+  const paintBtn = () => { const n = Filter.count(FQ, FIELDS); fb.textContent = n ? `Filter (${n} rule${n === 1 ? "" : "s"})` : "Filter"; fb.classList.toggle("on", !!n || FOPEN); fb.setAttribute("aria-expanded", String(FOPEN)); };
+  const ui = Filter.mount(box, { fields:FIELDS, get:() => FQ, set:q => { FQ = q; lss("sb.filter", q); }, onChange:() => { paintBtn(); redraw(); },
+    text:{ get:() => lsj("sb.ftext", false), set:v => lss("sb.ftext", v) } });
+  fb.addEventListener("click", () => { FOPEN = !FOPEN; box.hidden = !FOPEN; paintBtn(); });
+  const so = el("select", { "aria-label":"Sort", onchange:e => { lss("sb.sort", e.target.value); redraw(); } }, SORTS.map(([k, t]) => el("option", { value:k, selected:k === lsj("sb.sort", "az") }, t)));
+  paintBtn();
+  return { node:el("div", null, el("div", { class:"fctl" }, fb, el("label", null, "Sort"), so), box), ui };
+}
+// search (the comma box), then the filter, then the sort
+async function pickSongs(qtext, ui){
+  let test = () => true; try { test = await Filter.compile(FQ, FIELDS); ui && ui.error(""); } catch (e){ ui && ui.error("Part of the filter couldn't be checked: " + e.message); }
+  const sort = (SORTS.find(x => x[0] === lsj("sb.sort", "az")) || SORTS[0])[2];
+  return search(qtext, SONGS).filter(test).sort(sort);
+}
+
 /* ---------- shows: the index. A show's sets and slots are written as one small block (replace by Show ID). ---------- */
 const showOf = id => DB.Shows.find(s => s["Show ID"] === id);
 const setsOf = id => DB.Sets.filter(s => s["Show ID"] === id).sort((a, b) => a.Set - b.Set);
@@ -191,7 +283,7 @@ const back = (label, v) => el("button", { type:"button", onclick:() => go(v) }, 
 
 function home(app){
   app.append(el("div", { class:"top" }, el("h1", null, "Set builder"), el("button", { type:"button", onclick:() => go({ v:"library" }) }, "Songs"),
-    el("button", { type:"button", class:"main", onclick:newShow }, "New show")));
+    el("button", { type:"button", class:"main", onclick:() => newShow() }, "New show")));
   const list = [...DB.Shows].sort((a, b) => String(b.Date).localeCompare(String(a.Date)));
   const c = el("div", { class:"card" }, el("h2", null, "Shows"));
   if (!list.length) c.append(el("p", { class:"mut" }, "No shows yet. Tap New show. Songs come from your master list: keep them in Song finder, then give them a key, tempo and energy under Songs."));
@@ -208,10 +300,13 @@ function newShow(){ const id = uid("sh-"), sh = { "Show ID":id, Name:"New show",
 function library(app){
   app.append(el("div", { class:"top" }, back("Shows", { v:"home" }), el("h1", null, "Songs"), el("button", { type:"button", onclick:addByHand }, "Add by hand")));
   const q = el("input", { type:"search", placeholder:"Title, writer, key… add a comma to narrow, like “horses, E”", value:view.q || "", autocomplete:"off" });
-  const box = el("div", { class:"card" }); const draw = () => { view.q = q.value; lss("sb.view", view); const res = search(q.value, SONGS); box.replaceChildren(el("p", { class:"mut", style:"margin:0 0 4px" }, `${res.length} of ${SONGS.length}`));
+  const box = el("div", { class:"card" }); let n = 0;
+  const draw = async () => { const me = ++n; view.q = q.value; lss("sb.view", view); const res = await pickSongs(q.value, fc.ui); if (me !== n || !box.isConnected) return;
+    box.replaceChildren(el("p", { class:"mut", style:"margin:0 0 4px" }, `${res.length} of ${SONGS.length} songs in your master list` + (res.length > 300 ? " (first 300 shown)" : "")));
     for (const s of res.slice(0, 300)) box.append(el("div", { class:"row tap", onclick:() => go({ v:"song", key:s.key, from:view }) }, el("div", { class:"t" }, el("b", null, s.title),
       el("small", null, s.writers || ""), chips(s)), el("span", { class:"mut", style:"font-size:13px" }, songTime(s.key, 0).label), dots(s))); };
-  q.addEventListener("input", draw); app.append(q, box); draw(); q.focus();
+  const fc = filterControls(draw);
+  q.addEventListener("input", draw); app.append(el("div", { class:"card" }, q, el("div", { style:"height:8px" }), fc.node), box); draw(); if (!FOPEN) q.focus();
 }
 function addByHand(){ const t = el("input", { placeholder:"Title" }), w = el("input", { placeholder:"Writers (optional)" });
   dialog(el("form", { method:"dialog", onsubmit:e => { e.preventDefault(); const title = t.value.trim(); if (!title) return; const key = uid("own-");
@@ -366,11 +461,15 @@ function stagingCard(id, gap){
 }
 function addToStaging(id){
   const have = new Set(slotsOf(id, 0).map(s => s["Entry ID"])), q = el("input", { type:"search", placeholder:"Search your master list", autocomplete:"off" }), box = el("div", { class:"list" }), picked = new Set();
-  const draw = () => { box.replaceChildren(...search(q.value, SONGS).slice(0, 200).map(s => { const cb = el("input", { type:"checkbox", style:"width:auto", checked:have.has(s.key) || picked.has(s.key), disabled:have.has(s.key),
+  const cnt = el("p", { class:"mut", style:"margin:8px 0 0" }); let n = 0, shown = [];
+  const draw = async () => { const me = ++n, res = await pickSongs(q.value, fc.ui); if (me !== n) return; shown = res.slice(0, 200);
+    cnt.replaceChildren(`${res.length} of ${SONGS.length} songs in your master list` + (res.length > 200 ? " (first 200 shown)" : "") + " · ", el("button", { type:"button", class:"lk", onclick:() => { for (const s of shown) if (!have.has(s.key)) picked.add(s.key); draw(); } }, "Tick all shown"));
+    box.replaceChildren(...shown.map(s => { const cb = el("input", { type:"checkbox", style:"width:auto", checked:have.has(s.key) || picked.has(s.key), disabled:have.has(s.key),
       onchange:e => e.target.checked ? picked.add(s.key) : picked.delete(s.key) });
     return el("label", { class:"row", style:"color:inherit;font-size:15px;margin:0" }, cb, el("span", { class:"t" }, el("b", null, s.title), el("small", null, s.writers)), chips(s)); })); };
+  const fc = filterControls(draw);
   q.addEventListener("input", draw); draw();
-  dialog(el("div", null, el("h2", null, "Add to staging"), q, box, el("p", { class:"top", style:"margin:10px 0 0" },
+  dialog(el("div", null, el("h2", null, "Add to staging"), q, el("div", { style:"height:8px" }), fc.node, cnt, box, el("p", { class:"top", style:"margin:10px 0 0" },
     el("button", { type:"button", class:"main", onclick:() => { closeDlg(); if (picked.size) editIndex(id, (S, L) => { for (const k of picked) L.push({ Set:0, "Entry ID":k }); }); } }, "Add"),
     el("button", { type:"button", onclick:closeDlg }, "Cancel")))); q.focus();
 }
