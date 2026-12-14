@@ -92,6 +92,7 @@ button.sm.on{background:var(--soft);border-color:var(--acc);color:var(--acc);fon
 .dropfill{outline:2px dashed var(--acc);outline-offset:-2px;background:var(--soft)}.drop{min-height:6px;border-radius:8px;position:relative}.drop.dropon{outline:2px dashed var(--acc);background:var(--soft)}.droptip{margin:6px 0;font-size:13px}
 .setnums{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin:8px 0 2px}.setnums label{display:inline-flex;gap:6px;align-items:center;margin:0;font-size:14px;color:var(--mut)}
 .roller .rb{background:var(--bg);color:var(--ink);border:1px solid var(--line)}.roller .rv{color:var(--ink);font-size:16px}.roller .rin{background:var(--bg);color:var(--ink);border:1px solid var(--acc);border-radius:6px}
+.showstat{display:flex;gap:12px;flex-wrap:wrap;align-items:baseline;font-size:14px;color:var(--mut);margin:-8px 2px 0}.showstat b{color:var(--ink)}
 .fitline{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:14px;margin:4px 0 2px}
 .fbtn.on{background:var(--soft);border-color:var(--acc);color:var(--acc);font-weight:600}
 .apps{display:flex;gap:16px;justify-content:flex-end;align-items:baseline;font-size:14px;max-width:760px;margin:0 auto -14px;padding:10px 14px 0}.apps a{color:var(--acc);padding:8px 0}.apps b{color:var(--mut);font-weight:600}
@@ -101,6 +102,7 @@ button.sm.on{background:var(--soft);border-color:var(--acc);color:var(--acc);fon
 <script src="../filter.js"></script>
 <script src="../gestures.js"></script>
 <script src="../roller.js"></script>
+<script src="../box.js"></script>
 <script>
 "use strict";
 /* ======================================================================================================
@@ -583,23 +585,26 @@ function show(app){
   const gap = num(sh["Gap (sec)"], 30), sets = setsOf(id);
   const upd = (k, v) => { const n = { ...showOf(id), [k]:v }; saveShow(n); reindex(); render(); };
   const fi = (label, k, props) => el("div", null, el("label", null, label), el("input", { value:sh[k] || "", ...props, onchange:e => upd(k, e.target.value.trim()) }));
-  // the name is the rename button; ⋯ holds rename, copy and delete (they're also at the bottom of Show details)
+  // Boxes (box.js, Dec 14): Show details, each set and staging fold; open/closed is remembered per show on this device.
+  // A show with no songs in its sets yet opens with Show details expanded and everything else collapsed.
+  const scope = "show:" + id, anySongs = sets.some(st => slotsOf(id, st.Set).some(x => x["Entry ID"]));
+  // the show's clock: sets plus breaks must fit the show length; breaks take up the slack
+  const len = num(sh["Length (min)"], 0) * 60, tot = sets.map(s => setTotals(id, s.Set)), played = tot.reduce((a, t) => a + t.total, 0), nb = Math.max(0, sets.length - 1);
+  const brk = nb ? (len - played) / nb : null;
+  // header: the name is the rename button; ⋯ = actions on the whole show; its status line sits right under it (notion 59)
   app.append(el("div", { class:"top" }, back("Shows", { v:"home" }), el("h1", { class:"tap", title:"Rename", onclick:() => renameShow(id), style:"border-radius:6px" }, sh.Name || "(unnamed)", el("span", { class:"mut", style:"font-size:15px;font-weight:400" }, " ✎")),
-    el("button", { type:"button", "aria-label":"More", onclick:() => showMenu(id) }, "⋯"), el("button", { type:"button", class:"main", onclick:() => go({ v:"stage", id }) }, "Stage")));
-  app.append(el("details", { class:"card", open:!sets.some(s => slotsOf(id, s.Set).length) }, el("summary", null, el("b", null, "Show details")),
-    el("div", { class:"grid", style:"margin-top:10px" }, fi("Name", "Name"), el("div", null, el("label", null, "Type"), el("select", { onchange:e => upd("Type", e.target.value) },
+    el("button", { type:"button", "aria-label":"Actions on this show", "aria-haspopup":"menu", onclick:e => Box.menu(e.currentTarget, showActions(id, scope)) }, "⋯"), el("button", { type:"button", class:"main", onclick:() => go({ v:"stage", id }) }, "Stage")));
+  app.append(el("div", { class:"showstat" }, el("b", null, mmss(played) + " of music"), len ? el("span", null, "length " + mmss(len)) : null,
+    nb && len ? el("span", { class:brk < 5 * 60 ? "over" : "ok" }, `${nb} break${nb === 1 ? "" : "s"} of ${mmss(brk)} each`) : !nb && len ? el("span", { class:verdict(played, len / 60, 0)[0] }, verdict(played, len / 60, 0)[1]) : null));
+  const when = sh.Date ? new Date(sh.Date + "T12:00").toLocaleDateString(undefined, { weekday:"short", day:"numeric", month:"short" }) : "";
+  app.append(Box.make({ scope, id:"details", name:"Show details", open:!anySongs,
+    status:[when, sh.Start, len ? mmss(len) : "", sh.Type === "rehearsal" ? "rehearsal" : ""].filter(Boolean).join(" · ") || "no date yet",
+    body:() => [el("div", { class:"grid", style:"margin-top:6px" }, fi("Name", "Name"), el("div", null, el("label", null, "Type"), el("select", { onchange:e => upd("Type", e.target.value) },
       ["show", "rehearsal"].map(t => el("option", { value:t, selected:(sh.Type || "show") === t }, t)))),
       fi("Date", "Date", { type:"date" }), fi("Start", "Start", { type:"time" }), el("div", null, el("label", null, "Show length (min)"), roll(num(sh["Length (min)"], 0), { min:0, max:600, step:5, label:"Show length in minutes", onChange:v => upd("Length (min)", String(v)) })),
       el("div", null, el("label", null, "Gap between songs (sec)"), roll(gap, { min:0, max:300, step:5, label:"Gap between songs in seconds", onChange:v => { saveShow({ ...showOf(id), "Gap (sec)":String(v) }); editIndex(id, (S, L) => S.forEach(st => refitEmpty(id, L, +st.Set, num(st["Target (min)"], 0), v))); } }))),
     el("div", { style:"margin-top:10px" }, el("label", null, "Context: the room, the energy, anything that shapes this show"), el("textarea", { style:"min-height:60px;font:inherit", onchange:e => upd("Context", e.target.value.trim()) }, sh.Context || "")),
-    el("p", { class:"top", style:"margin:10px 0 0" }, el("button", { type:"button", class:"sm", onclick:() => copyShow(id) }, "Copy this show"), el("button", { type:"button", class:"sm", onclick:() => delShow(id) }, "Delete show"))));
-  // the show's clock: sets plus breaks must fit the show length; breaks take up the slack
-  const len = num(sh["Length (min)"], 0) * 60, tot = sets.map(s => setTotals(id, s.Set)), played = tot.reduce((a, t) => a + t.total, 0), nb = Math.max(0, sets.length - 1);
-  const brk = nb ? (len - played) / nb : null;
-  app.append(el("div", { class:"card" }, el("div", { class:"sum" }, el("b", null, "Show: " + mmss(played) + " of music"), len ? el("span", null, "length " + mmss(len)) : null,
-    nb && len ? el("span", { class:brk < 5 * 60 ? "over" : "ok" }, `${nb} break${nb === 1 ? "" : "s"} of ${mmss(brk)} each`) : !nb && len ? el("span", { class:verdict(played, len / 60, 0)[0] }, verdict(played, len / 60, 0)[1]) : null),
-    el("div", { class:"top", style:"margin-top:6px" }, el("span", { style:"flex:1" }), el("button", { type:"button", class:"sm" + (SSEL.on ? " on" : ""), onclick:() => { SSEL.on = !SSEL.on; SSEL.keys.clear(); render(); } }, SSEL.on ? "Done selecting" : "Select")),
-    el("p", { class:"hint" }, "Song times: measured from your Next taps when there are 2 or more runs (changeover included); otherwise typed duration plus the gap; otherwise a 4:00 guess. An empty slot counts as 4:00 until a song fills it.")));
+    el("p", { class:"hint" }, "Song times: measured from your Next taps when there are 2 or more runs (changeover included); otherwise typed duration plus the gap; otherwise a 4:00 guess. An empty slot counts as 4:00 until a song fills it.")] }));
   sets.forEach((st, i) => app.append(setCard(id, st, tot[i], gap)));
   if (SSEL.id !== id){ SSEL.on = false; SSEL.keys.clear(); SSEL.id = id; }
   app.append(el("p", null, el("button", { type:"button", onclick:() => editIndex(id, (S, L) => { const no = S.reduce((a, x) => Math.max(a, +x.Set || 0), 0) + 1; S.push({ Set:no, "Target (min)":45, "Flex (min)":5 }); refitEmpty(id, L, no, 45, gap); }, "Set added") }, "Add a set")));
@@ -868,11 +873,11 @@ function renameShow(id){ const sh = showOf(id), t = el("input", { value:sh.Name 
   const save = () => { const name = t.value.trim(); if (!name) return; closeDlg(); if (name !== sh.Name){ saveShow({ ...showOf(id), Name:name }); reindex(); render(); } };
   dialog(el("form", { method:"dialog", onsubmit:e => { e.preventDefault(); save(); } }, el("h2", null, "Rename show"), t,
     el("p", { class:"top", style:"margin:12px 0 0" }, el("button", { class:"main", type:"submit" }, "Save"), el("button", { type:"button", onclick:closeDlg }, "Cancel")))); t.focus(); t.select(); }
-function showMenu(id){ const item = (label, fn, hint) => el("div", { class:"row tap", onclick:() => { closeDlg(); fn(); } }, el("div", { class:"t" }, el("b", null, label), hint ? el("small", null, hint) : null));
-  dialog(el("div", null, el("div", { class:"top" }, el("h2", { style:"flex:1;margin:0" }, showOf(id).Name || "(unnamed)")),
-    el("div", { class:"list" }, item("Rename", () => renameShow(id)), item("Copy this show", () => copyShow(id), "Same sets, slots and staging, as a new show"),
-      item("Save as template", () => saveAsTemplate(id), "The set structure only, to start new shows from"),
-      item("Delete show", () => delShow(id), "Asks first. The timing log stays in your sheet's Runs tab.")))); }
+// the show's ⋯: actions on the whole show (one home each; Copy and Delete no longer repeat in Show details)
+function showActions(id, scope){ return [{ label:"Rename", run:() => renameShow(id) }, { label:"Copy this show", run:() => copyShow(id) }, { label:"Save as template", run:() => saveAsTemplate(id) },
+  { label:SSEL.on ? "Done selecting" : "Select songs", sep:true, run:() => { SSEL.on = !SSEL.on; SSEL.keys.clear(); render(); } },
+  { label:"Expand all", sep:true, run:() => Box.setAll(scope, true) }, { label:"Collapse all", run:() => Box.setAll(scope, false) },
+  { label:"Delete show", tone:"bad", sep:true, run:() => delShow(id) }]; }
 function copyShow(id){ const sh = showOf(id), nid = uid("sh-"); saveShow({ ...sh, "Show ID":nid, Name:sh.Name + " (copy)", Status:"planned" });
   saveIndex(nid, setsOf(id).map(s => ({ ...s })), slotsOf(id).map(s => ({ ...s }))); reindex(); go({ v:"show", id:nid }); }
 function delShow(id){ if (!confirm("Delete this show? Its timing log stays in the Runs tab.")) return; dropShowRows(id); go({ v:"home" }); }

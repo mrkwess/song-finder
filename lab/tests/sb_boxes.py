@@ -1,0 +1,21 @@
+# Set builder show page as boxes (box.js): defaults, one home per action, Expand / Collapse all from the show's ⋯.
+from harness import T
+t = T(view={"v": "show", "id": "sh-a"}); pg = t.pg
+B = lambda i: f'[data-box-scope="show:sh-a"][data-box="{i}"]'
+opened = lambda i: pg.locator(B(i)).evaluate("s => s.classList.contains('open')")
+def menu(label):
+    pg.click('[aria-label="Actions on this show"]'); pg.wait_for_timeout(80); pg.click(f'.boxpop >> text="{label}"'); pg.wait_for_timeout(150)
+# step A: Show details
+t.ok(pg.locator(B("details")).count() == 1, "Show details is a box")
+t.ok(not opened("details"), "a show with songs placed opens with Show details collapsed")
+t.ok("of music" in pg.locator(".showstat").inner_text(), "the show's numbers sit on a status line under its name", pg.locator(".showstat").inner_text())
+menu("Expand all")
+t.ok(opened("details"), "show ⋯ → Expand all opens Show details")
+body = pg.locator(B("details") + " .boxb").inner_text()
+t.ok("Copy this show" not in body and "Delete show" not in body, "Copy and Delete are no longer in Show details (one home: the show's ⋯)")
+t.ok("Song times:" in body, "how song times are measured is inside Show details")
+menu("Collapse all")
+t.ok(not opened("details"), "show ⋯ → Collapse all closes it")
+pg.evaluate("localStorage.setItem('sb.view', JSON.stringify({v:'show', id:'sh-b'}))"); pg.reload(); pg.wait_for_timeout(400)
+t.ok(pg.locator('[data-box-scope="show:sh-b"][data-box="details"]').evaluate("s => s.classList.contains('open')"), "a show with no songs placed opens with Show details expanded")
+t.done()
