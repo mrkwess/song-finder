@@ -14,6 +14,8 @@
      o.drag        what "drag" means on this page: { aim(row, x, y) → target or null (and draw where it would land),
                    clear() (remove those marks), drop(row, target) }.
      o.holdMs      hold time before a row lifts (350). o.swipeAt: share of the row's width a swipe must pass (0.4).
+     o.flick       a fast flick completes a swipe short of swipeAt, as in Gmail: { speed: px/ms at release (0.3, i.e. 300 px/s;
+                   Android's own escape velocity is lower, 120 dp/s), min: share of the row's width it must still cover (0.1) }. Measured over the last 100 ms of the move.
      o.edge        px at each side of the screen left to the phone's own Back gesture (24).
 
    How a touch is read (the same rules the set builder has used since Dec 13):
@@ -37,7 +39,7 @@ const lsGet = k => { try { return JSON.parse(localStorage.getItem(k) || "null");
 function attach(o){
   // rows scroll vertically only: the browser never claims a sideways move, so it stays ours to read
   const css = document.createElement("style"); css.textContent = o.item + "{touch-action:pan-y}"; document.head.append(css);
-  const holdMs = o.holdMs || 350, swipeAt = o.swipeAt || 0.4, edge = o.edge ?? 24;
+  const holdMs = o.holdMs || 350, swipeAt = o.swipeAt || 0.4, edge = o.edge ?? 24, flick = { speed:0.3, min:0.1, ...o.flick };
   // the map: defaults, then the page's map, then any stored overrides
   const over = o.store ? lsGet(o.store) || {} : {}, kinds = new Set([...Object.keys(o.map || {}), ...Object.keys(over)]), map = {};
   for (const k of kinds) map[k] = { ...DEFAULTS, ...(o.map || {})[k], ...over[k] };
@@ -66,11 +68,15 @@ function attach(o){
   function swipeStart(r, dir){ const a = want(r, dir === "left" ? "swipeLeft" : "swipeRight"); if (!a) return false; const act = o.actions[a], zone = r.parentElement;
     const bg = document.createElement("div"); bg.className = "swipebg " + (act.tone || "go") + (dir === "right" ? " right" : "");
     bg.textContent = act.label ? act.label(r) : a; bg.style.top = r.offsetTop + "px"; bg.style.height = r.offsetHeight + "px";
-    zone.classList.add("swipezone"); zone.append(bg); r.classList.add("swiping"); S.swipe = { row:r, bg, dir, act, dx:0 }; return true; }
-  function swipeTo(dx){ const w = S.swipe; w.dx = w.dir === "left" ? Math.min(0, dx) : Math.max(0, dx);
+    zone.classList.add("swipezone"); zone.append(bg); r.classList.add("swiping"); S.swipe = { row:r, bg, dir, act, dx:0, trail:[] }; return true; }
+  function swipeTo(dx){ const w = S.swipe, now = performance.now(); w.trail.push([now, dx]); while (w.trail.length > 2 && now - w.trail[0][0] > 100) w.trail.shift();
+    w.dx = w.dir === "left" ? Math.min(0, dx) : Math.max(0, dx);
     w.row.style.setProperty("--sx", w.dx + "px"); w.bg.classList.toggle("past", Math.abs(w.dx) > w.row.offsetWidth * swipeAt); }
   function swipeDone(){ const w = S.swipe; if (!w) return; w.row.classList.remove("swiping", "springback"); w.row.style.removeProperty("--sx"); w.bg.remove(); S.swipe = null; }
-  function swipeEnd(){ const w = S.swipe, go = Math.abs(w.dx) > w.row.offsetWidth * swipeAt; S.eat = Date.now();
+  // speed at release, in the swipe's direction (px/ms), from the last 100 ms of the move
+  function speed(w){ const a = w.trail[0], b = w.trail[w.trail.length - 1]; if (!a || b[0] - a[0] < 8) return 0; const v = (b[1] - a[1]) / (b[0] - a[0]); return w.dir === "left" ? -v : v; }
+  function swipeEnd(){ const w = S.swipe, far = Math.abs(w.dx), width = w.row.offsetWidth;
+    const go = far > width * swipeAt || (speed(w) >= flick.speed && far > width * flick.min); S.eat = Date.now();
     if (!go){ w.row.classList.add("springback"); w.row.style.setProperty("--sx", "0px"); setTimeout(swipeDone, 180); return; }
     const r = w.row; swipeDone(); w.act.run(r); }
 
