@@ -92,7 +92,10 @@ function make(o){ style();
   return sec; }
 
 // Expand all / Collapse all for one scope: the reset for remembered state
-function setAll(scope, open){ for (const s of document.querySelectorAll("[data-box-scope]")) if (s.dataset.boxScope === scope && s._box){ remember(scope, s.dataset.box, open); if (s.classList.contains("open") !== open) s._box.fill(open); } }
+// Boxes inside boxes: opening one builds the boxes in its body, so pass again until nothing changes (a closed box's
+// children aren't on the page, so a single pass missed them: found Dec 14 when the sets moved into a Sets group).
+function setAll(scope, open){ for (let pass = 0, changed = true; changed && pass < 10; pass++){ changed = false;
+  for (const s of document.querySelectorAll("[data-box-scope]")) if (s.dataset.boxScope === scope && s._box){ remember(scope, s.dataset.box, open); if (s.classList.contains("open") !== open){ s._box.fill(open); changed = true; } } } }
 
 // the same menu for a page's own ⋯ (the show page's header): opens under the button, in its parent
 function menu(btn, items){ style(); const p = btn.parentElement; if (getComputedStyle(p).position === "static") p.style.position = "relative"; openMenu(btn, p, items); }
