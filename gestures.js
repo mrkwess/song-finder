@@ -25,6 +25,8 @@
      o.flick       a fast flick completes a swipe short of swipeAt, as in Gmail: { speed: px/ms at release (0.3, i.e. 300 px/s;
                    Android's own escape velocity is lower, 120 dp/s), min: share of the row's width it must still cover (0.1) }. Measured over the last 100 ms of the move.
      o.edge        px at each side of the screen left to the phone's own Back gesture (24).
+     o.holdOn      a selector for buttons inside a row that may still start a hold (e.g. a box header's fold button, which
+                   is most of the header): a tap on them still works, a hold lifts the row.
 
    How a touch is read (the same rules the set builder has used since Dec 13):
      moves more than 10 px, more sideways than up/down, not from the edges      → swipe, if that direction is mapped
@@ -101,7 +103,7 @@ function attach(o){
   function start(e, x, y, touch){ if (o.enabled && !o.enabled()) return;
     if (!touch && Date.now() - S.lastTouch < 1000) return;   // mouse events a phone adds after (or during) a touch
     const r = e.target.closest && e.target.closest(o.item); if (!r || e.target.closest("input,select,textarea,a")) return;
-    const onBtn = !!e.target.closest("button"); if (onBtn && !touch) return;
+    const b = e.target.closest("button"), onBtn = !!b && !(o.holdOn && b.matches(o.holdOn)); if (onBtn && !touch) return;
     S.row = r; S.sx = x; S.sy = y; S.touch = touch; S.onBtn = onBtn; clearTimeout(S.t);
     // a row lifts on hold only if holding does something here; otherwise holding then moving just scrolls the page
     if (!onBtn && (want(r, "hold") || (want(r, "holdMove") === "drag" && o.drag))) S.t = setTimeout(lift, holdMs); }
