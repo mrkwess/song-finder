@@ -19,6 +19,8 @@
      o.onToggle (open) → called after a fold or unfold by the user
      o.profile  "row" (default) or "tile": see PROFILES below
      o.tile     () → a node shown only while a tile is closed (e.g. one dot per slot); ignored by "row"
+   An open box's header sticks to the top of the screen while you scroll through its body (a box inside a box sticks
+   under its parent's header; a page with its own fixed bar on top sets --box-top). Precedent: iOS list section headers.
    Box.isOpen(scope, id, dflt) · Box.setOpen(scope, id, open): remembered, and applied if the box is on the page
    Box.setAll(scope, open): every box of that scope on the page · Box.closeMenu()
    Box.menu(button, items): the same ⋯ menu for a ⋯ that isn't on a box (a page's own header); opens under the button
@@ -48,6 +50,7 @@ const css = el("style", null, `
 .boxt b{font-size:17px;white-space:nowrap}.boxt .boxs{font-size:13px;color:var(--mut,#5d6a64);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .boxw{border:0;background:none;color:var(--warn,#a86a12);font-weight:700;font-size:14px;min-height:44px;padding:0 8px;flex:none;cursor:pointer}
 .boxm{width:44px;height:44px;border:0;border-radius:8px;background:none;color:var(--mut,#5d6a64);font-size:20px;padding:0;flex:none;cursor:pointer}
+.box.open>.boxh{position:sticky;top:var(--box-top,0px);z-index:4;background:var(--s,#fff);border-radius:10px 10px 0 0}.box .box.open>.boxh{top:calc(var(--box-top,0px) + 52px);z-index:3}.box>.boxh:has(>.boxpop){z-index:30}
 .box>.boxb{border-top:1px solid var(--line,#d9dfdb);padding:6px 12px 12px}.box:not(.open)>.boxb{display:none}
 .boxpop{position:absolute;right:6px;top:100%;z-index:40;min-width:200px;background:var(--s,#fff);border:1px solid var(--line,#d9dfdb);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.16);padding:6px;display:flex;flex-direction:column}
 .boxpop button{text-align:left;min-height:44px;padding:0 12px;border:0;border-radius:6px;background:none;color:inherit;font:inherit;font-size:15px;cursor:pointer}

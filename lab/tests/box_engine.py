@@ -82,4 +82,15 @@ pg.evaluate("Box.setAll('nest', false)"); pg.evaluate("Box.setAll('nest', true)"
 t.ok(pg.locator('[data-box="in"]').evaluate("s => s.classList.contains('open')"), "Expand all opens boxes inside boxes too")
 pg.evaluate("Box.setAll('nest', false)"); pg.wait_for_timeout(80)
 t.ok(pg.evaluate("JSON.parse(localStorage.getItem('box.nest')).in") is False, "Collapse all reaches them too", pg.evaluate("localStorage.getItem('box.nest')"))
+# sticky headers: an open box's header stays at the top while its body scrolls past; nested ones stick under their parent's
+pg.evaluate("Box.setAll('nest', true)"); pg.evaluate("Box.setOpen('lab', 'one', true)"); pg.wait_for_timeout(80)
+pg.evaluate("""() => { const b = document.querySelector('[data-box="one"] .boxb'); for (let i = 0; i < 40; i++){ const d = document.createElement('div'); d.className = 'row'; d.textContent = 'filler ' + i; b.append(d); } }""")
+pg.evaluate("""() => { const s = document.querySelector('[data-box="one"]'); scrollTo(0, s.getBoundingClientRect().top + scrollY + 300); }"""); pg.wait_for_timeout(100)
+hy = pg.locator('[data-box="one"] > .boxh').bounding_box()["y"]
+t.ok(abs(hy) < 2, "an open box's header sticks to the top while its body scrolls", hy)
+pg.evaluate("""() => { const o = document.querySelector('[data-box="out"]'), b = o.querySelector(':scope > .boxb'); const sp = document.createElement('div'); sp.style.height = '1200px'; b.prepend(sp);
+  const i = document.querySelector('[data-box="in"]'); const ib = i.querySelector(':scope > .boxb'); for (let k = 0; k < 60; k++){ const d = document.createElement('div'); d.textContent = 'x' + k; d.style.padding = '8px'; ib.append(d); }
+  scrollTo(0, i.getBoundingClientRect().top + scrollY + 200); }"""); pg.wait_for_timeout(100)
+oy, iy = pg.locator('[data-box="out"] > .boxh').bounding_box()["y"], pg.locator('[data-box="in"] > .boxh').bounding_box()["y"]
+t.ok(abs(oy) < 2 and abs(iy - 52) < 3, "a box inside a box sticks just under its parent's header", (oy, iy))
 t.done()
