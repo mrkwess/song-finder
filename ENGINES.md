@@ -27,13 +27,17 @@ Layering order is always: profile, then page tweaks, then stored overrides (`ges
 
 ## The modules today
 
-| | gestures.js | box.js | filter.js | layout.js (next) |
+| | gestures.js | box.js | filter.js | layout.js |
 |---|---|---|---|---|
-| Engine | yes | yes | yes (`compile`, `parse`, `mount`…) | to build |
-| Profile | `construct` (`explore` planned for album swipe) | none yet; `row` and `tile` come with the layout engine (decided Dec 14: a closed card on the grid is a box with its second look) | none, correctly: what varies is data (the field list), not behaviour | `stack`, `grid` (both used on the show page) |
-| Page tweaks | `gestures`, `actions`, `drag`, `kind`, `holdOn` | `name`, `status`, `warn`, `menu`, `body`, `lead` | `fields`, `find`, `resolve` | groups, columns, what a tile shows |
-| Stored | `o.store` overrides (hook only; nothing writes it) | open/closed per scope; reset = `setAll` | none in the engine; the page stores the query (content) and "Show as text" via `o.text` | view only (desktop card height). **Not order:** the page hands order in and gets moves back (decided Dec 14) |
-| Test page | `lab/gestures.html` | `lab/box.html` | **none** | `lab/layout.html` |
-| Tests | `sb_gestures_show.py`, `sb_gestures_home.py` (no engine-only file) | `box_engine.py`, `sb_boxes.py` | **none** | `layout_engine.py`, then `sb_layout.py` |
+| Engine | yes | yes | yes (`compile`, `parse`, `mount`…) | yes (`mount`, `dragFor`, `lift`) |
+| Profile | `construct` (`explore` planned for album swipe) | `row`, `tile` (a closed card on a grid), `sheet` (pinned to the bottom of a phone screen) | none, correctly: what varies is data (the field list), not behaviour | `stack`, `grid` (both used on the show page) |
+| Page tweaks | `gestures` (incl. `swipeUp` / `swipeDown`), `actions`, `drag`, `kind`, `holdOn`, `edges` | `name`, `status`, `warn`, `menu`, `body`, `lead`, `tile` | `fields`, `find`, `resolve` | groups, columns, what a tile shows |
+| Stored | `o.store` overrides (hook only; nothing writes it) | open/closed per scope, a sheet's height; reset = `setAll` | none in the engine; the page stores the query (content) and "Show as text" via `o.text` | nothing. **Not order:** the page hands order in and gets moves back (decided Dec 14) |
+| Test page | `lab/gestures.html` | `lab/box.html` (`?sheet` for the sheet) | **none** | `lab/layout.html` |
+| Tests | `gestures_engine.py`, `sb_gestures_show.py`, `sb_gestures_home.py` | `box_engine.py`, `sb_boxes.py`, `sb_sheet.py` | **none** | `layout_engine.py`, `sb_boxes.py` |
 
-Gaps, left until that code changes (tests are rebuilt when code is about to change, not hoarded): `filter.js` has no test page or tests; `gestures.js` has no engine-only test file; Song finder still draws its own filter builder instead of `Filter.mount`. `roller.js` is a single widget, not a family: no profile, no slots needed.
+Gaps, left until that code changes (tests are rebuilt when code is about to change, not hoarded): `filter.js` has no test page or tests; Song finder still draws its own filter builder instead of `Filter.mount`.
+
+## Releases
+
+Pages that load these modules give them a release number (`../box.js?v=23`) equal to the number in their offline cache's name (`setbuilder-v23`), and bump both on every change: new addresses are the only thing no cache layer can serve stale (Dec 14; `lab/tests/sw_fresh.py` checks the two match). `roller.js` is a single widget, not a family: no profile, no slots needed.
