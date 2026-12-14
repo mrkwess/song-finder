@@ -73,6 +73,7 @@ body.stage #status{background:#000;border-color:#222;color:#789}
 .sselbar{position:fixed;left:0;right:0;bottom:calc(46px + env(safe-area-inset-bottom));z-index:30;background:var(--s);border-top:2px solid var(--acc);padding:8px 14px;display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:14px}
 body.selecting main{padding-bottom:150px}body.selecting #app [data-drag][data-key]:not([data-key=""]){cursor:pointer}
 .row.picked,.slot.picked{background:var(--soft);box-shadow:inset 3px 0 0 var(--acc)}
+.budget{margin:8px 0 0;font-size:14px;color:var(--mut)}.budget.warn{color:var(--warn);font-weight:600}
 .warnb{border:0;background:none;color:var(--warn);font-weight:700;font-size:15px;padding:2px 8px;margin-left:4px}.warnmark{color:var(--warn)}
 .grp{display:flex;gap:4px;align-items:baseline;padding:12px 4px 6px;border-top:1px solid var(--line);font-size:15px;position:sticky;top:0;background:var(--s);z-index:1}.grp b{font-weight:700}
 .also{display:block;color:var(--acc);font-size:12px}
@@ -794,17 +795,29 @@ function stagingCard(id, gap){
 function setPicker(id, no, slot){
   const gap = num(showOf(id)["Gap (sec)"], 30), pool = poolOf(id).map(k => BYKEY.get(k)).filter(Boolean), inSet = new Set(slotsOf(id, no).map(x => x["Entry ID"]).filter(Boolean)), now = new Set(inSet);
   const saveb = el("button", { type:"button", class:"main" }), box = el("div", { class:"list" });
+  // Live budget while ticking: empty slots left and time left in the set (target + range), worked out on a copy of the set
+  // as Save would leave it. Each song counts its own length (4:00 if none yet); empty slots count 4:00 plus the gap.
+  // Too many songs or too much time turns the line amber: a warning, not a block (extras get new slots at the end).
+  const st = setsOf(id).find(x => +x.Set === no), room = st ? (num(st["Target (min)"], 0) + num(st["Flex (min)"], 0)) * 60 : 0, budget = el("p", { class:"budget" });
+  const paintBudget = () => { const add = [...now].filter(k => !inSet.has(k)), rm = new Set([...inSet].filter(k => !now.has(k)));
+    const L = slotsOf(id, no).map(x => ({ ...x })); for (const x of L) if (rm.has(x["Entry ID"])) x["Entry ID"] = "";
+    const empty = L.filter(x => !x["Entry ID"] && x.Optional !== "yes").length, left = empty - add.length;
+    let total = 0; for (const x of L){ if (x.Optional === "yes") continue; total += x["Entry ID"] ? songTime(x["Entry ID"], gap).s : GUESS + gap; }
+    for (let i = 0; i < add.length; i++) total += songTime(add[i], gap).s - (i < empty ? GUESS + gap : 0);   // a tick fills an empty slot, or adds one
+    const tl = room - total, bad = left < 0 || (room && tl < 0);
+    budget.className = "budget" + (bad ? " warn" : "");
+    budget.textContent = (left < 0 ? `${plural(add.length, "song")} picked for ${plural(empty, "empty slot")}: ${plural(-left, "new slot")} at the end` : `${left} of ${plural(empty, "empty slot")} left`)
+      + (room ? " · " + (tl < 0 ? `set runs ${mmss(-tl)} over` : `${mmss(tl)} left in the set`) : ""); };
   const paintSave = () => { const a = [...now].filter(k => !inSet.has(k)).length, r = [...inSet].filter(k => !now.has(k)).length;
-    saveb.textContent = a || r ? "Save: " + [a ? "+" + a : "", r ? "−" + r : ""].filter(Boolean).join(", ") : "Save"; saveb.disabled = !a && !r; };
+    saveb.textContent = a || r ? "Save: " + [a ? "+" + a : "", r ? "−" + r : ""].filter(Boolean).join(", ") : "Save"; saveb.disabled = !a && !r; paintBudget(); };
   saveb.addEventListener("click", () => { const add = [...now].filter(k => !inSet.has(k)), rm = new Set([...inSet].filter(k => !now.has(k))); closeDlg();
     editIndex(id, (S, L) => { for (const x of L) if (+x.Set === no && rm.has(x["Entry ID"])){ toStaging(L, x["Entry ID"]); x["Entry ID"] = ""; } for (const k of add){ unplace(L, k, no); intoSet(L, no, k, slot ? +slot.Pos : null); } },
       `Set ${no}: ` + [add.length ? "+" + add.length : "", rm.size ? "−" + rm.size : ""].filter(Boolean).join(", ")); });
   const order = k => inSet.has(k) ? 0 : placesOf(id, k).length ? 2 : 1;
   pool.sort((a, b) => order(a.key) - order(b.key) || (slot ? fit(a, slot) - fit(b, slot) : 0) || a.title.localeCompare(b.title));
   let lead = "";
-  if (slot){ const t = setTotals(id, no), st = setsOf(id).find(x => +x.Set === no), aim = slot["Tempo target"] || slot["Energy target"];
-    const left = st ? num(st["Target (min)"], 0) * 60 + num(st["Flex (min)"], 0) * 60 - t.total + GUESS + gap : null;   // the slot being filled gives back its time
-    lead = `Filling from slot ${slot.Pos} on, in the order you tick. ` + (aim ? "Closest to the slot's target first. " : "") + (left != null ? "Time left in this set: " + mmss(Math.max(0, left)) + ". " : ""); }
+  if (slot){ const aim = slot["Tempo target"] || slot["Energy target"];
+    lead = `Filling from slot ${slot.Pos} on, in the order you tick. ` + (aim ? "Closest to the slot's target first. " : ""); }
   for (const sg of pool){ const other = placesOf(id, sg.key).filter(x => +x.Set !== no);
     const cb = el("input", { type:"checkbox", style:"width:auto", checked:now.has(sg.key), onchange:e => { e.target.checked ? now.add(sg.key) : now.delete(sg.key); row.classList.toggle("picked", e.target.checked); paintSave(); } });
     const row = el("label", { class:"row" + (now.has(sg.key) ? " picked" : ""), style:"color:inherit;font-size:15px;margin:0;cursor:pointer" }, cb,
@@ -812,8 +825,8 @@ function setPicker(id, no, slot){
     box.append(row); }
   paintSave();
   dialog(el("div", null, el("h2", null, `Set ${no}: songs`), el("p", { class:"hint", style:"margin:0" }, lead + "From this show's staging. Ticked songs are in this set; new ones fill empty slots first. Unticking leaves the slot empty and the song in staging."),
-    pool.length ? box : el("p", { class:"mut" }, "Staging is empty. Add songs to staging first."),
-    el("p", { class:"top", style:"margin:8px 0 0" }, saveb, el("button", { type:"button", onclick:closeDlg }, "Cancel"), el("span", { style:"flex:1" }), el("button", { type:"button", class:"sm", onclick:() => { closeDlg(); addToStaging(id); } }, "Add to staging…"))));
+    pool.length ? box : el("p", { class:"mut" }, "Staging is empty. Add songs to staging first."), budget,
+    el("p", { class:"top", style:"margin:4px 0 0" }, saveb, el("button", { type:"button", onclick:closeDlg }, "Cancel"), el("span", { style:"flex:1" }), el("button", { type:"button", class:"sm", onclick:() => { closeDlg(); addToStaging(id); } }, "Add to staging…"))));
   DLG.guard = () => saveb.disabled ? null : () => saveb.click(); }
 // Ticked means "in this show's staging". Tap a row to tick or untick it; nothing changes until Save.
 function addToStaging(id){
