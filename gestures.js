@@ -3,7 +3,16 @@
    which action each gesture runs for that kind, and what the actions do. Defaults follow the conventions
    of phone apps everywhere (notion 34); anything else is a choice the page writes into its map.
 
-   Gestures.attach(o) → { detach(), map }
+   PROFILES (Dec 14). A profile says what each gesture MEANS (an intent: "remove", "drag", "next"…) and how it feels
+   (hold time, swipe distance, flick speed). A page says what each intent DOES on its rows. One engine, many profiles,
+   never a copy of the engine (notion 58). The precedent is an editor's keymap profiles: the same keys and engine,
+   a different mapping per context. Custom profiles later are just more entries here, or stored ones.
+     Gestures.attach({ profile:"construct", gestures:{ swipeRight:"star" } (the page's own tweaks), item, kind, enabled, drag, store,
+       actions:{ intent:{ label, tone, run } | intent:{ kind:{ label, tone, run }, … } } })
+     o.store (a localStorage key) can hold { gesture: intent } overrides laid on the profile: a settings screen's hook.
+   The older form, o.map (kind → gesture → action name), still works until every page has moved to profiles.
+
+   Gestures.attach(o) → { detach(), map, profile }
      o.item        CSS selector for rows that take gestures, e.g. "[data-drag]".
      o.enabled()   false turns everything off for the moment (e.g. while the page is in select mode).
      o.kind(row)   the row's kind: a key into the map, e.g. "song", "empty", "staged".
@@ -34,16 +43,27 @@
 (function(){
 "use strict";
 const DEFAULTS = { swipeLeft:null, swipeRight:null, hold:null, holdMove:"drag" };
+// gesture → intent, plus feel. construct: building something (the set builder): rows swipe away, hold to drag.
+const PROFILES = {
+  construct:{ gestures:{ swipeLeft:"remove", swipeRight:null, hold:null, holdMove:"drag" },
+    feel:{ holdMs:350, swipeAt:0.4, edge:24, flick:{ speed:0.3, min:0.1 } } } };
 const lsGet = k => { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch { return null; } };
 
 function attach(o){
   // rows scroll vertically only: the browser never claims a sideways move, so it stays ours to read
   const css = document.createElement("style"); css.textContent = o.item + "{touch-action:pan-y}"; document.head.append(css);
-  const holdMs = o.holdMs || 350, swipeAt = o.swipeAt || 0.4, edge = o.edge ?? 24, flick = { speed:0.3, min:0.1, ...o.flick };
-  // the map: defaults, then the page's map, then any stored overrides
-  const over = o.store ? lsGet(o.store) || {} : {}, kinds = new Set([...Object.keys(o.map || {}), ...Object.keys(over)]), map = {};
-  for (const k of kinds) map[k] = { ...DEFAULTS, ...(o.map || {})[k], ...over[k] };
-  const want = (row, g) => { const m = map[o.kind(row)] || DEFAULTS; const a = m[g]; return a && (a === "drag" || o.actions[a]) ? a : null; };
+  const prof = o.map ? null : PROFILES[o.profile || "construct"], F = prof ? prof.feel : {};
+  const holdMs = o.holdMs || F.holdMs || 350, swipeAt = o.swipeAt || F.swipeAt || 0.4, edge = o.edge ?? F.edge ?? 24, flick = { speed:0.3, min:0.1, ...F.flick, ...o.flick };
+  const over = o.store ? lsGet(o.store) || {} : {}, map = {};
+  // what an intent does on this row: one action for every kind, or one per kind
+  const act = (row, a) => { const x = o.actions[a]; return !x ? null : x.run ? x : o.kind ? x[o.kind(row)] || null : null; };
+  let want;
+  if (prof){ Object.assign(map, prof.gestures, o.gestures, over);   // profile, then the page's tweaks, then stored overrides ({ gesture: intent })
+    want = (row, g) => { const a = map[g]; return !a ? null : a === "drag" ? (o.drag ? a : null) : act(row, a) ? a : null; }; }
+  else { // the older form: kind → gesture → action name, over the defaults, then any stored overrides
+    const kinds = new Set([...Object.keys(o.map || {}), ...Object.keys(over)]);
+    for (const k of kinds) map[k] = { ...DEFAULTS, ...(o.map || {})[k], ...over[k] };
+    want = (row, g) => { const m = map[o.kind(row)] || DEFAULTS; const a = m[g]; return a && (a === "drag" || o.actions[a]) ? a : null; }; }
 
   const S = { row:null, sx:0, sy:0, x:0, y:0, touch:false, onBtn:false, t:0, lifted:false, moved:false, ghost:null, dx:0, dy:0, raf:0, target:null, swipe:null, eat:0 };
   const reset = () => { clearTimeout(S.t); S.row = null; };
@@ -61,14 +81,14 @@ function attach(o){
     if (v){ scrollBy(0, Math.max(-22, Math.min(22, v))); aim(); } S.raf = requestAnimationFrame(edgeScroll); }
   function unlift(){ cancelAnimationFrame(S.raf); if (S.ghost){ o.drag.clear(); S.ghost.remove(); S.ghost = null; } S.row && S.row.classList.remove("lifted"); document.body.classList.remove("dragging"); S.lifted = false; }
   function release(){ const r = S.row, t = S.target, moved = S.moved, hadGhost = !!S.ghost; unlift(); S.eat = Date.now();
-    if (!moved){ const a = want(r, "hold"); if (a) o.actions[a].run(r); return; }   // held, let go without moving
+    if (!moved){ const a = want(r, "hold"); if (a) act(r, a).run(r); return; }   // held, let go without moving
     if (hadGhost && t) o.drag.drop(r, t); }
 
   // ---- swipe
-  function swipeStart(r, dir){ const a = want(r, dir === "left" ? "swipeLeft" : "swipeRight"); if (!a) return false; const act = o.actions[a], zone = r.parentElement;
-    const bg = document.createElement("div"); bg.className = "swipebg " + (act.tone || "go") + (dir === "right" ? " right" : "");
-    bg.textContent = act.label ? act.label(r) : a; bg.style.top = r.offsetTop + "px"; bg.style.height = r.offsetHeight + "px";
-    zone.classList.add("swipezone"); zone.append(bg); r.classList.add("swiping"); S.swipe = { row:r, bg, dir, act, dx:0, trail:[] }; return true; }
+  function swipeStart(r, dir){ const a = want(r, dir === "left" ? "swipeLeft" : "swipeRight"); if (!a) return false; const ac = act(r, a), zone = r.parentElement;
+    const bg = document.createElement("div"); bg.className = "swipebg " + (ac.tone || "go") + (dir === "right" ? " right" : "");
+    bg.textContent = ac.label ? ac.label(r) : a; bg.style.top = r.offsetTop + "px"; bg.style.height = r.offsetHeight + "px";
+    zone.classList.add("swipezone"); zone.append(bg); r.classList.add("swiping"); S.swipe = { row:r, bg, dir, act:ac, dx:0, trail:[] }; return true; }
   function swipeTo(dx){ const w = S.swipe, now = performance.now(); w.trail.push([now, dx]); while (w.trail.length > 2 && now - w.trail[0][0] > 100) w.trail.shift();
     w.dx = w.dir === "left" ? Math.min(0, dx) : Math.max(0, dx);
     w.row.style.setProperty("--sx", w.dx + "px"); w.bg.classList.toggle("past", Math.abs(w.dx) > w.row.offsetWidth * swipeAt); }
@@ -108,8 +128,8 @@ function attach(o){
     ["click", e => { if (S.eat && Date.now() - S.eat < 250){ S.eat = 0; e.stopPropagation(); e.preventDefault(); } }, true],   // the release isn't also a tap
     ["contextmenu", e => { if (S.lifted || S.row) e.preventDefault(); }]];
   for (const [t, f, opt] of L) document.addEventListener(t, f, opt);
-  return { map, detach(){ cancel(); css.remove(); for (const [t, f, opt] of L) document.removeEventListener(t, f, opt); } };
+  return { map, profile:prof ? o.profile || "construct" : null, detach(){ cancel(); css.remove(); for (const [t, f, opt] of L) document.removeEventListener(t, f, opt); } };
 }
 
-window.Gestures = { attach, DEFAULTS };
+window.Gestures = { attach, DEFAULTS, PROFILES };
 })();
