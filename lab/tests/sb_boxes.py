@@ -8,6 +8,9 @@ def menu(label):
     pg.click('[aria-label="Actions on this show"]'); pg.wait_for_timeout(80); pg.click(f'.boxpop >> text="{label}"'); pg.wait_for_timeout(150)
 def smenu(label):   # the Sets group's ⋯ (Add a set, Select sets: moved there Dec 14, step A of the layout port)
     pg.click(B("sets") + " > .boxh .boxm"); pg.wait_for_timeout(80); pg.click(f'.boxpop >> text="{label}"'); pg.wait_for_timeout(250)
+# layout port step A, on fresh data (values as text, as the sheet sends them; later steps rewrite them as numbers, notion 48)
+gw = pg.locator(B("sets") + " > .boxh .boxw").inner_text(); sw = sum(int(x.inner_text()[1:]) for x in pg.locator(B("sets") + " > .boxb .boxh .boxw").all())
+t.ok(gw == "⚠" + str(sw) and sw > 0, "the Sets group's ⚠ is the sum of its sets' ⚠ (fresh sheet data)", (gw, sw))
 # step A: Show details
 t.ok(pg.locator(B("details")).count() == 1, "Show details is a box")
 t.ok(not opened("details"), "a show with songs placed opens with Show details collapsed")
@@ -95,8 +98,6 @@ pg.evaluate("localStorage.setItem('sb.view', JSON.stringify({v:'show', id:'sh-a'
 t.ok(pg.locator(B("sets") + " > .boxb " + B("set:1")).count() == 1 and pg.locator(B("sets") + " > .boxb " + B("set:2")).count() == 1, "the sets sit inside a Sets group box")
 st = pg.locator(B("sets") + " > .boxh .boxs").inner_text()
 t.ok(st.startswith("2 sets · ") and st.endswith(" min"), "the group's header: n sets · minutes of music", st)
-gw = pg.locator(B("sets") + " > .boxh .boxw").inner_text(); sw = sum(int(x.inner_text()[1:]) for x in pg.locator(B("sets") + " > .boxb .boxh .boxw").all())
-t.ok(gw == "⚠" + str(sw) and sw > 0, "the group's ⚠ is the sum of its sets' ⚠", (gw, sw))
 pg.click('[aria-label="Actions on this show"]'); pg.wait_for_timeout(80)
 items = pg.locator(".boxpop").inner_text(); pg.keyboard.press("Escape")
 t.ok("Select sets" not in items and "Add a set" not in items, "Select sets and Add a set are no longer in the show's ⋯", items)
