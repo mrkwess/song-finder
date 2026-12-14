@@ -6,7 +6,10 @@ They don't touch the sheet. Not needed to run the app; GitHub Pages serves this 
 Run from the repo root, with the local server started in the same command:
 
     pip install playwright && playwright install chromium   # once
-    (python3 -m http.server 8765 >/dev/null 2>&1 & sleep 1; python3 lab/tests/budget_countdown.py; kill %1)
+    python3 -m http.server 8765 >/dev/null 2>&1 & SP=$!; sleep 1
+    cd lab/tests && for f in *.py; do [ "$f" = harness.py ] || { timeout 90 python3 "$f" >/dev/null 2>&1; echo "$f: $?"; }; done; kill $SP
+
+(Use the server's PID, not `kill %1`: job numbers got mixed up and killed the test run.)
 
 Each script prints PASS/FAIL per check and exits 1 on any failure.
 A fix ships with a test that fails on the commit before it (notion 50).
@@ -14,6 +17,8 @@ A fix ships with a test that fails on the commit before it (notion 50).
 | Script | Checks |
 |---|---|
 | budget_countdown.py | A set's tick list: "−n songs · −m:ss" countdown, "+n" amber when over, Over tags on the last songs ticked past the empty slots (`f34ae77`) |
+| sb_gestures_show.py | Show page: hold-drag reorder, Undo, diagonal swipe, rows pan-y, slow short swipe springs back, flick completes, vertical move scrolls, swipe per row kind (song → staging, empty slot removed, staged → out of show). Uses `harness.py` |
+| sb_gestures_home.py | Home list: swipe delete with Undo, question only for shows with placed songs, Cancel keeps, Undo restores all rows, no swipes while selecting |
 | sf_remove_instant.py | Song finder: tapping ✓ shows ＋ at once while "Removing…"; flips back to ✓ if the sheet keeps the song for its notes. Fake sheet via `page.route`; slow sheet by wrapping `fetch` in the page (a route handler can't wait without blocking the test) |
 
 ## How to build a test here (method, kept from Dec 13)
@@ -21,7 +26,9 @@ A fix ships with a test that fails on the commit before it (notion 50).
 - **Seed, don't sync:** write `sb.db` (and `sb.view`, e.g. `{v:"show", id:"S1"}`) into localStorage, then reload. With no `ms.sheet` set, nothing is sent anywhere.
 - **Seed values as text**, the way the sheet sends them (`"Set":"1"`, `"Duration":"3:00"`) (notion 48).
 - **Real touch needs CDP:** Playwright's `tap()` is not a real touch sequence. For swipes and hold-drags, send `Input.dispatchTouchEvent` (touchStart / touchMove… / touchEnd) through `page.context().newCDPSession(page)`, with short waits between moves.
-- **Did the browser steal the gesture?** Record `e.cancelable` on every `touchmove` (capture, passive). `false` from move 2 on means Chrome claimed the touch for scrolling (the Dec 13 swipe bug).
+- **Did the browser steal the gesture?** Record `e.cancelable` on every `touchmove` (capture, passive). `false` from move 2 on means Chrome claimed the touch for scrolling (the Dec 13 swipe bug). **But** headless Chrome didn't claim it even with `touch-action: pan-y` removed (checked Dec 14 by breaking the code on purpose), so the test also checks the computed `touch-action` itself.
+- **Make the test bite:** break the code on purpose (sed out the rule) and see a FAIL, then restore with `git checkout`. A test that passes on broken code is checking the wrong thing.
+- **Shared helpers** live in `harness.py` (`T`: seeded page, `swipe`, `path`, `hold_move`, `center`, `undo`, `db`, `ok`, `done`).
 - **Aim where a finger can land:** scroll the target to the centre first and check `document.elementFromPoint` hits inside it; fixed bars (sync bar, Undo pill) cover rows near the edges (notion 54).
 - **Confirm boxes:** answer them with `page.on("dialog", d => …accept()/dismiss())`; record the message to check it.
 - **Read results from the data, not only the screen:** `JSON.parse(localStorage.getItem("sb.db"))` after each action; also check the page text for `undefined` / `NaN` and collect `pageerror`s.
@@ -31,4 +38,4 @@ A fix ships with a test that fails on the commit before it (notion 50).
 
 ## Not yet rebuilt
 
-The 7 scripts from Dec 13 (show-page gestures, home swipe delete, home Select/Delete, swipe feel, flick, fill from staging, old budget line) were lost with that chat's workspace. Rebuild t1 show-page gestures, swipe feel and flick at the start of gestures module step 3, before the inline gesture code is deleted.
+From the 7 Dec 13 scripts lost with that chat: home Select → Delete n, and Fill from staging. Rebuild when that code next changes.
