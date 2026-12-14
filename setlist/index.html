@@ -409,12 +409,12 @@ const back = (label, v) => el("button", { type:"button", onclick:() => go(v) }, 
 
 function home(app){
   app.append(el("div", { class:"top" }, el("h1", null, "Set builder"), el("button", { type:"button", onclick:() => go({ v:"library" }) }, "Songs"),
-    el("button", { type:"button", class:"main", onclick:() => newShow() }, "New show")));
+    el("button", { type:"button", class:"main", onclick:() => newShow() }, "＋ New show")));
   const list = realShows().sort((a, b) => String(b.Date).localeCompare(String(a.Date)));
   if (view.v !== HSEL.v){ HSEL.on = false; HSEL.ids.clear(); } HSEL.v = view.v;
   const c = el("div", { class:"card swipezone" }, el("div", { class:"top" }, el("h2", { style:"flex:1;margin:0" }, "Shows"),
     list.length ? el("button", { type:"button", class:"sm" + (HSEL.on ? " on" : ""), onclick:() => { HSEL.on = !HSEL.on; HSEL.ids.clear(); render(); } }, HSEL.on ? "Done selecting" : "Select") : null));
-  if (!list.length) c.append(el("p", { class:"mut" }, "No shows yet. Tap New show. Songs come from your master list: keep them in Song finder, then give them a key, tempo and energy under Songs."));
+  if (!list.length) c.append(el("p", { class:"mut" }, "No shows yet. Tap ＋ New show. Songs come from your master list: keep them in Song finder, then give them a key, tempo and energy under Songs."));
   for (const s of list){ const id = s["Show ID"], n = slotsOf(id).filter(x => +x.Set > 0 && x["Entry ID"]).length, st = poolOf(id).length, bad = setsOf(id).some(x => setIssues(id, +x.Set).warn.length);
     c.append(el("div", { class:"row tap" + (HSEL.on && HSEL.ids.has(id) ? " picked" : ""), "data-show":id, onclick:() => { if (!HSEL.on) return go({ v:"show", id });
       HSEL.ids.has(id) ? HSEL.ids.delete(id) : HSEL.ids.add(id); render(); } }, el("div", { class:"t" }, el("b", null, s.Name || "(unnamed)", bad ? el("span", { class:"warnmark", title:"A set needs attention" }, " ⚠") : null),
