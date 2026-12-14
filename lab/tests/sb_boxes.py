@@ -1,6 +1,6 @@
 # Set builder show page as boxes (box.js): defaults, one home per action, Expand / Collapse all from the show's ⋯.
 from harness import T
-t = T(view={"v": "show", "id": "sh-a"}); pg = t.pg
+t = T(view={"v": "show", "id": "sh-a"}, width=760); pg = t.pg   # the wide layout (Staging in the page); the phone sheet: sb_sheet.py
 B = lambda i: f'[data-box-scope="show:sh-a"][data-box="{i}"]'
 set1 = lambda: ",".join((s["Entry ID"] or "_") for s in sorted([s for s in t.db()["Slots"] if s["Show ID"] == "sh-a" and str(s["Set"]) == "1"], key=lambda s: float(s["Pos"])))
 opened = lambda i: pg.locator(B(i)).evaluate("s => s.classList.contains('open')")

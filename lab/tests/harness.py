@@ -18,10 +18,11 @@ def seed_db():
             "Sets": [{"Show ID": "sh-a", "Set": "1", "Target (min)": "20", "Flex (min)": "0"}], "Slots": slots, "Runs": [], "at": 1}
 
 class T:
-    def __init__(self, path="/setlist/", view=None, db=None, boxes=None):
+    def __init__(self, path="/setlist/", view=None, db=None, boxes=None, width=390):
+        """width: 390 = a phone (Staging is a bottom sheet); 760 = the wide layout (Staging a tile), still with touch."""
         """boxes: which show-page boxes start open (box.js remembers them per show); default Set 1 and staging, as the tests expect."""
         self.p = sync_playwright().start(); self.b = self.p.chromium.launch()
-        self.ctx = self.b.new_context(viewport={"width": 390, "height": 760}, has_touch=True, is_mobile=True)
+        self.ctx = self.b.new_context(viewport={"width": width, "height": 760}, has_touch=True, is_mobile=True)
         self.pg = self.ctx.new_page(); self.errs = []; self.fails = []
         self.dialogs = []; self.answer = True
         self.pg.on("pageerror", lambda e: self.errs.append(str(e)))

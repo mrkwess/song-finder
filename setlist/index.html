@@ -6,7 +6,7 @@
 --c-chart:#2f6fb3;--c-lyr:#8a4fb0;--c-rec:#c0532b;--c-demo:#2e8a4f}
 @media(prefers-color-scheme:dark){:root{--bg:#141917;--s:#1c2320;--ink:#e6ece9;--mut:#9aa8a1;--line:#2e3833;--acc:#5fb3ad;--soft:#1f3331;--bad:#e58a7b;--warn:#e0a84a;color-scheme:dark}}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,sans-serif}
-main{max-width:760px;margin:0 auto;padding:18px 14px 90px;display:grid;gap:14px}
+main{max-width:760px;margin:0 auto;padding:18px 14px calc(90px + var(--sheet-space,0px));display:grid;gap:14px}
 h1{font-size:22px;margin:0}h2{font-size:18px;margin:0 0 8px}h3{font-size:16px;margin:0}.mut{color:var(--mut);font-size:14px}
 .card{background:var(--s);border:1px solid var(--line);border-radius:10px;padding:14px}
 button{font:inherit;font-size:15px;padding:8px 14px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);cursor:pointer}
@@ -68,7 +68,7 @@ body.stage #status{background:#000;border-color:#222;color:#789}
 .selbar{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:6px 0 8px;font-size:14px}.row.picked{background:var(--soft)}
 .fctl button.on{background:var(--soft);border-color:var(--acc);color:var(--acc);font-weight:600}
 /* undo, select bar, set check */
-.undo{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(58px + env(safe-area-inset-bottom));z-index:40;background:var(--ink);color:var(--bg);border-radius:999px;padding:6px 6px 6px 16px;display:flex;gap:12px;align-items:center;font-size:14px;box-shadow:0 6px 20px rgba(0,0,0,.25);width:max-content;max-width:92vw}body.selecting .undo{bottom:calc(116px + env(safe-area-inset-bottom))}
+.undo{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(max(58px, var(--sheet-bottom,0px) + var(--sheet-space,0px) + 12px) + env(safe-area-inset-bottom));z-index:40;background:var(--ink);color:var(--bg);border-radius:999px;padding:6px 6px 6px 16px;display:flex;gap:12px;align-items:center;font-size:14px;box-shadow:0 6px 20px rgba(0,0,0,.25);width:max-content;max-width:92vw}body.selecting .undo{bottom:calc(116px + env(safe-area-inset-bottom))}
 .undo[hidden],.sselbar[hidden]{display:none}.undo button{background:none;color:var(--bg);border-color:rgba(255,255,255,.4)}
 .sselbar{position:fixed;left:0;right:0;bottom:calc(46px + env(safe-area-inset-bottom));z-index:30;background:var(--s);border-top:2px solid var(--acc);padding:8px 14px;display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:14px}
 body.selecting main{padding-bottom:150px}body.selecting #app [data-drag][data-key]:not([data-key=""]){cursor:pointer}
@@ -93,6 +93,7 @@ button.sm.on{background:var(--soft);border-color:var(--acc);color:var(--acc);fon
 .setnums{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin:8px 0 2px}.setnums label{display:inline-flex;gap:6px;align-items:center;margin:0;font-size:14px;color:var(--mut)}
 .roller .rb{background:var(--bg);color:var(--ink);border:1px solid var(--line)}.roller .rv{color:var(--ink);font-size:16px}.roller .rin{background:var(--bg);color:var(--ink);border:1px solid var(--acc);border-radius:6px}
 .setgrid{margin-top:4px}
+.box.sheet.dropon{box-shadow:0 -6px 22px rgba(0,0,0,.18),inset 0 0 0 2px var(--acc)}
 .slotdots{display:flex;gap:5px;flex-wrap:wrap}.slotdots i{width:9px;height:9px;border-radius:50%;background:var(--acc)}.slotdots i.e{background:none;border:1.5px solid var(--mut)}
 [data-setbox]:not(.open).dropon{background:var(--soft);box-shadow:inset 0 0 0 2px var(--acc)}
 [data-setbox]:not(.open),[data-setbox]:not(.open) *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
@@ -414,7 +415,7 @@ addEventListener("popstate", e => {
   if (DLG.backing){ DLG.backing = false; const q = DLG.queue; DLG.queue = []; for (const st of q) try { history.pushState(st, ""); } catch {} return; }
   const d = $("dlg"); if (d.open){ DLG.hist = false; if (!requestClose(true)){ DLG.hist = true; try { history.pushState({ ...view, dlg:1 }, ""); } catch {} } return; }
   view = e.state && !e.state.dlg ? e.state : e.state ? (({ dlg, ...v }) => v)(e.state) : { v:"home" }; lss("sb.view", view); render(); });
-function render(){ document.body.classList.toggle("stage", view.v === "stage"); const app = $("app"); app.replaceChildren();
+function render(){ document.body.classList.toggle("stage", view.v === "stage"); const app = $("app"); app.replaceChildren(); document.documentElement.style.setProperty("--sheet-space", "0px");
   try { ({ home, library, song, show, stage }[view.v] || home)(app); } catch (e){ console.error(e); app.append(el("div", { class:"card" }, "Something went wrong drawing this page: " + e.message + " ", el("button", { onclick:() => go({ v:"home" }) }, "Back to shows"))); }
   setWake(view.v === "stage"); if (view.v !== "show") paintSel(); }
 const back = (label, v) => el("button", { type:"button", onclick:() => go(v) }, "‹ " + label);
@@ -628,7 +629,10 @@ function show(app){
     body:() => sets.length ? (g => { Layout.mount(g, { profile:"grid" }); return g; })(el("div", { class:"setgrid", id:"setgrid" }, sets.map((st, i) => setCard(id, st, tot[i], gap))))
       : el("p", { class:"mut" }, "No sets yet. ", el("button", { type:"button", class:"sm", onclick:addSet }, "Add a set")) });
   setsBox.classList.add("lay-wide");   // a group always takes the whole row
-  topL.insertBefore(stagingCard(id, gap), topL.children[1] || null); topL.append(setsBox);
+  // Staging: beside Show details on a wide screen; on a phone, a bottom sheet over the page (box.js profile sheet), lifted above the status bar
+  const stg = stagingCard(id, gap);
+  if (PHONE()){ topL.append(setsBox); app.append(stg); }
+  else { topL.append(stg, setsBox); }
   paintSel();
 }
 /* Select songs on the show page: tap songs (in sets or staging) to tick them, then act on all of them at once. */
@@ -843,11 +847,17 @@ function place(id, no, slot, key){ const title = (BYKEY.get(key) || {}).title ||
   toStaging(L, key);
   if (slot){ const x = L.find(y => +y.Set === no && +y.Pos === +slot.Pos); if (x){ if (x["Entry ID"] && x["Entry ID"] !== key) toStaging(L, x["Entry ID"]); x["Entry ID"] = key; return; } }   // a swapped-out song stays in staging
   intoSet(L, no, key); }, `${title} into Set ${no}`); }
+// a phone (under 700 px wide, the layout engine's own breakpoint): Staging is a bottom sheet, always within reach of the sets
+const PHONE = () => matchMedia("(max-width:699px)").matches;
+try { matchMedia("(max-width:699px)").addEventListener("change", () => view.v === "show" && render()); } catch {}
+// the sheet sits on top of the status bar, whatever height its text gives it
+try { const sb = $("status"), lift = () => document.documentElement.style.setProperty("--sheet-bottom", (sb.getClientRects().length ? sb.offsetHeight : 0) + "px");
+  new ResizeObserver(lift).observe(sb); lift(); } catch {}
 function stagingCard(id, gap){
   const pool = poolOf(id).map(k => BYKEY.get(k)).filter(Boolean), where = new Map(pool.map(sg => [sg.key, placesOf(id, sg.key)]));
   const loose = pool.filter(sg => !where.get(sg.key).length).length;
   // a box (box.js): header = Staging · n songs · m not in a set; what acts on its songs is inside
-  return Box.make({ scope:"show:" + id, id:"stage", name:"Staging", profile:"tile", status:`${plural(pool.length, "song")} · ${loose} not in a set`, menu:[{ label:"Select songs", run:() => startSel(id, "stage") }], body:() => stagingBody(id, gap, pool, where) });
+  return Box.make({ scope:"show:" + id, id:"stage", name:"Staging", profile:PHONE() ? "sheet" : "tile", status:`${plural(pool.length, "song")} · ${loose} not in a set`, menu:[{ label:"Select songs", run:() => startSel(id, "stage") }], body:() => stagingBody(id, gap, pool, where) });
 }
 function stagingBody(id, gap, pool, where){
   const c = document.createDocumentFragment();
@@ -1013,6 +1023,8 @@ function clearAim(){ for (const h of document.querySelectorAll(".boxh.dropon,[da
 // where it would land: { set:0 } staging, { set, fill:pos } an empty slot, { set, index } between songs
 function aim(){ clearAim(); const under = document.elementFromPoint(DRAG.x, DRAG.y), zone = under && under.closest(".drop");
   // a song over a set's header (the set closed or open): it goes to that set's first empty slot, or a new slot at the end (agreed Dec 14)
+  const sheet = !zone && under && under.closest(".box.sheet");
+  if (sheet){ if (DRAG.src.dataset.drag === "stage") return; sheet.classList.add("dropon"); DRAG.zone = sheet; DRAG.to = { set:0 }; return; }
   const sb = !zone && under && under.closest("[data-setbox]"), head = sb && (sb.classList.contains("open") ? under.closest("[data-setbox] > .boxh") : sb), src0 = DRAG.src;
   if (head && src0.dataset.key){ const set = +head.closest("[data-setbox]").dataset.setbox; if (set === +src0.dataset.set) return;
     head.classList.add("dropon"); DRAG.zone = head; DRAG.to = { set, first:true }; return; }
@@ -1079,6 +1091,8 @@ function gesturesInit(){
       staged:{ label:() => "Take out of the show", tone:"bad", run:rowAction } } },
     drag:{ aim(row, x, y){ DRAG.src = row; DRAG.x = x; DRAG.y = y; aim(); return DRAG.to; }, clear:clearAim,
       drop(row, to){ DRAG.src = row; DRAG.to = to; drop(); } },
+    // with the Staging sheet up, the page scrolls down from just above its top edge; over the sheet nothing scrolls (it's a drop)
+    edges:() => { const sh = document.querySelector("#app .box.sheet"); if (!sh) return {}; const top = sh.getBoundingClientRect().top; return { bottom:top - 60, stop:top }; },
     store:"sb.gestures" });
   if (TRY_MODULE){ const say = traceInit(); const g = window.__g = { say }; say("module attached"); } }
 
@@ -1092,6 +1106,11 @@ function setGridGesturesInit(){ if (!window.Gestures || !window.Layout) return; 
     renumberSets(view.id, order, `Set ${no} is now Set ${to + 1}`); } }) }; return cur.d; };
   Gestures.attach({ profile:"construct", gestures:{ swipeLeft:null }, item:Layout.lift("#setgrid"), holdOn:".boxt", enabled:() => view.v === "show" && !SSEL.on, actions:{},
     drag:{ aim:(row, x, y) => { const d = D(); return d ? d.aim(row, x, y) : null; }, clear:() => { const d = D(); d && d.clear(); }, drop:(row, t) => { const d = D(); d && d.drop(row, t); } } }); }
+
+// The Staging sheet's header (phone): swipe up = taller (closed → half → full), swipe down = shorter; a tap still folds it.
+function sheetGesturesInit(){ if (!window.Gestures) return; const by = d => () => Box.step("show:" + view.id, "stage", d);
+  Gestures.attach({ profile:"construct", item:"#app .box.sheet > .boxh", gestures:{ swipeLeft:null, holdMove:null, swipeUp:"grow", swipeDown:"shrink" },
+    enabled:() => view.v === "show", actions:{ grow:{ run:by(1) }, shrink:{ run:by(-1) } } }); }
 
 // The home list's map: swipe left deletes a show (with Undo). No hold or drag here, so holding then moving scrolls.
 // Runs with either gesture code (the ?old switch covers the show page only).
@@ -1185,6 +1204,6 @@ const _call = call; call = async body => body && body.action === "songs" ? _call
 $("syncb").addEventListener("click", () => refresh());
 addEventListener("online", () => refresh());
 try { history.replaceState(view, ""); } catch {}
-reindex(); render(); paintStatus(); refresh(); selectTapInit(); homeGesturesInit(); setGridGesturesInit(); if (USE_GESTURES_MODULE && window.Gestures){ try { gesturesInit(); } catch (e){ dragInit(); if (TRY_MODULE) traceInit()("gesturesInit failed: " + e.message + " — old code used"); } } else { dragInit(); if (TRY_MODULE) traceInit()("gestures.js NOT loaded — old code used"); }
+reindex(); render(); paintStatus(); refresh(); selectTapInit(); homeGesturesInit(); setGridGesturesInit(); sheetGesturesInit(); if (USE_GESTURES_MODULE && window.Gestures){ try { gesturesInit(); } catch (e){ dragInit(); if (TRY_MODULE) traceInit()("gesturesInit failed: " + e.message + " — old code used"); } } else { dragInit(); if (TRY_MODULE) traceInit()("gestures.js NOT loaded — old code used"); }
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 </script></body></html>
