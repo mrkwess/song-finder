@@ -376,8 +376,9 @@ const plural = (n, w) => n + " " + w + (n === 1 ? "" : "s");
 const dropFromShow = (L, keys) => { const ks = new Set(keys); for (let i = L.length - 1; i >= 0; i--){ const x = L[i]; if (!ks.has(x["Entry ID"])) continue; if (+x.Set === 0) L.splice(i, 1); else x["Entry ID"] = ""; } };
 // inside editIndex: out of every set but this one (slots stay, empty), and kept in staging
 const unplace = (L, key, except) => { for (const x of L) if (+x.Set > 0 && +x.Set !== except && x["Entry ID"] === key) x["Entry ID"] = ""; toStaging(L, key); };
-// inside editIndex: into set no, in its first empty slot, or a new slot at the end
-const intoSet = (L, no, key) => { if (L.some(x => +x.Set === no && x["Entry ID"] === key)) return; const e = L.filter(y => +y.Set === no && !y["Entry ID"]).sort((a, b) => a.Pos - b.Pos)[0];
+// inside editIndex: into set no, in its first empty slot (from position "from" on, then earlier ones), or a new slot at the end
+const intoSet = (L, no, key, from) => { if (L.some(x => +x.Set === no && x["Entry ID"] === key)) return;
+  const e = L.filter(y => +y.Set === no && !y["Entry ID"]).sort((a, b) => (from != null ? (+a.Pos < from) - (+b.Pos < from) : 0) || a.Pos - b.Pos)[0];
   if (e){ e["Entry ID"] = key; return; } const top = L.filter(y => +y.Set === no).reduce((a, y) => Math.max(a, +y.Pos || 0), 0); L.push({ Set:no, Pos:top + 1, "Entry ID":key }); };
 // taking songs out of staging takes them out of their sets too: say where they are first
 function okToRemove(id, keys){ const hit = keys.map(k => [k, placesOf(id, k)]).filter(x => x[1].length); if (!hit.length) return true;
@@ -724,7 +725,8 @@ function slotMenu(id, no, s){
   // what you came to do first; the per-show details (key, note, optional) below, saved with Done
   dialog(el("div", null, el("div", { class:"top" }, el("h2", { style:"flex:1;margin:0" }, sg ? sg.title : "Empty slot")),
     el("p", { class:"top", style:"margin:10px 0" },
-      el("button", { type:"button", class:sg ? "" : "main", onclick:() => { closeDlg(); pickFor(id, no, s); } }, sg ? "Swap from staging" : "Fill from staging"),
+      // an empty slot fills through the set's own tick list, starting here; a filled one swaps through the one-pick list
+      el("button", { type:"button", class:sg ? "" : "main", onclick:() => { closeDlg(); sg ? pickFor(id, no, s) : setPicker(id, no, s); } }, sg ? "Swap from staging" : "Fill from staging"),
       el("button", { type:"button", onclick:() => { closeDlg(); targetSlot(id, no, s); } }, "Flow target"),
       sg ? el("button", { type:"button", onclick:() => { closeDlg(); go({ v:"song", key:sg.key, from:{ v:"show", id } }); } }, "Song details") : null,
       el("button", { type:"button", onclick:() => { closeDlg(); editIndex(id, (S, L) => { const x = find(L); if (!x) return; if (x["Entry ID"]){ toStaging(L, x["Entry ID"]); x["Entry ID"] = ""; } else L.splice(L.indexOf(x), 1); }, sg ? sg.title + " back to staging" : "Slot removed"); } }, sg ? "Back to staging" : "Remove slot")),
@@ -787,23 +789,29 @@ function stagingCard(id, gap){
   return c;
 }
 // A set's own tick list: the show's staging, ticked = in this set. New ticks fill empty slots first; unticking leaves the slot empty.
-function setPicker(id, no){
+// Opened from an empty slot (slot given): new ticks fill from that slot on, in the order ticked, then earlier empty slots,
+// then new slots at the end; untouched songs sort by the slot's flow target, and the time left in the set shows.
+function setPicker(id, no, slot){
   const gap = num(showOf(id)["Gap (sec)"], 30), pool = poolOf(id).map(k => BYKEY.get(k)).filter(Boolean), inSet = new Set(slotsOf(id, no).map(x => x["Entry ID"]).filter(Boolean)), now = new Set(inSet);
   const saveb = el("button", { type:"button", class:"main" }), box = el("div", { class:"list" });
   const paintSave = () => { const a = [...now].filter(k => !inSet.has(k)).length, r = [...inSet].filter(k => !now.has(k)).length;
     saveb.textContent = a || r ? "Save: " + [a ? "+" + a : "", r ? "−" + r : ""].filter(Boolean).join(", ") : "Save"; saveb.disabled = !a && !r; };
   saveb.addEventListener("click", () => { const add = [...now].filter(k => !inSet.has(k)), rm = new Set([...inSet].filter(k => !now.has(k))); closeDlg();
-    editIndex(id, (S, L) => { for (const x of L) if (+x.Set === no && rm.has(x["Entry ID"])){ toStaging(L, x["Entry ID"]); x["Entry ID"] = ""; } for (const k of add){ unplace(L, k, no); intoSet(L, no, k); } },
+    editIndex(id, (S, L) => { for (const x of L) if (+x.Set === no && rm.has(x["Entry ID"])){ toStaging(L, x["Entry ID"]); x["Entry ID"] = ""; } for (const k of add){ unplace(L, k, no); intoSet(L, no, k, slot ? +slot.Pos : null); } },
       `Set ${no}: ` + [add.length ? "+" + add.length : "", rm.size ? "−" + rm.size : ""].filter(Boolean).join(", ")); });
   const order = k => inSet.has(k) ? 0 : placesOf(id, k).length ? 2 : 1;
-  pool.sort((a, b) => order(a.key) - order(b.key) || a.title.localeCompare(b.title));
+  pool.sort((a, b) => order(a.key) - order(b.key) || (slot ? fit(a, slot) - fit(b, slot) : 0) || a.title.localeCompare(b.title));
+  let lead = "";
+  if (slot){ const t = setTotals(id, no), st = setsOf(id).find(x => +x.Set === no), aim = slot["Tempo target"] || slot["Energy target"];
+    const left = st ? num(st["Target (min)"], 0) * 60 + num(st["Flex (min)"], 0) * 60 - t.total + GUESS + gap : null;   // the slot being filled gives back its time
+    lead = `Filling from slot ${slot.Pos} on, in the order you tick. ` + (aim ? "Closest to the slot's target first. " : "") + (left != null ? "Time left in this set: " + mmss(Math.max(0, left)) + ". " : ""); }
   for (const sg of pool){ const other = placesOf(id, sg.key).filter(x => +x.Set !== no);
     const cb = el("input", { type:"checkbox", style:"width:auto", checked:now.has(sg.key), onchange:e => { e.target.checked ? now.add(sg.key) : now.delete(sg.key); row.classList.toggle("picked", e.target.checked); paintSave(); } });
     const row = el("label", { class:"row" + (now.has(sg.key) ? " picked" : ""), style:"color:inherit;font-size:15px;margin:0;cursor:pointer" }, cb,
       el("span", { class:"t" }, el("b", null, sg.title), el("small", null, [songTime(sg.key, gap).label, other.length ? "in " + placeLabel(other) + ", ticking moves it" : ""].filter(Boolean).join(" · "))), chips(sg));
     box.append(row); }
   paintSave();
-  dialog(el("div", null, el("h2", null, `Set ${no}: songs`), el("p", { class:"hint", style:"margin:0" }, "From this show's staging. Ticked songs are in this set; new ones fill empty slots first. Unticking leaves the slot empty and the song in staging."),
+  dialog(el("div", null, el("h2", null, `Set ${no}: songs`), el("p", { class:"hint", style:"margin:0" }, lead + "From this show's staging. Ticked songs are in this set; new ones fill empty slots first. Unticking leaves the slot empty and the song in staging."),
     pool.length ? box : el("p", { class:"mut" }, "Staging is empty. Add songs to staging first."),
     el("p", { class:"top", style:"margin:8px 0 0" }, saveb, el("button", { type:"button", onclick:closeDlg }, "Cancel"), el("span", { style:"flex:1" }), el("button", { type:"button", class:"sm", onclick:() => { closeDlg(); addToStaging(id); } }, "Add to staging…"))));
   DLG.guard = () => saveb.disabled ? null : () => saveb.click(); }
