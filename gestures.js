@@ -58,22 +58,26 @@ function attach(o){
   Object.assign(map, prof.gestures, o.gestures, over);   // profile, then the page's tweaks, then stored overrides ({ gesture: intent })
   const want = (row, g) => { const a = map[g]; return !a ? null : a === "drag" ? (o.drag ? a : null) : act(row, a) ? a : null; };
 
-  const S = { row:null, sx:0, sy:0, x:0, y:0, touch:false, onBtn:false, t:0, lifted:false, moved:false, ghost:null, dx:0, dy:0, raf:0, target:null, swipe:null, eat:0 };
+  const S = { row:null, sx:0, sy:0, x:0, y:0, touch:false, onBtn:false, t:0, lifted:false, moved:false, ghost:null, dx:0, dy:0, raf:0, target:null, swipe:null, eat:0, lastTouch:0, follow:null };
   const reset = () => { clearTimeout(S.t); S.row = null; };
 
   // ---- hold and drag
-  function lift(){ const r = S.row; if (!r || !r.isConnected) return; S.lifted = true; S.moved = false;
+  function lift(){ const r = S.row; if (!r || !r.isConnected) return; if (S.ghost) unlift();   // never two floating copies
+    S.lifted = true; S.moved = false;
     const b = r.getBoundingClientRect(); S.dx = S.sx - b.left; S.dy = S.sy - b.top; S.x = S.sx; S.y = S.sy;
     try { navigator.vibrate && navigator.vibrate(15); } catch {}
     if (want(r, "holdMove") === "drag" && o.drag){ const g = r.cloneNode(true); g.classList.add("ghost"); g.style.width = b.width + "px"; document.body.append(g); S.ghost = g;
       r.classList.add("lifted"); document.body.classList.add("dragging"); follow(); cancelAnimationFrame(S.raf); S.raf = requestAnimationFrame(edgeScroll); } }
   function follow(){ if (S.ghost){ S.ghost.style.transform = `translate(${S.x - S.dx}px, ${S.y - S.dy}px)`; aim(); } }
-  function aim(){ o.drag.clear(); S.target = o.drag.aim(S.row, S.x, S.y); }
+  function aim(){ relink(); o.drag.clear(); S.target = o.drag.aim(S.row, S.x, S.y); }
+  // the page redrew mid-drag: pick up the new copy of the lifted row (same data-* values) and mark it lifted again
+  function relink(){ const r = S.row; if (!r || r.isConnected) return; const want = JSON.stringify({ ...r.dataset });
+    const n = [...document.querySelectorAll(o.item)].find(x => JSON.stringify({ ...x.dataset }) === want); if (n){ S.row = n; if (S.ghost) n.classList.add("lifted"); } }
   function edgeScroll(){ if (!S.ghost) return; const top = 70, bot = innerHeight - 110; let v = 0;
     if (S.y < top) v = -(top - S.y) / 4; else if (S.y > bot) v = (S.y - bot) / 4;
     if (v){ scrollBy(0, Math.max(-22, Math.min(22, v))); aim(); } S.raf = requestAnimationFrame(edgeScroll); }
   function unlift(){ cancelAnimationFrame(S.raf); if (S.ghost){ o.drag.clear(); S.ghost.remove(); S.ghost = null; } S.row && S.row.classList.remove("lifted"); document.body.classList.remove("dragging"); S.lifted = false; }
-  function release(){ const r = S.row, t = S.target, moved = S.moved, hadGhost = !!S.ghost; unlift(); S.eat = Date.now();
+  function release(){ relink(); const r = S.row, t = S.target, moved = S.moved, hadGhost = !!S.ghost; unlift(); S.eat = Date.now();
     if (!moved){ const a = want(r, "hold"); if (a) act(r, a).run(r); return; }   // held, let go without moving
     if (hadGhost && t) o.drag.drop(r, t); }
 
@@ -94,7 +98,9 @@ function attach(o){
     const r = w.row; swipeDone(); w.act.run(r); }
 
   // ---- reading the pointer
-  function start(e, x, y, touch){ if (o.enabled && !o.enabled()) return; const r = e.target.closest && e.target.closest(o.item); if (!r || e.target.closest("input,select,textarea,a")) return;
+  function start(e, x, y, touch){ if (o.enabled && !o.enabled()) return;
+    if (!touch && Date.now() - S.lastTouch < 1000) return;   // mouse events a phone adds after (or during) a touch
+    const r = e.target.closest && e.target.closest(o.item); if (!r || e.target.closest("input,select,textarea,a")) return;
     const onBtn = !!e.target.closest("button"); if (onBtn && !touch) return;
     S.row = r; S.sx = x; S.sy = y; S.touch = touch; S.onBtn = onBtn; clearTimeout(S.t);
     // a row lifts on hold only if holding does something here; otherwise holding then moving just scrolls the page
@@ -110,18 +116,22 @@ function attach(o){
   function end(e){ clearTimeout(S.t); if (S.lifted){ if (e.cancelable) e.preventDefault(); release(); } else if (S.swipe){ if (e.cancelable) e.preventDefault(); swipeEnd(); } S.row = null; }
   function cancel(){ clearTimeout(S.t); if (S.lifted) unlift(); swipeDone(); S.row = null; }
 
+  // A touch's moves and end go to the element it started on, even after the page redraws and removes it (a sync
+  // landing mid-drag): a removed element's events never reach document. So each touch is followed on its own target.
+  // (Found Dec 14: a floating copy stuck on Yes's phone after a sync redrew the show mid-drag.)
+  const tMove = e => { S.lastTouch = Date.now(); move(e, e.touches[0].clientX, e.touches[0].clientY); };
+  const tEnd = e => { S.lastTouch = Date.now(); unfollow(); end(e); }, tCancel = () => { unfollow(); cancel(); };
+  function unfollow(){ const t = S.follow; if (!t) return; S.follow = null; t.removeEventListener("touchmove", tMove); t.removeEventListener("touchend", tEnd); t.removeEventListener("touchcancel", tCancel); }
+  function followTouch(t){ unfollow(); S.follow = t; t.addEventListener("touchmove", tMove, { passive:false }); t.addEventListener("touchend", tEnd, { passive:false }); t.addEventListener("touchcancel", tCancel); }
   const L = [
-    ["touchstart", e => { if (e.touches.length === 1) start(e, e.touches[0].clientX, e.touches[0].clientY, true); else cancel(); }, { passive:true }],
-    ["touchmove", e => move(e, e.touches[0].clientX, e.touches[0].clientY), { passive:false }],
-    ["touchend", end, { passive:false }],
-    ["touchcancel", cancel],
+    ["touchstart", e => { S.lastTouch = Date.now(); if (e.touches.length === 1){ followTouch(e.target); start(e, e.touches[0].clientX, e.touches[0].clientY, true); } else { unfollow(); cancel(); } }, { passive:true }],
     ["mousedown", e => { if (e.button === 0) start(e, e.clientX, e.clientY, false); }],
-    ["mousemove", e => move(e, e.clientX, e.clientY)],
-    ["mouseup", end],
+    ["mousemove", e => { if (!S.touch) move(e, e.clientX, e.clientY); }],
+    ["mouseup", e => { if (!S.touch) end(e); }],
     ["click", e => { if (S.eat && Date.now() - S.eat < 250){ S.eat = 0; e.stopPropagation(); e.preventDefault(); } }, true],   // the release isn't also a tap
     ["contextmenu", e => { if (S.lifted || S.row) e.preventDefault(); }]];
   for (const [t, f, opt] of L) document.addEventListener(t, f, opt);
-  return { map, profile:o.profile || "construct", detach(){ cancel(); css.remove(); for (const [t, f, opt] of L) document.removeEventListener(t, f, opt); } };
+  return { map, profile:o.profile || "construct", detach(){ unfollow(); cancel(); css.remove(); for (const [t, f, opt] of L) document.removeEventListener(t, f, opt); } };
 }
 
 window.Gestures = { attach, PROFILES };

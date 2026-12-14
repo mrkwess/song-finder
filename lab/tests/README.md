@@ -17,7 +17,7 @@ A fix ships with a test that fails on the commit before it (notion 50).
 | Script | Checks |
 |---|---|
 | budget_countdown.py | A set's tick list: "−n songs · −m:ss" countdown, "+n" amber when over, Over tags on the last songs ticked past the empty slots (`f34ae77`) |
-| sb_gestures_show.py | Show page: hold-drag reorder, Undo, diagonal swipe, rows pan-y, slow short swipe springs back, flick completes, vertical move scrolls, swipe per row kind (song → staging, empty slot removed, staged → out of show). Uses `harness.py` |
+| sb_gestures_show.py | Show page: hold-drag reorder, Undo, diagonal swipe, rows pan-y, slow short swipe springs back, flick completes, vertical move scrolls, swipe per row kind (song → staging, empty slot removed, staged → out of show), no stuck floating copy when the page redraws mid-drag or the phone adds mouse events, and the drop still lands. Uses `harness.py` |
 | sb_gestures_home.py | Home list: swipe delete with Undo, question only for shows with placed songs, Cancel keeps, Undo restores all rows, no swipes while selecting |
 | sf_remove_instant.py | Song finder: tapping ✓ shows ＋ at once while "Removing…"; flips back to ✓ if the sheet keeps the song for its notes. Fake sheet via `page.route`; slow sheet by wrapping `fetch` in the page (a route handler can't wait without blocking the test) |
 

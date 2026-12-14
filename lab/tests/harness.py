@@ -53,10 +53,13 @@ class T:
     def swipe(self, sel, frac=0.7, steps=12, ms=14):
         w = self.pg.locator(sel).first.bounding_box()["width"]
         self.path(sel, [(-w * frac * i / steps, 0) for i in range(1, steps + 1)], ms)
-    def hold_move(self, sel, dy, hold=450):
+    def hold_move(self, sel, dy, hold=450, mid=None):
+        """Hold, then move dy px in 10 steps; mid() runs halfway through the move (e.g. a redraw)."""
         b = self.center(sel); x, y = b["x"] + 40, b["y"] + b["height"] / 2
         self.touch("touchStart", x, y); self.pg.wait_for_timeout(hold)
-        for i in range(1, 11): self.touch("touchMove", x, y + dy * i / 10); self.pg.wait_for_timeout(16)
+        for i in range(1, 11):
+            self.touch("touchMove", x, y + dy * i / 10); self.pg.wait_for_timeout(16)
+            if i == 5 and mid: mid()
         self.touch("touchEnd"); self.pg.wait_for_timeout(350)
     def undo(self):
         """Press the Undo pill if it's showing (a failed step may not have made one; the test goes on)."""
