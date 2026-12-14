@@ -411,12 +411,15 @@ function home(app){
   app.append(el("div", { class:"top" }, el("h1", null, "Set builder"), el("button", { type:"button", onclick:() => go({ v:"library" }) }, "Songs"),
     el("button", { type:"button", class:"main", onclick:() => newShow() }, "New show")));
   const list = realShows().sort((a, b) => String(b.Date).localeCompare(String(a.Date)));
-  const c = el("div", { class:"card swipezone" }, el("h2", null, "Shows"));
+  if (view.v !== HSEL.v){ HSEL.on = false; HSEL.ids.clear(); } HSEL.v = view.v;
+  const c = el("div", { class:"card swipezone" }, el("div", { class:"top" }, el("h2", { style:"flex:1;margin:0" }, "Shows"),
+    list.length ? el("button", { type:"button", class:"sm" + (HSEL.on ? " on" : ""), onclick:() => { HSEL.on = !HSEL.on; HSEL.ids.clear(); render(); } }, HSEL.on ? "Done selecting" : "Select") : null));
   if (!list.length) c.append(el("p", { class:"mut" }, "No shows yet. Tap New show. Songs come from your master list: keep them in Song finder, then give them a key, tempo and energy under Songs."));
   for (const s of list){ const id = s["Show ID"], n = slotsOf(id).filter(x => +x.Set > 0 && x["Entry ID"]).length, st = poolOf(id).length, bad = setsOf(id).some(x => setIssues(id, +x.Set).warn.length);
-    c.append(el("div", { class:"row tap", "data-show":id, onclick:() => go({ v:"show", id }) }, el("div", { class:"t" }, el("b", null, s.Name || "(unnamed)", bad ? el("span", { class:"warnmark", title:"A set needs attention" }, " ⚠") : null),
+    c.append(el("div", { class:"row tap" + (HSEL.on && HSEL.ids.has(id) ? " picked" : ""), "data-show":id, onclick:() => { if (!HSEL.on) return go({ v:"show", id });
+      HSEL.ids.has(id) ? HSEL.ids.delete(id) : HSEL.ids.add(id); render(); } }, el("div", { class:"t" }, el("b", null, s.Name || "(unnamed)", bad ? el("span", { class:"warnmark", title:"A set needs attention" }, " ⚠") : null),
       el("small", null, [s.Type === "rehearsal" ? "Rehearsal" : "Show", s.Date, s.Start, s["Length (min)"] ? s["Length (min)"] + " min" : "", `${setsOf(id).length} set${setsOf(id).length === 1 ? "" : "s"}, ${n} placed, ${st} in staging`].filter(Boolean).join(" · "))),
-      el("button", { type:"button", class:"sm", onclick:e => { e.stopPropagation(); go({ v:"stage", id }); } }, "Stage")));
+      HSEL.on ? null : el("button", { type:"button", class:"sm", onclick:e => { e.stopPropagation(); go({ v:"stage", id }); } }, "Stage")));
   }
   app.append(c, el("p", { class:"hint" }, `${SONGS.length} song${SONGS.length === 1 ? "" : "s"} in your master list. Everything here works with no signal; changes go to your sheet when there is one.`));
 }
@@ -607,7 +610,17 @@ const SSEL = { on:false, keys:new Set(), id:null };
 const selId = r => r.dataset.drag === "slot" ? `s:${r.dataset.set}:${r.dataset.pos}:${r.dataset.key || ""}` : r.dataset.key ? "k:" + r.dataset.key : null;
 const selSongs = () => [...new Set([...SSEL.keys].map(x => x.startsWith("k:") ? x.slice(2) : x.split(":")[3]).filter(Boolean))];
 const selSlots = () => [...SSEL.keys].filter(x => x.startsWith("s:")).map(x => { const [, set, pos] = x.split(":"); return { set:+set, pos }; });
-function paintSel(){ const bar = $("sselbar"), on = SSEL.on && view.v === "show"; document.body.classList.toggle("selecting", on);
+// Select on the home list: tap shows to tick them, then Delete n (asks first, then Undo)
+const HSEL = { on:false, ids:new Set(), v:null };
+function paintHomeSel(bar){ const ids = [...HSEL.ids].filter(showOf), n = ids.length, all = realShows().map(s => s["Show ID"]);
+  bar.replaceChildren(el("b", null, n + " ticked"), el("span", { style:"flex:1" }),
+    el("button", { type:"button", class:"sm", onclick:() => { all.forEach(i => HSEL.ids.add(i)); render(); } }, `All (${all.length})`),
+    el("button", { type:"button", class:"sm main", disabled:!n, onclick:() => { const p = ids.filter(placedIn).length;
+      if (!confirm(`Delete ${plural(n, "show")}?` + (p ? ` ${p === n ? (n === 1 ? "It has" : "They all have") : p + (p === 1 ? " of them has" : " of them have")} songs placed in sets.` : "") + " Undo brings them back for a few seconds.")) return;
+      HSEL.ids.clear(); HSEL.on = false; deleteShows(ids, `Deleted ${plural(n, "show")}`); } }, n ? `Delete ${plural(n, "show")}` : "Delete"),
+    el("button", { type:"button", class:"sm", onclick:() => { HSEL.on = false; HSEL.ids.clear(); render(); } }, "Done")); }
+function paintSel(){ const bar = $("sselbar"), home = HSEL.on && view.v === "home", on = SSEL.on && view.v === "show"; document.body.classList.toggle("selecting", on || home);
+  if (home){ bar.hidden = false; paintHomeSel(bar); return; }
   for (const r of document.querySelectorAll("#app [data-drag]")) r.classList.toggle("picked", on && SSEL.keys.has(selId(r)));
   if (!on){ bar.hidden = true; return; } bar.hidden = false; const id = view.id, keys = selSongs(), slots = selSlots(), n = keys.length, m = slots.length, done = () => { SSEL.keys.clear(); paintSel(); };
   bar.replaceChildren(el("b", null, SSEL.keys.size + " ticked"), el("span", { style:"flex:1" }),
@@ -962,7 +975,7 @@ function gesturesInit(){
 // The home list's map: swipe left deletes a show (with Undo). No hold or drag here, so holding then moving scrolls.
 // Runs with either gesture code (the ?old switch covers the show page only).
 function homeGesturesInit(){ if (!window.Gestures) return;
-  Gestures.attach({ item:"[data-show]", enabled:() => view.v === "home",
+  Gestures.attach({ item:"[data-show]", enabled:() => view.v === "home" && !HSEL.on,
     kind:() => "show", map:{ show:{ swipeLeft:"deleteShow", holdMove:null } },
     actions:{ deleteShow:{ label:() => "Delete show", tone:"bad", run:swipeDeleteShow } } }); }
 
