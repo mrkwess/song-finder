@@ -89,6 +89,9 @@ button.sm.on{background:var(--soft);border-color:var(--acc);color:var(--acc);fon
 .ghost{position:fixed;left:0;top:0;z-index:50;pointer-events:none;background:var(--s);border:1px solid var(--acc);border-radius:8px;box-shadow:0 10px 28px rgba(0,0,0,.28);opacity:.96;margin:0}
 .lifted{opacity:.3}.dropline{height:3px;background:var(--acc);border-radius:2px;margin:-1px 0}
 .dropfill{outline:2px dashed var(--acc);outline-offset:-2px;background:var(--soft)}.drop{min-height:6px;border-radius:8px;position:relative}.drop.dropon{outline:2px dashed var(--acc);background:var(--soft)}.droptip{margin:6px 0;font-size:13px}
+.setnums{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin:8px 0 2px}.setnums label{display:inline-flex;gap:6px;align-items:center;margin:0;font-size:14px;color:var(--mut)}
+.roller .rb{background:var(--bg);color:var(--ink);border:1px solid var(--line)}.roller .rv{color:var(--ink);font-size:16px}.roller .rin{background:var(--bg);color:var(--ink);border:1px solid var(--acc);border-radius:6px}
+.fitline{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:14px;margin:4px 0 2px}
 .fbtn.on{background:var(--soft);border-color:var(--acc);color:var(--acc);font-weight:600}
 .apps{display:flex;gap:16px;justify-content:flex-end;align-items:baseline;font-size:14px;max-width:760px;margin:0 auto -14px;padding:10px 14px 0}.apps a{color:var(--acc);padding:8px 0}.apps b{color:var(--mut);font-weight:600}
 </style></head><body><nav class="apps" aria-label="Switch app"><a href="../">Song finder</a><b aria-current="page">Set builder</b></nav><main id="app"></main>
@@ -96,6 +99,7 @@ button.sm.on{background:var(--soft);border-color:var(--acc);color:var(--acc);fon
 <dialog id="dlg" autofocus tabindex="-1"></dialog>
 <script src="../filter.js"></script>
 <script src="../gestures.js"></script>
+<script src="../roller.js"></script>
 <script>
 "use strict";
 /* ======================================================================================================
@@ -409,7 +413,9 @@ function home(app){
   app.append(c, el("p", { class:"hint" }, `${SONGS.length} song${SONGS.length === 1 ? "" : "s"} in your master list. Everything here works with no signal; changes go to your sheet when there is one.`));
 }
 function newShow(stage){ const id = uid("sh-"), sh = { "Show ID":id, Name:"New show", Type:"show", Date:new Date().toISOString().slice(0, 10), Start:"20:00", "Length (min)":"150", "Gap (sec)":"30", Context:"", Status:"planned" };
-  saveShow(sh); saveIndex(id, [{ Set:1, "Target (min)":45, "Flex (min)":5 }, { Set:2, "Target (min)":45, "Flex (min)":5 }], (Array.isArray(stage) ? stage : []).map(k => ({ Set:0, "Entry ID":k }))); reindex(); go({ v:"show", id }); }
+  const S = [{ Set:1, "Target (min)":45, "Flex (min)":5 }, { Set:2, "Target (min)":45, "Flex (min)":5 }], L = (Array.isArray(stage) ? stage : []).map(k => ({ Set:0, "Entry ID":k }));
+  for (const st of S) resizeSlots(id, L, st.Set, fitCount(id, st.Set, st["Target (min)"], 30, L));   // slots from each set's length
+  saveShow(sh); saveIndex(id, S, L); reindex(); go({ v:"show", id }); }
 
 function library(app){
   app.append(el("div", { class:"top" }, back("Shows", { v:"home" }), el("h1", null, "Songs"), el("button", { type:"button", onclick:addByHand }, "Add by hand")));
@@ -506,7 +512,8 @@ function show(app){
   app.append(el("details", { class:"card", open:!sets.some(s => slotsOf(id, s.Set).length) }, el("summary", null, el("b", null, "Show details")),
     el("div", { class:"grid", style:"margin-top:10px" }, fi("Name", "Name"), el("div", null, el("label", null, "Type"), el("select", { onchange:e => upd("Type", e.target.value) },
       ["show", "rehearsal"].map(t => el("option", { value:t, selected:(sh.Type || "show") === t }, t)))),
-      fi("Date", "Date", { type:"date" }), fi("Start", "Start", { type:"time" }), fi("Show length (min)", "Length (min)", { inputmode:"numeric" }), fi("Gap between songs (sec)", "Gap (sec)", { inputmode:"numeric" })),
+      fi("Date", "Date", { type:"date" }), fi("Start", "Start", { type:"time" }), el("div", null, el("label", null, "Show length (min)"), roll(num(sh["Length (min)"], 0), { min:0, max:600, step:5, label:"Show length in minutes", onChange:v => upd("Length (min)", String(v)) })),
+      el("div", null, el("label", null, "Gap between songs (sec)"), roll(gap, { min:0, max:300, step:5, label:"Gap between songs in seconds", onChange:v => { saveShow({ ...showOf(id), "Gap (sec)":String(v) }); editIndex(id, (S, L) => S.forEach(st => refitEmpty(id, L, +st.Set, num(st["Target (min)"], 0), v))); } }))),
     el("div", { style:"margin-top:10px" }, el("label", null, "Context: the room, the energy, anything that shapes this show"), el("textarea", { style:"min-height:60px;font:inherit", onchange:e => upd("Context", e.target.value.trim()) }, sh.Context || "")),
     el("p", { class:"top", style:"margin:10px 0 0" }, el("button", { type:"button", class:"sm", onclick:() => copyShow(id) }, "Copy this show"), el("button", { type:"button", class:"sm", onclick:() => delShow(id) }, "Delete show"))));
   // the show's clock: sets plus breaks must fit the show length; breaks take up the slack
@@ -518,7 +525,7 @@ function show(app){
     el("p", { class:"hint" }, "Song times: measured from your Next taps when there are 2 or more runs (changeover included); otherwise typed duration plus the gap; otherwise a 4:00 guess. An empty slot counts as 4:00 until a song fills it.")));
   sets.forEach((st, i) => app.append(setCard(id, st, tot[i], gap)));
   if (SSEL.id !== id){ SSEL.on = false; SSEL.keys.clear(); SSEL.id = id; }
-  app.append(el("p", null, el("button", { type:"button", onclick:() => editIndex(id, (S) => { S.push({ Set:(S.at(-1)?.Set || 0) + 1, "Target (min)":45, "Flex (min)":5 }); }) }, "Add a set")));
+  app.append(el("p", null, el("button", { type:"button", onclick:() => editIndex(id, (S, L) => { const no = (+S.at(-1)?.Set || 0) + 1; S.push({ Set:no, "Target (min)":45, "Flex (min)":5 }); refitEmpty(id, L, no, 45, gap); }, "Set added") }, "Add a set")));
   app.append(stagingCard(id, gap));
   paintSel();
 }
@@ -543,34 +550,48 @@ function setCard(id, st, t, gap){
   const list = slotsOf(id, no), c = el("div", { class:"card" });
   const iss = setIssues(id, no);
   c.append(el("div", { class:"top" }, el("h2", { style:"flex:1;margin:0" }, "Set " + no, iss.warn.length ? el("button", { type:"button", class:"warnb", "aria-label":`Set ${no}: ${plural(iss.warn.length, "thing")} to check`, onclick:() => issuesDlg(id, no) }, "⚠ " + iss.warn.length) : null),
-    el("label", { style:"margin:0" }, "Target"), el("input", { style:"width:64px", inputmode:"numeric", value:target || "", onchange:e => setF("Target (min)", e.target.value) }),
-    el("label", { style:"margin:0" }, "± min"), el("input", { style:"width:52px", inputmode:"numeric", value:flex, title:"0 means strict", onchange:e => setF("Flex (min)", e.target.value) })),
+    el("button", { type:"button", class:"sm", onclick:() => setPicker(id, no) }, "Add or remove")),
+    el("div", { class:"setnums" },
+      el("label", null, "Length", roll(target, { min:5, max:240, label:`Set ${no} length in minutes`, onChange:v => editIndex(id, (S, L) => { S.find(s => +s.Set === no)["Target (min)"] = v; refitEmpty(id, L, no, v, gap); }, `Set ${no}: ${v} min`) }), el("span", { class:"mut" }, "min")),
+      el("label", null, "±", roll(flex, { min:0, max:30, label:`Set ${no} range in minutes, 0 means strict`, onChange:v => setF("Flex (min)", v) }), el("span", { class:"mut" }, "min")),
+      el("label", null, "Slots", roll(list.length, { min:0, max:60, label:`Number of slots in set ${no}`, onChange:v => setSlots(id, no, v, `Set ${no}: ${v} slots`) }))),
     el("div", { class:"sum" }, el("b", null, mmss(t.total)), el("span", { class:cls }, txt), flex === 0 ? el("span", { class:"mut" }, "strict") : null,
       t.opt ? el("span", { class:"mut" }, "+" + mmss(t.opt) + " optional") : null, t.guesses ? el("span", { class:"under" }, t.guesses + " guessed") : null, t.empty ? el("span", { class:"mut" }, `${t.empty} empty at 4:00`) : null));
-  // how many slots: raising it adds empty slots at the end; lowering it removes empty slots from the end, never a song
-  const fitN = target ? Math.floor(target * 60 / (GUESS + gap)) : 0, note = SLOTNOTE.get(id + ":" + no); SLOTNOTE.delete(id + ":" + no);
-  c.append(el("div", { class:"top", style:"margin:4px 0 2px;gap:8px" }, el("label", { style:"margin:0" }, "Slots"),
-    el("input", { style:"width:64px", type:"number", min:"0", inputmode:"numeric", value:list.length, "aria-label":"Number of slots in set " + no, onchange:e => setSlots(id, no, e.target.value) }),
-    fitN ? el("span", { class:"mut" }, `about ${fitN} fit ${target} min at 4:00 a song`) : null),
-    ...[note ? el("p", { class:"under", style:"margin:2px 0;font-size:14px" }, note) : null].filter(Boolean));
+  // the fit line: with songs in the set, what's left of its length and how many 4:00 slots that is; Fit makes the count match
+  const note = SLOTNOTE.get(id + ":" + no); SLOTNOTE.delete(id + ":" + no);
+  const hasSongs = list.some(x => x["Entry ID"]), want = target ? fitCount(id, no, target, gap) : list.length;
+  if (target && hasSongs){ const used = list.filter(x => x["Entry ID"]).reduce((a, x) => a + songTime(x["Entry ID"], gap).s, 0), left = target * 60 - used, empty = list.filter(x => !x["Entry ID"]).length, more = want - list.filter(x => x["Entry ID"]).length;
+    c.append(el("div", { class:"fitline" }, el("span", { class:left < 0 ? "over" : "mut" }, left >= 0 ? `${mmss(left)} left ≈ ${plural(more, "more slot")} at 4:00` : `songs run ${mmss(-left)} over ${target} min`),
+      want !== list.length ? el("button", { type:"button", class:"sm", onclick:() => setSlots(id, no, want, `Set ${no}: fitted to ${want} slots`) }, `Fit: ${empty > more ? "remove " + plural(empty - Math.max(0, more), "empty slot") : "add " + plural(more - empty, "slot")}`) : el("span", { class:"ok" }, "slots fit")));
+  } else if (target) c.append(el("div", { class:"fitline mut" }, `${plural(list.length, "slot")} at 4:00 a song fill ${target} min`));
+  if (note) c.append(el("p", { class:"under", style:"margin:2px 0;font-size:14px" }, note));
   c.append(el("div", { class:"drop", "data-set":no }, list.map((s, i) => slotRow(id, no, s, i, list.length, gap)), list.length ? null : el("p", { class:"mut droptip" }, "Drop songs here")));
-  c.append(el("p", { class:"top", style:"margin:10px 0 0" }, el("button", { type:"button", onclick:() => setPicker(id, no) }, "Add or remove"),
-    el("button", { type:"button", onclick:() => targetSlot(id, no, null) }, "Add empty slot"),
+  c.append(el("p", { class:"top", style:"margin:10px 0 0" }, el("button", { type:"button", onclick:() => targetSlot(id, no, null) }, "Add empty slot"),
     el("span", { style:"flex:1" }), el("button", { type:"button", class:"sm", onclick:() => { if (list.length && !confirm(`Remove set ${no}? Its songs go back to staging.`)) return;
       editIndex(id, (S, L) => { S.splice(S.findIndex(s => +s.Set === no), 1); L.forEach(s => { if (+s.Set === no){ s.Set = 0; s.Pos = ""; } }); S.forEach((s, j) => { if (+s.Set > no){ L.forEach(x => { if (+x.Set === +s.Set) x.Set = +s.Set - 1; }); s.Set = +s.Set - 1; } }); }); } }, "Remove set")));
   return c;
 }
 const SLOTNOTE = new Map();
-function setSlots(id, no, v){
-  const want = Math.max(0, Math.min(60, parseInt(v, 10) || 0));
-  editIndex(id, (S, L) => { const mine = L.filter(x => +x.Set === no).sort((a, b) => a.Pos - b.Pos);
-    if (want > mine.length){ const top = mine.reduce((a, x) => Math.max(a, +x.Pos || 0), 0); for (let i = 1; i <= want - mine.length; i++) L.push({ Set:no, Pos:top + i, "Entry ID":"" }); return; }
-    let extra = mine.length - want;
-    // plain empty slots go first, then empty ones with a flow target; songs are never removed
-    for (const pass of [x => !x["Tempo target"] && !x["Energy target"], () => true])
-      for (let i = mine.length - 1; i >= 0 && extra > 0; i--){ const x = mine[i]; if (x["Entry ID"] || !pass(x) || !L.includes(x)) continue; L.splice(L.indexOf(x), 1); extra--; }
-    if (extra > 0) SLOTNOTE.set(id + ":" + no, `Set ${no} can't go below ${want + extra} slot${want + extra === 1 ? "" : "s"}: ${want + extra === 1 ? "it has a song" : "those have songs"}. Send songs back to staging to go lower.`); });
+function setSlots(id, no, v, msg){ editIndex(id, (S, L) => resizeSlots(id, L, no, v), msg); }
+// Inside an edit: give set no `want` slots. Up adds empty slots at the end; down removes empty ones from the end (plain ones
+// before ones with a flow target), never a song. If songs are in the way it stops there and says so.
+function resizeSlots(id, L, no, v){
+  const want = Math.max(0, Math.min(60, parseInt(v, 10) || 0)), mine = L.filter(x => +x.Set === no).sort((a, b) => a.Pos - b.Pos);
+  if (want > mine.length){ const top = mine.reduce((a, x) => Math.max(a, +x.Pos || 0), 0); for (let i = 1; i <= want - mine.length; i++) L.push({ Set:no, Pos:top + i, "Entry ID":"" }); return; }
+  let extra = mine.length - want;
+  for (const pass of [x => !x["Tempo target"] && !x["Energy target"], () => true])
+    for (let i = mine.length - 1; i >= 0 && extra > 0; i--){ const x = mine[i]; if (x["Entry ID"] || !pass(x) || !L.includes(x)) continue; L.splice(L.indexOf(x), 1); extra--; }
+  if (extra > 0) SLOTNOTE.set(id + ":" + no, `Set ${no} can't go below ${want + extra} slot${want + extra === 1 ? "" : "s"}: ${want + extra === 1 ? "it has a song" : "those have songs"}. Send songs back to staging to go lower.`);
 }
+/* Set length drives the slot count. A slot is a 4:00 song plus the gap; the count rounds down so the plan fits the time.
+   With songs in the set, their own times count and the empty slots fill what's left. */
+const slotTime = gap => GUESS + gap;
+function fitCount(id, no, target, gap, L){ const rows = (L || slotsOf(id)).filter(x => +x.Set === no && x["Entry ID"]);
+  const used = rows.reduce((a, x) => a + songTime(x["Entry ID"], gap).s, 0); return rows.length + Math.max(0, Math.floor((target * 60 - used) / slotTime(gap))); }
+// a set with no songs yet re-fits its slots to its length; a set with songs is left alone (it gets a Fit suggestion instead)
+function refitEmpty(id, L, no, target, gap){ if (!L.some(x => +x.Set === no && x["Entry ID"])) resizeSlots(id, L, no, fitCount(id, no, target, gap, L)); }
+// a number roller in the set builder's style
+const roll = (value, o) => Roller.make({ value, ...o });
 function slotRow(id, no, s, i, n, gap){
   const sg = BYKEY.get(s["Entry ID"]), tgt = [s["Tempo target"], s["Energy target"] ? "E" + s["Energy target"] : ""].filter(Boolean).join(" ");
   const move = d => editIndex(id, (S, L) => { const mine = L.filter(x => +x.Set === no).sort((a, b) => a.Pos - b.Pos); const j = i + d; if (j < 0 || j >= mine.length) return;
