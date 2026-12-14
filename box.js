@@ -15,8 +15,10 @@
      o.menu     [{ label, run, tone:"bad", sep:true }] or a function returning them: the ⋯ button (none if empty)
      o.body     () → a node or an array of nodes, called each time the box opens
      o.attrs    extra attributes for the <section> (data-* for the page's own use)
+     o.lead     a node put before the name in the header (e.g. a checkbox while the page selects whole boxes)
      o.onToggle (open) → called after a fold or unfold by the user
-   Box.isOpen(scope, id, dflt) · Box.setAll(scope, open): every box of that scope on the page · Box.closeMenu()
+   Box.isOpen(scope, id, dflt) · Box.setOpen(scope, id, open): remembered, and applied if the box is on the page
+   Box.setAll(scope, open): every box of that scope on the page · Box.closeMenu()
    Box.menu(button, items): the same ⋯ menu for a ⋯ that isn't on a box (a page's own header); opens under the button */
 (function(){
 "use strict";
@@ -60,7 +62,7 @@ function make(o){ style();
   const sec = el("section", { class:"box card", "data-box":o.id, "data-box-scope":o.scope, ...(o.attrs || {}) });
   const body = el("div", { class:"boxb" }), t = el("button", { type:"button", class:"boxt", "aria-expanded":"false" });
   t.innerHTML = CHEV; t.append(el("b", null, o.name), o.status ? el("span", { class:"boxs" }, o.status) : "");
-  const head = el("div", { class:"boxh" }, t);
+  const head = el("div", { class:"boxh" }, o.lead || "", t);
   if (o.warn && o.warn.n) head.append(el("button", { type:"button", class:"boxw", "aria-label":o.warn.label || o.warn.n + " to check", onclick:o.warn.run }, "⚠" + o.warn.n));
   const items = typeof o.menu === "function" ? null : o.menu || [];
   if (typeof o.menu === "function" || items.length){ const b = el("button", { type:"button", class:"boxm", "aria-label":"Actions on " + o.name, "aria-haspopup":"menu", "aria-expanded":"false" }, "⋯");
@@ -77,5 +79,7 @@ function setAll(scope, open){ for (const s of document.querySelectorAll("[data-b
 // the same menu for a page's own ⋯ (the show page's header): opens under the button, in its parent
 function menu(btn, items){ style(); const p = btn.parentElement; if (getComputedStyle(p).position === "static") p.style.position = "relative"; openMenu(btn, p, items); }
 
-window.Box = { make, isOpen, setAll, closeMenu, menu };
+function setOpen(scope, id, open){ remember(scope, id, open); for (const s of document.querySelectorAll("[data-box-scope]")) if (s.dataset.boxScope === scope && s.dataset.box === id && s._box && s.classList.contains("open") !== open) s._box.fill(open); }
+
+window.Box = { make, isOpen, setOpen, setAll, closeMenu, menu };
 })();

@@ -24,7 +24,7 @@ const menu = name => [{ label:"Rename " + name, run:() => log("rename " + name) 
 $("boxes").append(
   Box.make({ scope:"lab", id:"details", name:"Details", status:"Fri 19 Dec · 3:00", open:true, body:rows("details", ["Date", "Place"]) }),
   Box.make({ scope:"lab", id:"one", name:"Set 1", status:"2/3 · 11:30 of 20", warn:{ n:1, label:"1 to check", run:() => log("warn one") }, menu:menu("Set 1"), body:rows("one", ["Alison", "Angie", "Empty slot"]) }),
-  Box.make({ scope:"lab", id:"two", name:"Set 2", status:"0/3 · empty", menu:() => menu("Set 2"), body:rows("two", ["Empty slot", "Empty slot", "Empty slot"]) }));
+  Box.make({ scope:"lab", id:"two", name:"Set 2", lead:Object.assign(document.createElement("input"), { type:"checkbox", id:"lead2", ariaLabel:"Pick Set 2" }), status:"0/3 · empty", menu:() => menu("Set 2"), body:rows("two", ["Empty slot", "Empty slot", "Empty slot"]) }));
 $("pm").onclick = () => Box.menu($("pm"), [{ label:"Expand all", run:() => Box.setAll("lab", true) }, { label:"Collapse all", run:() => Box.setAll("lab", false) }]);
 $("ex").onclick = () => Box.setAll("lab", true); $("co").onclick = () => Box.setAll("lab", false);
 </script></body></html>
