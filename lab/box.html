@@ -34,6 +34,8 @@ $("tiles").append(
   Box.make({ scope:"lab", id:"t1", profile:"tile", name:"Set 1", status:"4/5 · 18:20 of 45", warn:{ n:2, label:"2 to check", run:() => log("warn t1") }, menu:menu("Tile 1"), tile:dots("xxxxo"), body:rows("t1", ["Alison", "Angie", "Jolene", "Wild horses", "Empty slot"]) }),
   Box.make({ scope:"lab", id:"t2", profile:"tile", name:"Set 2", status:"0/3 · empty", menu:menu("Tile 2"), tile:dots("ooo"), body:rows("t2", ["Empty slot", "Empty slot", "Empty slot"]) }),
   Box.make({ scope:"lab", id:"t3", profile:"tile", name:"Set 3", status:"3/3 · 14:05 of 15", tile:dots("xxx"), body:rows("t3", ["Creep", "Hallelujah", "Zombie"]) }));
+if (/[?&]sheet\b/.test(location.search)) document.body.append(Box.make({ scope:"lab", id:"sheet", profile:"sheet", name:"Staging", status:"30 songs", menu:menu("Staging"),
+  body:rows("sheet", Array.from({ length:30 }, (_, i) => "Song " + (i + 1))) }));
 $("pm").onclick = () => Box.menu($("pm"), [{ label:"Expand all", run:() => Box.setAll("lab", true) }, { label:"Collapse all", run:() => Box.setAll("lab", false) }]);
 $("ex").onclick = () => Box.setAll("lab", true); $("co").onclick = () => Box.setAll("lab", false);
 </script></body></html>

@@ -30,10 +30,17 @@
      tile  closed = a compact card for a grid (name, then status on its own line, ⚠ and ⋯ at the top right, o.tile under);
            tap anywhere on a closed tile opens it (not its ⚠, ⋯ or lead); open = the same header line and body as a row,
            tap the header to close. Precedent: home-screen widgets and Trello cards; how it's built, a class on the box.
-     Where a tile sits and how wide it is open is the layout engine's job (layout.js), never this one's. */
+     Where a tile sits and how wide it is open is the layout engine's job (layout.js), never this one's.
+     sheet a box pinned to the bottom of the screen (agreed Dec 14 for Staging on a phone). Three heights: closed = its
+           header only; open = half the screen or nearly full (remembered per scope in "boxsnap.<scope>"). Tap the header
+           steps closed ↔ open; Box.step(scope, id, ±1) steps closed → half → full and back (the page maps swipes on the
+           header to it through gestures.js). Only the sheet's own body scrolls inside it; it is never inside a scrolling
+           box, so nothing scrolls inside a scroll (notion 65). The page reserves room with --sheet-space (the sheet's
+           height, kept up to date here) and lifts it above its own bottom bar with --sheet-bottom.
+           Precedent: the bottom sheets of Google Maps and Apple Music (Material's standard bottom sheet). */
 (function(){
 "use strict";
-const PROFILES = { row:{ tapAnywhere:false }, tile:{ tapAnywhere:true } };
+const PROFILES = { row:{ tapAnywhere:false }, tile:{ tapAnywhere:true }, sheet:{ tapAnywhere:false, sheet:true } };
 const lsGet = k => { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch { return null; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
 const KEY = s => "box." + s;
@@ -57,6 +64,9 @@ const css = el("style", null, `
 .box.tile:not(.open)>.boxh{align-items:flex-start;position:relative}.box.tile:not(.open)>.boxh>.boxw,.box.tile:not(.open)>.boxh>.boxm{position:absolute;top:2px;right:4px}.box.tile:not(.open)>.boxh>.boxw:has(~.boxm){right:48px}.box.tile:not(.open)>.boxh:has(>.boxm,>.boxw) .boxt b{padding-right:42px}.box.tile:not(.open)>.boxh:has(>.boxw):has(>.boxm) .boxt b{padding-right:84px}.box.tile:not(.open) .boxt{flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;min-height:56px;padding:6px 8px}
 .box.tile:not(.open) .boxt .chev{display:none}.box.tile:not(.open) .boxt b{white-space:normal;overflow-wrap:anywhere}.box.tile:not(.open) .boxt .boxs{white-space:normal}
 .box.tile:not(.open){cursor:pointer}.box>.boxx{padding:0 10px 10px}.box.open>.boxx{display:none}
+.box.sheet{position:fixed;left:0;right:0;bottom:var(--sheet-bottom,0px);z-index:25;margin:0;border-radius:14px 14px 0 0;border-bottom:0;box-shadow:0 -6px 22px rgba(0,0,0,.18)}
+.box.sheet>.boxh,.box.sheet.open>.boxh{position:relative;top:auto;padding-top:8px;border-radius:14px 14px 0 0}.box.sheet>.boxh::before{content:"";position:absolute;left:50%;top:5px;width:36px;height:4px;margin-left:-18px;border-radius:2px;background:var(--line,#d9dfdb)}
+.box.sheet.open>.boxb{overflow:auto;overscroll-behavior:contain;height:calc(50dvh - 60px)}.box.sheet.open[data-snap=full]>.boxb{height:calc(100dvh - var(--sheet-bottom,0px) - 150px)}
 .boxpop button:hover{background:var(--soft,#e3efed)}.boxpop button.bad{color:var(--bad,#b24a3b)}.boxpop button.sep{border-top:1px solid var(--line,#d9dfdb);border-radius:0}`);
 let styled = false;
 const CHEV = '<svg class="chev" viewBox="0 0 14 14" aria-hidden="true"><path d="M5 3l4 4-4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -73,6 +83,9 @@ function openMenu(btn, head, items){ const was = pop && pop.btn === btn; closeMe
   head.append(m); btn.setAttribute("aria-expanded", "true"); pop = { el:m, btn };
   document.addEventListener("pointerdown", outside, true); document.addEventListener("keydown", esc, true); }
 
+const snapGet = (scope, id) => ((lsGet("boxsnap." + scope) || {})[id] === "full" ? "full" : "half");
+const snapSet = (scope, id, v) => { const s = lsGet("boxsnap." + scope) || {}; s[id] = v; lsSet("boxsnap." + scope, s); };
+let sheetObs = null;
 const style = () => { if (!styled){ document.head.append(css); styled = true; } };
 function make(o){ style();
   const pk = PROFILES[o.profile] ? o.profile : "row", P = PROFILES[pk];
@@ -92,7 +105,18 @@ function make(o){ style();
   // a closed tile opens from a tap anywhere on it, except its own buttons (⚠, ⋯), its lead and an open menu
   if (P.tapAnywhere) sec.addEventListener("click", e => { if (sec.classList.contains("open") || e.target.closest(".boxt,.boxw,.boxm,.boxpop,input,select,textarea,a") || (o.lead && o.lead.contains(e.target))) return; toggle(); });
   sec._box.fill(isOpen(o.scope, o.id, o.open));
+  if (P.sheet){ sec.dataset.snap = snapGet(o.scope, o.id);
+    // keep --sheet-space (the room the page leaves at the bottom) equal to the sheet's height
+    const room = () => document.documentElement.style.setProperty("--sheet-space", (sec.isConnected ? sec.offsetHeight : 0) + "px");
+    if (window.ResizeObserver){ sheetObs && sheetObs.disconnect(); sheetObs = new ResizeObserver(room); sheetObs.observe(sec); }
+    requestAnimationFrame(room); }
   return sec; }
+
+// a sheet's height, one step: closed → half → full (dir +1) and back (dir −1)
+function step(scope, id, dir){ const sec = [...document.querySelectorAll("[data-box-scope]")].find(s => s.dataset.boxScope === scope && s.dataset.box === id && s._box); if (!sec) return;
+  const open = sec.classList.contains("open"), snap = sec.dataset.snap || "half";
+  if (dir > 0){ if (!open){ sec.dataset.snap = "half"; snapSet(scope, id, "half"); setOpen(scope, id, true); } else if (snap === "half"){ sec.dataset.snap = "full"; snapSet(scope, id, "full"); } }
+  else { if (open && snap === "full"){ sec.dataset.snap = "half"; snapSet(scope, id, "half"); } else if (open) setOpen(scope, id, false); } }
 
 // Expand all / Collapse all for one scope: the reset for remembered state
 // Boxes inside boxes: opening one builds the boxes in its body, so pass again until nothing changes (a closed box's
@@ -105,5 +129,5 @@ function menu(btn, items){ style(); const p = btn.parentElement; if (getComputed
 
 function setOpen(scope, id, open){ remember(scope, id, open); for (const s of document.querySelectorAll("[data-box-scope]")) if (s.dataset.boxScope === scope && s.dataset.box === id && s._box && s.classList.contains("open") !== open) s._box.fill(open); }
 
-window.Box = { make, isOpen, setOpen, setAll, closeMenu, menu, PROFILES };
+window.Box = { make, isOpen, setOpen, setAll, closeMenu, menu, step, PROFILES };
 })();
