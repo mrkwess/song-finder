@@ -107,11 +107,13 @@ button.sm.on{background:var(--soft);border-color:var(--acc);color:var(--acc);fon
 </style></head><body><nav class="apps" aria-label="Switch app"><a href="../">Song finder</a><b aria-current="page">Set builder</b></nav><main id="app"></main>
 <div id="sselbar" class="sselbar" hidden></div><div id="undo" class="undo" hidden role="status"></div><div id="status"><span id="stx">Starting…</span><span style="flex:1"></span><button class="sm" id="syncb" type="button">Sync now</button></div>
 <dialog id="dlg" autofocus tabindex="-1"></dialog>
-<script src="../filter.js"></script>
-<script src="../gestures.js"></script>
-<script src="../roller.js"></script>
-<script src="../box.js"></script>
-<script src="../layout.js"></script>
+<!-- ?v= is the release number, the same as the cache name in sw.js (setbuilder-vNN): a new number means new file addresses,
+     so no cache can serve an old copy. Bump both on every change (lab/tests/sw_fresh.py checks they match). -->
+<script src="../filter.js?v=23"></script>
+<script src="../gestures.js?v=23"></script>
+<script src="../roller.js?v=23"></script>
+<script src="../box.js?v=23"></script>
+<script src="../layout.js?v=23"></script>
 <script>
 "use strict";
 /* ======================================================================================================
