@@ -16,7 +16,8 @@
      o.body     () → a node or an array of nodes, called each time the box opens
      o.attrs    extra attributes for the <section> (data-* for the page's own use)
      o.onToggle (open) → called after a fold or unfold by the user
-   Box.isOpen(scope, id, dflt) · Box.setAll(scope, open): every box of that scope on the page · Box.closeMenu() */
+   Box.isOpen(scope, id, dflt) · Box.setAll(scope, open): every box of that scope on the page · Box.closeMenu()
+   Box.menu(button, items): the same ⋯ menu for a ⋯ that isn't on a box (a page's own header); opens under the button */
 (function(){
 "use strict";
 const lsGet = k => { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch { return null; } };
@@ -54,7 +55,8 @@ function openMenu(btn, head, items){ const was = pop && pop.btn === btn; closeMe
   head.append(m); btn.setAttribute("aria-expanded", "true"); pop = { el:m, btn };
   document.addEventListener("pointerdown", outside, true); document.addEventListener("keydown", esc, true); }
 
-function make(o){ if (!styled){ document.head.append(css); styled = true; }
+const style = () => { if (!styled){ document.head.append(css); styled = true; } };
+function make(o){ style();
   const sec = el("section", { class:"box card", "data-box":o.id, "data-box-scope":o.scope, ...(o.attrs || {}) });
   const body = el("div", { class:"boxb" }), t = el("button", { type:"button", class:"boxt", "aria-expanded":"false" });
   t.innerHTML = CHEV; t.append(el("b", null, o.name), o.status ? el("span", { class:"boxs" }, o.status) : "");
@@ -72,5 +74,8 @@ function make(o){ if (!styled){ document.head.append(css); styled = true; }
 // Expand all / Collapse all for one scope: the reset for remembered state
 function setAll(scope, open){ for (const s of document.querySelectorAll("[data-box-scope]")) if (s.dataset.boxScope === scope && s._box){ remember(scope, s.dataset.box, open); if (s.classList.contains("open") !== open) s._box.fill(open); } }
 
-window.Box = { make, isOpen, setAll, closeMenu };
+// the same menu for a page's own ⋯ (the show page's header): opens under the button, in its parent
+function menu(btn, items){ style(); const p = btn.parentElement; if (getComputedStyle(p).position === "static") p.style.position = "relative"; openMenu(btn, p, items); }
+
+window.Box = { make, isOpen, setAll, closeMenu, menu };
 })();

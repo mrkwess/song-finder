@@ -11,7 +11,7 @@ button.p{font:inherit;font-size:14px;padding:6px 12px;border:1px solid var(--lin
 </style></head><body><main>
 <h1>Box test</h1>
 <p class="mut">Tries <code>box.js</code> on its own. Tap a header to fold; ⋯ for actions; ⚠ opens its own thing. Open/closed is remembered on this device (reload to see).</p>
-<p><button class="p" id="ex" type="button">Expand all</button> <button class="p" id="co" type="button">Collapse all</button></p>
+<p style="display:flex;gap:6px"><button class="p" id="ex" type="button">Expand all</button> <button class="p" id="co" type="button">Collapse all</button><span style="flex:1"></span><button class="p" id="pm" type="button" aria-label="Page actions">⋯</button></p>
 <div id="boxes" style="display:grid;gap:10px"></div>
 </main><div id="log"></div>
 <script src="../box.js"></script>
@@ -25,5 +25,6 @@ $("boxes").append(
   Box.make({ scope:"lab", id:"details", name:"Details", status:"Fri 19 Dec · 3:00", open:true, body:rows("details", ["Date", "Place"]) }),
   Box.make({ scope:"lab", id:"one", name:"Set 1", status:"2/3 · 11:30 of 20", warn:{ n:1, label:"1 to check", run:() => log("warn one") }, menu:menu("Set 1"), body:rows("one", ["Alison", "Angie", "Empty slot"]) }),
   Box.make({ scope:"lab", id:"two", name:"Set 2", status:"0/3 · empty", menu:() => menu("Set 2"), body:rows("two", ["Empty slot", "Empty slot", "Empty slot"]) }));
+$("pm").onclick = () => Box.menu($("pm"), [{ label:"Expand all", run:() => Box.setAll("lab", true) }, { label:"Collapse all", run:() => Box.setAll("lab", false) }]);
 $("ex").onclick = () => Box.setAll("lab", true); $("co").onclick = () => Box.setAll("lab", false);
 </script></body></html>
