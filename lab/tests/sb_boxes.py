@@ -28,6 +28,11 @@ t.answer = True; pg.click(B("set:1") + " .boxm"); pg.click('.boxpop >> text="Del
 t.ok(not [x for x in t.db()["Sets"] if x["Show ID"] == "sh-a"] and pg.locator(B("set:1")).count() == 0, "set ⋯ → Delete set removes it (asks first)", t.dialogs[-1:])
 t.undo()
 t.ok(pg.locator(B("set:1")).count() == 1, "and Undo brings it back")
+# step C: staging
+t.ok(pg.locator(B("stage") + " .boxs").inner_text() == "6 songs · 4 not in a set", "staging's header: n songs · m not in a set", pg.locator(B("stage") + " .boxs").inner_text())
+t.ok(pg.locator(B("stage") + ' [data-drag="stage"]').count() == 6 and pg.locator(B("stage") + " .boxb").get_by_role("button", name="Copy from a show").count() == 1, "staging's songs and its tools are inside it")
+pg.click(B("stage") + " .boxt"); pg.wait_for_timeout(120)
+t.ok(not opened("stage") and pg.locator('[data-drag="stage"]').count() == 0, "closed staging shows no songs")
 pg.evaluate("localStorage.setItem('sb.view', JSON.stringify({v:'show', id:'sh-b'}))"); pg.reload(); pg.wait_for_timeout(400)
 t.ok(pg.locator('[data-box-scope="show:sh-b"][data-box="details"]').evaluate("s => s.classList.contains('open')"), "a show with no songs placed opens with Show details expanded")
 t.done()

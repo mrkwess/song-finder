@@ -786,12 +786,17 @@ function place(id, no, slot, key){ const title = (BYKEY.get(key) || {}).title ||
   if (slot){ const x = L.find(y => +y.Set === no && +y.Pos === +slot.Pos); if (x){ if (x["Entry ID"] && x["Entry ID"] !== key) toStaging(L, x["Entry ID"]); x["Entry ID"] = key; return; } }   // a swapped-out song stays in staging
   intoSet(L, no, key); }, `${title} into Set ${no}`); }
 function stagingCard(id, gap){
-  const pool = poolOf(id).map(k => BYKEY.get(k)).filter(Boolean), c = el("div", { class:"card" });
-  c.append(el("div", { class:"top" }, el("h2", { style:"flex:1;margin:0" }, `Staging (${pool.length})`), el("button", { type:"button", onclick:() => addToStaging(id) }, "Add or remove"),
+  const pool = poolOf(id).map(k => BYKEY.get(k)).filter(Boolean), where = new Map(pool.map(sg => [sg.key, placesOf(id, sg.key)]));
+  const loose = pool.filter(sg => !where.get(sg.key).length).length;
+  // a box (box.js): header = Staging · n songs · m not in a set; what acts on its songs is inside
+  return Box.make({ scope:"show:" + id, id:"stage", name:"Staging", status:`${plural(pool.length, "song")} · ${loose} not in a set`, body:() => stagingBody(id, gap, pool, where) });
+}
+function stagingBody(id, gap, pool, where){
+  const c = document.createDocumentFragment();
+  c.append(el("div", { class:"top", style:"margin-top:4px" }, el("button", { type:"button", onclick:() => addToStaging(id) }, "Add or remove"),
     el("button", { type:"button", onclick:() => copyStaging(id) }, "Copy from a show")),
     el("p", { class:"hint" }, "Every song for this show. Songs in a set stay here too, marked with their set. Press and hold to drag; ✕ takes a song out of the show."));
   // songs not in a set yet first (most energy first), then the ones already placed
-  const where = new Map(pool.map(sg => [sg.key, placesOf(id, sg.key)]));
   const rows = pool.sort((a, b) => (where.get(a.key).length > 0) - (where.get(b.key).length > 0) || (parseFloat(b.d.Energy) || 0) - (parseFloat(a.d.Energy) || 0) || a.title.localeCompare(b.title));
   const zone = el("div", { class:"drop", "data-set":0 }); c.append(zone);
   if (!rows.length) zone.append(el("p", { class:"mut droptip" }, "Nothing here yet. Tap Add or remove, or drop a song from a set here."));
