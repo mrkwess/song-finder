@@ -605,7 +605,10 @@ function show(app){
   app.append(el("div", { class:"showstat" }, el("b", null, mmss(played) + " of music"), len ? el("span", null, "length " + mmss(len)) : null,
     nb && len ? el("span", { class:brk < 5 * 60 ? "over" : "ok" }, `${nb} break${nb === 1 ? "" : "s"} of ${mmss(brk)} each`) : !nb && len ? el("span", { class:verdict(played, len / 60, 0)[0] }, verdict(played, len / 60, 0)[1]) : null));
   const when = sh.Date ? new Date(sh.Date + "T12:00").toLocaleDateString(undefined, { weekday:"short", day:"numeric", month:"short" }) : "";
-  app.append(Box.make({ scope, id:"details", name:"Show details", open:!anySongs,
+  // the show's top level (layout port step C; layout follows the tree, notion 64): Show details and Staging as tiles side
+  // by side, then the Sets group across the whole row. Each opens to the full width; order is fixed here, not draggable.
+  const topL = el("div", { id:"showtop" }); Layout.mount(topL, { profile:"grid" }); app.append(topL);
+  topL.append(Box.make({ scope, id:"details", name:"Show details", open:!anySongs, profile:"tile",
     status:[when, sh.Start, len ? mmss(len) : "", sh.Type === "rehearsal" ? "rehearsal" : ""].filter(Boolean).join(" · ") || "no date yet",
     body:() => [el("div", { class:"grid", style:"margin-top:6px" }, fi("Name", "Name"), el("div", null, el("label", null, "Type"), el("select", { onchange:e => upd("Type", e.target.value) },
       ["show", "rehearsal"].map(t => el("option", { value:t, selected:(sh.Type || "show") === t }, t)))),
@@ -618,13 +621,14 @@ function show(app){
   // Add a set and Select sets (moved from between the boxes and from the show's ⋯). Empty: Add a set shows in its body too.
   const addSet = () => editIndex(id, (S, L) => { const no = S.reduce((a, x) => Math.max(a, +x.Set || 0), 0) + 1; S.push({ Set:no, "Target (min)":45, "Flex (min)":5 }); refitEmpty(id, L, no, 45, gap); }, "Set added");
   const iss = sets.map(st => setIssues(id, +st.Set).warn.length), warnN = iss.reduce((a, n) => a + n, 0);
-  app.append(Box.make({ scope, id:"sets", name:"Sets", open:true, status:sets.length ? `${plural(sets.length, "set")} · ${Math.round(played / 60)} min` : "none yet",
+  const setsBox = Box.make({ scope, id:"sets", name:"Sets", open:true, status:sets.length ? `${plural(sets.length, "set")} · ${Math.round(played / 60)} min` : "none yet",
     warn:{ n:warnN, label:`Sets: ${plural(warnN, "thing")} to check`, run:() => { const i = iss.findIndex(n => n); if (i >= 0) issuesDlg(id, +sets[i].Set); } },
     menu:[{ label:"Add a set", run:addSet }, ...(sets.length ? [{ label:"Select sets", run:() => startSel(id, "sets") }] : [])],
     // the sets as tiles on a grid (layout.js): position = running order; an open set takes the whole row (step B)
     body:() => sets.length ? (g => { Layout.mount(g, { profile:"grid" }); return g; })(el("div", { class:"setgrid", id:"setgrid" }, sets.map((st, i) => setCard(id, st, tot[i], gap))))
-      : el("p", { class:"mut" }, "No sets yet. ", el("button", { type:"button", class:"sm", onclick:addSet }, "Add a set")) }));
-  app.append(stagingCard(id, gap));
+      : el("p", { class:"mut" }, "No sets yet. ", el("button", { type:"button", class:"sm", onclick:addSet }, "Add a set")) });
+  setsBox.classList.add("lay-wide");   // a group always takes the whole row
+  topL.insertBefore(stagingCard(id, gap), topL.children[1] || null); topL.append(setsBox);
   paintSel();
 }
 /* Select songs on the show page: tap songs (in sets or staging) to tick them, then act on all of them at once. */
@@ -843,7 +847,7 @@ function stagingCard(id, gap){
   const pool = poolOf(id).map(k => BYKEY.get(k)).filter(Boolean), where = new Map(pool.map(sg => [sg.key, placesOf(id, sg.key)]));
   const loose = pool.filter(sg => !where.get(sg.key).length).length;
   // a box (box.js): header = Staging · n songs · m not in a set; what acts on its songs is inside
-  return Box.make({ scope:"show:" + id, id:"stage", name:"Staging", status:`${plural(pool.length, "song")} · ${loose} not in a set`, menu:[{ label:"Select songs", run:() => startSel(id, "stage") }], body:() => stagingBody(id, gap, pool, where) });
+  return Box.make({ scope:"show:" + id, id:"stage", name:"Staging", profile:"tile", status:`${plural(pool.length, "song")} · ${loose} not in a set`, menu:[{ label:"Select songs", run:() => startSel(id, "stage") }], body:() => stagingBody(id, gap, pool, where) });
 }
 function stagingBody(id, gap, pool, where){
   const c = document.createDocumentFragment();
