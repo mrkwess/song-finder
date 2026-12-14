@@ -66,7 +66,7 @@ const css = el("style", null, `
 .box.tile:not(.open){cursor:pointer}.box>.boxx{padding:0 10px 10px}.box.open>.boxx{display:none}
 .box.sheet{position:fixed;left:0;right:0;bottom:var(--sheet-bottom,0px);z-index:25;margin:0;border-radius:14px 14px 0 0;border-bottom:0;box-shadow:0 -6px 22px rgba(0,0,0,.18)}
 .box.sheet>.boxh,.box.sheet.open>.boxh{position:relative;top:auto;padding-top:8px;border-radius:14px 14px 0 0}.box.sheet>.boxh::before{content:"";position:absolute;left:50%;top:5px;width:36px;height:4px;margin-left:-18px;border-radius:2px;background:var(--line,#d9dfdb)}
-.box.sheet.open>.boxb{overflow:auto;overscroll-behavior:contain;height:calc(50dvh - 60px)}.box.sheet.open[data-snap=full]>.boxb{height:calc(100dvh - var(--sheet-bottom,0px) - 150px)}
+.box.sheet.open>.boxb{overflow:auto;overscroll-behavior:contain;height:calc(50dvh - 60px - var(--sheet-bottom,0px))}.box.sheet.open[data-snap=full]>.boxb{height:calc(100dvh - var(--sheet-bottom,0px) - 150px)}
 .boxpop button:hover{background:var(--soft,#e3efed)}.boxpop button.bad{color:var(--bad,#b24a3b)}.boxpop button.sep{border-top:1px solid var(--line,#d9dfdb);border-radius:0}`);
 let styled = false;
 const CHEV = '<svg class="chev" viewBox="0 0 14 14" aria-hidden="true"><path d="M5 3l4 4-4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
