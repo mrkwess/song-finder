@@ -544,7 +544,7 @@ function localSongCard(h, c){
 function localPersonCard(h, c){
   const a = h.i, inf = ainfo(a), band = inf && (inf.members.length || /Band|Orchestra|Choir/.test(inf.type)), wrote = [], played = [];
   if (a < (L.NA ?? L.A.length)){ const k = a.toString(36), re = new RegExp("(^|,)" + k + "(:|,|$)"); for (let i = 0; i < L.N; i++){ if (L.WR[i] && re.test(L.WR[i])) wrote.push(i); if (L.PF[i] && re.test(L.PF[i])) played.push(i); } wrote.sort(SORTS.az); played.sort(SORTS.az); }   // an artist's songs read A–Z
-  const list = (ids, what) => b => { const ctx = selector(b, () => ids.map(sL), viaNow); const rows = () => ids.map(i => () => songRow(L.T[i], lnote(i), () => open1(lsong(i)), "lw" + i, sL(i), ctx));
+  const list = (ids, what) => b => { const ctx = allBar(b, () => ids.map(sL), viaNow); const rows = () => ids.map(i => () => songRow(L.T[i], lnote(i), () => open1(lsong(i)), "lw" + i, sL(i), ctx));
     pager(b, rows, () => ids.length)(); b.append(btn(`Show all ${ids.length.toLocaleString()} in a full list`, () => openPanel(`${what} ${h.name}`, ids), false, "allb")); };
   if (inf){ const about = [inf.type, inf.place, band || inf.type !== "Person" ? yrs(inf.by, inf.ey, !inf.ey) : ""].filter(Boolean).join(" · "); if (about) c.append(el("p", about, "mut about")); }
   c.append(aboutBox("artist", () => lmbid("a", a)));
@@ -704,7 +704,7 @@ function wrote(h, tok){
     rows.loaded = () => got;
     load(box, tok, () => page(0), d => { take(d); title(`Wrote ${count.toLocaleString()} song${count === 1 ? "" : "s"}`);
       if (!items.length){ const p = el("p", "MusicBrainz doesn't list any songs written by them."); p.className = "mut"; box.append(p); return; }
-      ctx = selector(box, () => items.map(so), viaNow);
+      ctx = allBar(box, () => items.map(so), viaNow);
       pager(box, rows, () => count, async () => { try { const x = await page(got); if (x && token === tok) take(x.data); } catch (e){ status("Couldn't get more: " + e.message, true); } })(); }, "Finding what they wrote…");
   });
 }
@@ -841,7 +841,7 @@ function albumCard(h, c, tok){
     const lw = el("div"); lw.className = "by"; lw.append(el("span", "Listen"), ext("YouTube", "https://www.youtube.com/results?search_query=" + encodeURIComponent(h.name + " " + d.credit.map(a => a.name).join(" ") + " full album")), ext("musicbrainz.org", "https://musicbrainz.org/release-group/" + h.id)); box.append(lw);
     if (!d.tracks.length) return box.append(el("p", "MusicBrainz has no track list for this album.", "mut"));
     const tso = tr => sM(tr.work.id, tr.work.name, tr.writers.map(w => w.name).join(", "));
-    const sec = section(`Tracks (${d.tracks.length})`, true, b => { const ctx = selector(b, () => d.tracks.filter(tr => tr.work).map(tso), () => viaNow() + " › " + h.name); d.tracks.forEach(tr => {
+    const sec = section(`Tracks (${d.tracks.length})`, true, b => { const ctx = allBar(b, () => d.tracks.filter(tr => tr.work).map(tso), () => viaNow() + " › " + h.name); d.tracks.forEach(tr => {
       const note = tr.work ? tr.writers.map(w => w.name).join(", ") || "writers not listed" : "not linked to a song in MusicBrainz", go = async () => {
         if (!tr.work) return; const i = await tr.local; hand(i != null ? lsong(i) : { type:"work", id:tr.work.id, name:tr.work.name }); };
       if (!tr.work){ const x = row(`${tr.n}. ${tr.title}`, note, go); x.disabled = true; b.append(x); } else b.append(songRow(`${tr.n}. ${tr.title}`, note, go, tr.work.id, tso(tr), ctx)); }); });
@@ -902,6 +902,7 @@ function keepBtn(song){
 function paintKeep(){
   for (const k of [...keepButtons]){ if (!k.w.isConnected && k.shown){ keepButtons.delete(k); continue; } paintOne(k); }
   for (const t of [...toggles]){ if (!t.b.isConnected && t.shown){ toggles.delete(t); continue; } paintT(t); }
+  for (const a of [...allBars]){ if (!a.bar.isConnected && a.shown){ allBars.delete(a); continue; } if (a.bar.isConnected) a.shown = true; a.paint(); }
   const n = queue.length; if (sheetUrl && n) sheetInfo(`${n} song${n === 1 ? "" : "s"} waiting to send to your sheet.`);
 }
 function paintOne(k){ if (k.w.isConnected) k.shown = true;
@@ -983,8 +984,8 @@ const want = new Map(), SETTLE = 2000; let settleT = 0;
 const wKey = so => so.uid || so.keys[0];
 const shownKept = so => { const w = want.get(wKey(so)); return w ? w.on : isKeptS(so); };
 const isPending = so => want.has(wKey(so));
-function toggleKeep(so){ const k = wKey(so), w = want.get(k), cur = w ? w.on : isKeptS(so);
-  if (w){ w.on = !w.on; if (w.on === w.base) want.delete(k); } else want.set(k, { so, on:!cur, base:cur, via:viaNow() });
+function toggleKeep(so, via){ const k = wKey(so), w = want.get(k), cur = w ? w.on : isKeptS(so);
+  if (w){ w.on = !w.on; if (w.on === w.base) want.delete(k); } else want.set(k, { so, on:!cur, base:cur, via:via || viaNow() });
   clearTimeout(settleT); if (want.size) settleT = setTimeout(settle, SETTLE); paintKeep(); }
 function settle(){ clearTimeout(settleT); if (!want.size) return; const all = [...want.values()]; want.clear();
   const byVia = new Map(); for (const w of all) if (w.on) byVia.set(w.via, [...(byVia.get(w.via) || []), w.so]);
@@ -1039,6 +1040,21 @@ function paintT(t){ if (t.b.isConnected) t.shown = true; const on = shownKept(t.
   else { t.b.textContent = on ? "✓" : "＋"; t.b.className = "kt" + (on ? " kept" : ""); t.b.removeAttribute("aria-pressed"); t.b.setAttribute("aria-label", (on ? "Remove from your sheet: " : "Keep: ") + t.so.title); } }
 function songRow(name, note, go, id, so, ctx){ const w = el("div", null, "srow"), r0 = row(name, note, go, id), t = keepToggle(so, ctx); w.append(r0, t); paintT([...toggles].find(x => x.b === t)); return w; }
 // Select mode for one list. all() = every song in the list, not just the ones on screen.
+/* Keep all / Remove all for one list (Dec 14; replaces Select, notion 56: gathering wants low friction).
+   Goes through settle-then-send like single taps, so Cancel (or tapping the songs back) within ~2 s sends nothing.
+   all() = every song in the list, not just the ones on screen. Above 100 songs it asks first. */
+const allBars = new Set();
+function allBar(box, all, via){
+  const bar = el("div", null, "selb"), last = [], bK = btn("Keep all", () => run(true)), bR = btn("Remove all", () => run(false)), bC = btn("Cancel", () => { for (const so of last.splice(0)) if (isPending(so)) toggleKeep(so); });
+  const run = on => { const l = all().filter(so => shownKept(so) !== on); if (!l.length) return;
+    if (l.length > 100 && !confirm(`${on ? "Keep" : "Remove"} all ${l.length.toLocaleString()} songs in this list?`)) return;
+    if (!sheetUrl) return kmsg("Connect your sheet first.", [btn("Connect", () => { kmsg(""); showSheetSetup(); }, true)]);
+    last.splice(0, last.length, ...l); for (const so of l) toggleKeep(so, via() + " › all"); };
+  const me = { bar, paint(){ const l = all(), k = l.filter(shownKept).length, n = l.length - k;
+    bK.textContent = `Keep all ${n.toLocaleString()}`; bK.disabled = !n; bR.textContent = `Remove all ${k.toLocaleString()}`; bR.disabled = !k;
+    bar.replaceChildren(bK, bR, ...(last.some(isPending) ? [bC] : [])); } };
+  allBars.add(me); box.append(bar); me.paint(); return null;
+}
 function selector(box, all, via){
   const ctx = { on:false, picked:new Set(), all }, bar0 = el("div", null, "selb"), info = el("span", "", "mut");
   const bSel = btn("Select", () => setOn(true), false, "lk"), bAll = btn("All", () => { all().forEach(so => ctx.picked.add(so.uid)); paint(); }), bNone = btn("None", () => { ctx.picked.clear(); paint(); });
