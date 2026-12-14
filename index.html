@@ -993,11 +993,16 @@ async function removeSongs(list, mode = "safe"){
   if (!sheetUrl) return kmsg("Connect your sheet first.", [kok()]);
   if (!features.includes("remove")) return kmsg("Removing from here needs the updated sheet script (paste it and redeploy). Until then, delete the rows in the sheet.", [kok()]);
   kmsg(`Removing ${list.length === 1 ? `“${list[0].title}”` : list.length + " songs"}…`, [], true);
+  // Optimistic, like keeping: ✓ turns back to ＋ at once. If the sheet keeps them (notes) or can't be reached, they flip back.
+  const gone = new Set(), unmark = () => { for (const so of list) for (const k of [...so.keys, so.mbid]) if (k && kept.delete(k)) gone.add(k); paintKeep(); paintPanel(); };
+  const undo = () => { for (const k of gone) kept.add(k); gone.clear(); paintKeep(); paintPanel(); };
+  unmark();
   for (const so of list) await needMb(so);
+  unmark();   // a MusicBrainz ID found just now may also be marked kept
   const inQ = it => list.some(so => (it.i != null && it.i === so.i && it.ver === L.ver) || (it.mbid && it.mbid === so.mbid) || so.keys.includes(it.id));
   const keys = [...new Set([...list.flatMap(so => so.keys.filter(k => !k.startsWith("lw"))), ...list.map(so => so.mbid).filter(Boolean), ...queue.filter(inQ).map(it => it.id)])];
-  let r; try { r = await sheetCall(asSheet({ action:"remove", keys, mode })); } catch (e){ return kmsg("Couldn't remove: " + e.message + ".", [kok()]); }
-  if (mode === "safe" && r.noted?.length){ const n = r.noted.length, names = r.noted.slice(0, 4).map(t => `“${t}”`).join(", ") + (n > 4 ? ` and ${n - 4} more` : "");
+  let r; try { r = await sheetCall(asSheet({ action:"remove", keys, mode })); } catch (e){ undo(); return kmsg("Couldn't remove: " + e.message + ".", [kok()]); }
+  if (mode === "safe" && r.noted?.length){ undo(); const n = r.noted.length, names = r.noted.slice(0, 4).map(t => `“${t}”`).join(", ") + (n > 4 ? ` and ${n - 4} more` : "");
     return kmsg(`${n === 1 ? (list.length === 1 ? "This song has" : "1 of these has") : `${n} of these have`} your notes, set-builder details or a place in a show: ${names}.`,
       [btn(n === 1 && list.length === 1 ? "Remove anyway" : "Remove all", () => removeSongs(list, "all"), true), ...(list.length > n ? [btn(`Keep ${n === 1 ? "that one" : "those " + n}`, () => removeSongs(list, "plain"))] : []), btn("Cancel", () => kmsg(""))]); }
   queue = queue.filter(it => !inQ(it)); saveKeep();

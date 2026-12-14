@@ -14,6 +14,7 @@ A fix ships with a test that fails on the commit before it (notion 50).
 | Script | Checks |
 |---|---|
 | budget_countdown.py | A set's tick list: "−n songs · −m:ss" countdown, "+n" amber when over, Over tags on the last songs ticked past the empty slots (`f34ae77`) |
+| sf_remove_instant.py | Song finder: tapping ✓ shows ＋ at once while "Removing…"; flips back to ✓ if the sheet keeps the song for its notes. Fake sheet via `page.route`; slow sheet by wrapping `fetch` in the page (a route handler can't wait without blocking the test) |
 
 ## How to build a test here (method, kept from Dec 13)
 
