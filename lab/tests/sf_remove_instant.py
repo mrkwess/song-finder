@@ -27,6 +27,7 @@ with sync_playwright() as p:
     check("kept song shows ✓", icon() == "✓", icon())
     pg.locator("#tg").click(); pg.wait_for_timeout(150)
     check("tap ✓: shows ＋ at once, before the sheet answers", icon() == "＋", icon())
+    pg.wait_for_timeout(2300)   # the 2 s settle window (sf_settle.py), then the remove goes
     check("bar says removing", "Removing" in pg.locator("#ktext").inner_text(), pg.locator("#ktext").inner_text())
     pg.wait_for_timeout(2500)
     check("after the sheet answers: still ＋", icon() == "＋", icon())
@@ -35,7 +36,7 @@ with sync_playwright() as p:
     pg.evaluate("() => { kept.add('mb-1'); paintKeep(); }")
     pg.locator("#tg").click(); pg.wait_for_timeout(150)
     check("noted case: ＋ at once", icon() == "＋", icon())
-    pg.wait_for_timeout(2000)
+    pg.wait_for_timeout(4500)
     check("noted case: back to ✓ with the question", icon() == "✓" and "notes" in pg.locator("#ktext").inner_text(), (icon(), pg.locator("#ktext").inner_text()))
     b.close()
 sys.exit(1 if fails else 0)

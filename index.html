@@ -1,8 +1,8 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Song finder</title><style>
-:root{--bg:#f4f5f2;--s:#fff;--ink:#1d2421;--mut:#5d6a64;--line:#d9dfdb;--acc:#1f6f6b;--soft:#e3efed;--bad:#b24a3b}
-@media(prefers-color-scheme:dark){:root{--bg:#141917;--s:#1c2320;--ink:#e6ece9;--mut:#9aa8a1;--line:#2e3833;--acc:#5fb3ad;--soft:#1f3331;--bad:#e58a7b;color-scheme:dark}}
+:root{--bg:#f4f5f2;--s:#fff;--ink:#1d2421;--mut:#5d6a64;--line:#d9dfdb;--acc:#1f6f6b;--soft:#e3efed;--bad:#b24a3b;--warn:#a86a12}
+@media(prefers-color-scheme:dark){:root{--bg:#141917;--s:#1c2320;--ink:#e6ece9;--mut:#9aa8a1;--line:#2e3833;--acc:#5fb3ad;--soft:#1f3331;--bad:#e58a7b;--warn:#e0a84a;color-scheme:dark}}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
 main{max-width:720px;margin:0 auto;padding:28px 18px 60px;display:grid;gap:16px}
 h1{font-size:24px;margin:0}h2{font-size:17px;margin:0 0 8px}.mut{color:var(--mut);font-size:14px;margin:4px 0 0}
@@ -35,6 +35,9 @@ label{font-size:14px}fieldset{border:0;padding:0;margin:0 0 10px;display:flex;ga
 .kt{flex:none;width:48px;margin:0;padding:0;border:0;border-left:1px solid var(--line);border-radius:0;background:none;color:var(--acc);font-size:20px;font-weight:600}
 .kt.kept{background:var(--soft)}.kt.sel{font-size:22px;color:var(--mut)}.kt.sel.on{color:var(--acc)}.kt:disabled{color:var(--line)}
 .srow.kept .row small::before{content:"Kept · ";color:var(--acc);font-weight:600}
+/* kept rows read at a glance, the set builder's "picked" look; a change waiting to send gets an amber bar */
+.srow.kept{background:var(--soft);box-shadow:inset 3px 0 0 var(--acc)}.srow.pending{box-shadow:inset 3px 0 0 var(--warn)}
+.srow.pending .row small::before{content:"Sending in a moment · ";color:var(--warn);font-weight:600}
 .selb{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;padding:6px 0}.selb button{margin:0;padding:6px 12px;font-size:14px}.selb .lk{padding:6px 0}.selb .mut{font-size:13px}
 #kbar{position:fixed;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));z-index:60;background:var(--s);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:10px 12px;box-shadow:0 4px 18px rgba(0,0,0,.2);display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;max-width:640px;margin:0 auto}
 #kbar[hidden]{display:none}#kbar button{margin:0;padding:7px 14px;font-size:15px}#ktext{flex:1 1 220px}.keep small.bad{color:var(--bad)}
@@ -890,9 +893,8 @@ function keepBtn(song){
   const w = el("div"), b = el("button"), note = el("small"); w.className = "keep"; b.type = "button"; w.append(b, note);
   const k = { song, w, b, note }; keepButtons.add(k);
   b.addEventListener("click", () => {
-    if (song.keys.some(x => kept.has(x))) return removeSongs([song]);
-    if (!sheetUrl){ pendingKeep = song; showSheetSetup(); return; }
-    keepSongs([song], viaNow());
+    if (!sheetUrl && !shownKept(song)){ pendingKeep = song; showSheetSetup(); return; }
+    toggleKeep(song);
   });
   if (song.i != null && L.ready) lmbid("w", song.i).then(id => { song.mbid = id; song.keys.push(id); paintKeep(); }).catch(() => {});
   paintOne(k); return w;
@@ -903,9 +905,9 @@ function paintKeep(){
   const n = queue.length; if (sheetUrl && n) sheetInfo(`${n} song${n === 1 ? "" : "s"} waiting to send to your sheet.`);
 }
 function paintOne(k){ if (k.w.isConnected) k.shown = true;
-    const on = k.song.keys.some(x => kept.has(x)), waiting = on && queue.some(it => k.song.keys.includes(it.id) || (it.mbid && k.song.keys.includes(it.mbid)) || (it.i != null && k.song.i === it.i));
+    const on = shownKept(k.song), soon = isPending(k.song), waiting = !soon && on && queue.some(it => k.song.keys.includes(it.id) || (it.mbid && k.song.keys.includes(it.mbid)) || (it.i != null && k.song.i === it.i));
     k.b.textContent = on ? "Kept ✓" : "Keep"; k.b.className = on ? "kept" : ""; k.b.setAttribute("aria-pressed", String(on));
-    k.note.textContent = waiting ? (keepError ? "Waiting to send: " + keepError + ". It'll try again." : navigator.onLine ? "Sending…" : "Waiting for a signal to send.") : on ? "In your sheet. Tap to remove it." : ""; k.note.className = waiting && keepError ? "bad" : "";
+    k.note.textContent = soon ? (on ? "Keeping in a moment. Tap again to cancel." : "Removing in a moment. Tap again to cancel.") : waiting ? (keepError ? "Waiting to send: " + keepError + ". It'll try again." : navigator.onLine ? "Sending…" : "Waiting for a signal to send.") : on ? "In your sheet. Tap to remove it." : ""; k.note.className = waiting && keepError ? "bad" : "";
 }
 function sheetInfo(msg){ const s = $("sheetinfo"); s.replaceChildren(msg + " "); const b = el("button", sheetUrl ? "Change sheet" : "Connect a sheet"); b.type = "button"; b.addEventListener("click", showSheetSetup); s.append(b); }
 function showSheetSetup(){ $("sheetset").hidden = false; $("sheeturl").value = sheetUrl; $("sheetmsg").textContent = ""; $("sheetset").scrollIntoView({ block:"start" }); $("sheeturl").focus(); }
@@ -974,6 +976,21 @@ const sM = (id, title, writers) => { if (!SONGS.has(id)) SONGS.set(id, { uid:id,
 const isKeptS = so => so.keys.some(k => kept.has(k)) || (so.mbid && kept.has(so.mbid));
 const viaNow = () => trail.map(x => x.name).join(" › ");
 function needMb(so){ if (so.mbid || so.i == null || !L.ready || so.mbP) return so.mbP; so.mbP = lmbid("w", so.i).then(id => { so.mbid = id; if (!so.keys.includes(id)) so.keys.push(id); paintKeep(); return id; }).catch(() => null); return so.mbP; }
+/* Settle, then send (Dec 14): a tap changes what you WANT at once; about 2 s after the last tap the difference goes to
+   the sheet in one batch (adds, then removes). A tap and its undo cancel out and nothing is sent. Leaving the page sends
+   at once. Reads from the sheet never repaint a song that has a change waiting. (Precedent: autosave, Gmail's undo send.) */
+const want = new Map(), SETTLE = 2000; let settleT = 0;
+const wKey = so => so.uid || so.keys[0];
+const shownKept = so => { const w = want.get(wKey(so)); return w ? w.on : isKeptS(so); };
+const isPending = so => want.has(wKey(so));
+function toggleKeep(so){ const k = wKey(so), w = want.get(k), cur = w ? w.on : isKeptS(so);
+  if (w){ w.on = !w.on; if (w.on === w.base) want.delete(k); } else want.set(k, { so, on:!cur, base:cur, via:viaNow() });
+  clearTimeout(settleT); if (want.size) settleT = setTimeout(settle, SETTLE); paintKeep(); }
+function settle(){ clearTimeout(settleT); if (!want.size) return; const all = [...want.values()]; want.clear();
+  const byVia = new Map(); for (const w of all) if (w.on) byVia.set(w.via, [...(byVia.get(w.via) || []), w.so]);
+  for (const [via, l] of byVia) keepSongs(l, via);
+  const rm = all.filter(w => !w.on).map(w => w.so); if (rm.length) removeSongs(rm); paintKeep(); }
+addEventListener("pagehide", settle); document.addEventListener("visibilitychange", () => { if (document.hidden) settle(); });
 function keepSongs(list, via){
   const add = list.filter(so => !isKeptS(so));
   for (const so of add){ const it = { id:"k-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7), title:so.title, writers:so.writers, via, mbid:so.mbid || "", i:so.i ?? null, ver:L.ver || "", at:Date.now() };
@@ -1013,11 +1030,11 @@ async function removeSongs(list, mode = "safe"){
 const toggles = new Set();
 function keepToggle(so, ctx){
   const b = el("button", null, "kt"), t = { so, b, ctx }; b.type = "button"; toggles.add(t);
-  b.addEventListener("click", e => { e.stopPropagation(); if (ctx?.on) return ctx.flip(so); if (isKeptS(so)) return removeSongs([so]);
-    if (!sheetUrl) return kmsg("Connect your sheet first, then tap ＋ again.", [btn("Connect", () => { kmsg(""); showSheetSetup(); }, true)]); keepSongs([so], viaNow()); });
+  b.addEventListener("click", e => { e.stopPropagation(); if (ctx?.on) return ctx.flip(so);
+    if (!sheetUrl) return kmsg("Connect your sheet first, then tap ＋ again.", [btn("Connect", () => { kmsg(""); showSheetSetup(); }, true)]); toggleKeep(so); });
   needMb(so); paintT(t); return b;
 }
-function paintT(t){ if (t.b.isConnected) t.shown = true; const on = isKeptS(t.so), w = t.b.parentNode; if (w) w.classList.toggle("kept", on);
+function paintT(t){ if (t.b.isConnected) t.shown = true; const on = shownKept(t.so), w = t.b.parentNode; if (w){ w.classList.toggle("kept", on); w.classList.toggle("pending", isPending(t.so)); }
   if (t.ctx?.on){ const p = t.ctx.picked.has(t.so.uid); t.b.textContent = p ? "☑" : "☐"; t.b.className = "kt sel" + (p ? " on" : ""); t.b.setAttribute("aria-pressed", String(p)); t.b.setAttribute("aria-label", (p ? "Unselect " : "Select ") + t.so.title); }
   else { t.b.textContent = on ? "✓" : "＋"; t.b.className = "kt" + (on ? " kept" : ""); t.b.removeAttribute("aria-pressed"); t.b.setAttribute("aria-label", (on ? "Remove from your sheet: " : "Keep: ") + t.so.title); } }
 function songRow(name, note, go, id, so, ctx){ const w = el("div", null, "srow"), r0 = row(name, note, go, id), t = keepToggle(so, ctx); w.append(r0, t); paintT([...toggles].find(x => x.b === t)); return w; }
