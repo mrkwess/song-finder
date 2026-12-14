@@ -43,8 +43,8 @@ function draw(){ for (const [id, list] of [["A", A], ["B", B]]){ const box = $(i
 draw();
 const lists = { A, B }, line = Object.assign(document.createElement("div"), { className:"dropline" });
 const g = Gestures.attach({
-  item:"[data-g]", kind:() => "row",
-  map:{ row:{ swipeLeft:"remove", swipeRight:"star", hold:"menu", holdMove:"drag" } },
+  // the test page plays with every gesture: construct, plus its own overrides (what a custom profile would be)
+  profile:"construct", gestures:{ swipeRight:"star", hold:"menu" }, item:"[data-g]", kind:() => "row",
   actions:{
     remove:{ label:() => "Remove", tone:"bad", run:r => { const L = r.dataset.g === "A" ? A : B; L.splice(L.indexOf(r.dataset.t), 1); log("swipe left: removed " + r.dataset.t); draw(); } },
     star:{ label:r => stars.has(r.dataset.t) ? "Unstar" : "Star", tone:"go", run:r => { const t = r.dataset.t; stars.has(t) ? stars.delete(t) : stars.add(t); log("swipe right: star " + t); draw(); } },

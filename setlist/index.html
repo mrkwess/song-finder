@@ -986,12 +986,12 @@ function traceInit(){
 function gesturesInit(){
   DRAG.line = el("div", { class:"dropline" });
   Gestures.attach({
-    item:"[data-drag]", enabled:() => view.v === "show" && !SSEL.on,
+    profile:"construct", item:"[data-drag]", enabled:() => view.v === "show" && !SSEL.on,
     kind:r => r.dataset.drag === "stage" ? "staged" : r.dataset.key ? "song" : "empty",
-    map:{ song:{ swipeLeft:"toStaging" }, empty:{ swipeLeft:"removeSlot" }, staged:{ swipeLeft:"outOfShow" } },
-    actions:{ toStaging:{ label:() => "Back to staging", tone:"go", run:rowAction },
-      removeSlot:{ label:() => "Remove slot", tone:"bad", run:rowAction },
-      outOfShow:{ label:() => "Take out of the show", tone:"bad", run:rowAction } },
+    // "remove" means: a set's song goes back to staging, an empty slot goes, a staged song leaves the show
+    actions:{ remove:{ song:{ label:() => "Back to staging", tone:"go", run:rowAction },
+      empty:{ label:() => "Remove slot", tone:"bad", run:rowAction },
+      staged:{ label:() => "Take out of the show", tone:"bad", run:rowAction } } },
     drag:{ aim(row, x, y){ DRAG.src = row; DRAG.x = x; DRAG.y = y; aim(); return DRAG.to; }, clear:clearAim,
       drop(row, to){ DRAG.src = row; DRAG.to = to; drop(); } },
     store:"sb.gestures" });
@@ -1000,9 +1000,8 @@ function gesturesInit(){
 // The home list's map: swipe left deletes a show (with Undo). No hold or drag here, so holding then moving scrolls.
 // Runs with either gesture code (the ?old switch covers the show page only).
 function homeGesturesInit(){ if (!window.Gestures) return;
-  Gestures.attach({ item:"[data-show]", enabled:() => view.v === "home" && !HSEL.on,
-    kind:() => "show", map:{ show:{ swipeLeft:"deleteShow", holdMove:null } },
-    actions:{ deleteShow:{ label:() => "Delete show", tone:"bad", run:swipeDeleteShow } } }); }
+  Gestures.attach({ profile:"construct", item:"[data-show]", enabled:() => view.v === "home" && !HSEL.on,
+    actions:{ remove:{ label:() => "Delete show", tone:"bad", run:swipeDeleteShow } } }); }   // no drag here, so holding then moving scrolls
 
 /* ---------- stage: one hand, dark, no signal needed. "Next" is the stopwatch. ---------- */
 let tick = 0;
