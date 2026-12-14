@@ -7,12 +7,16 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,san
 h1{font-size:20px;margin:0}.mut{color:var(--mut);font-size:14px}.card{background:var(--s);border:1px solid var(--line);border-radius:10px}
 .row{padding:10px 4px;border-top:1px solid var(--line)}.row:first-child{border-top:0}
 button.p{font:inherit;font-size:14px;padding:6px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:start}.grid2>.box.open{grid-column:1/-1}
+.dots{display:flex;gap:5px}.dots i{width:9px;height:9px;border-radius:50%;background:var(--acc)}.dots i.e{background:none;border:1.5px solid var(--mut)}
 #log{position:fixed;left:0;right:0;bottom:0;max-height:150px;overflow:auto;background:var(--s);border-top:1px solid var(--line);font:13px/1.4 ui-monospace,monospace;padding:6px 10px}
 </style></head><body><main>
 <h1>Box test</h1>
 <p class="mut">Tries <code>box.js</code> on its own. Tap a header to fold; ⋯ for actions; ⚠ opens its own thing. Open/closed is remembered on this device (reload to see).</p>
 <p style="display:flex;gap:6px"><button class="p" id="ex" type="button">Expand all</button> <button class="p" id="co" type="button">Collapse all</button><span style="flex:1"></span><button class="p" id="pm" type="button" aria-label="Page actions">⋯</button></p>
 <div id="boxes" style="display:grid;gap:10px"></div>
+<p class="mut">Tiles (profile "tile"): tap a closed tile anywhere to open; tap the open header to close. The two-column grid here is plain CSS, standing in for layout.js.</p>
+<div id="tiles" class="grid2"></div>
 </main><div id="log"></div>
 <script src="../box.js"></script>
 <script>
@@ -25,6 +29,11 @@ $("boxes").append(
   Box.make({ scope:"lab", id:"details", name:"Details", status:"Fri 19 Dec · 3:00", open:true, body:rows("details", ["Date", "Place"]) }),
   Box.make({ scope:"lab", id:"one", name:"Set 1", status:"2/3 · 11:30 of 20", warn:{ n:1, label:"1 to check", run:() => log("warn one") }, menu:menu("Set 1"), body:rows("one", ["Alison", "Angie", "Empty slot"]) }),
   Box.make({ scope:"lab", id:"two", name:"Set 2", lead:Object.assign(document.createElement("input"), { type:"checkbox", id:"lead2", ariaLabel:"Pick Set 2" }), status:"0/3 · empty", menu:() => menu("Set 2"), body:rows("two", ["Empty slot", "Empty slot", "Empty slot"]) }));
+const dots = pat => () => { const d = document.createElement("div"); d.className = "dots"; for (const c of pat){ const i = document.createElement("i"); if (c === "o") i.className = "e"; d.append(i); } return d; };
+$("tiles").append(
+  Box.make({ scope:"lab", id:"t1", profile:"tile", name:"Set 1", status:"4/5 · 18:20 of 45", warn:{ n:2, label:"2 to check", run:() => log("warn t1") }, menu:menu("Tile 1"), tile:dots("xxxxo"), body:rows("t1", ["Alison", "Angie", "Jolene", "Wild horses", "Empty slot"]) }),
+  Box.make({ scope:"lab", id:"t2", profile:"tile", name:"Set 2", status:"0/3 · empty", menu:menu("Tile 2"), tile:dots("ooo"), body:rows("t2", ["Empty slot", "Empty slot", "Empty slot"]) }),
+  Box.make({ scope:"lab", id:"t3", profile:"tile", name:"Set 3", status:"3/3 · 14:05 of 15", tile:dots("xxx"), body:rows("t3", ["Creep", "Hallelujah", "Zombie"]) }));
 $("pm").onclick = () => Box.menu($("pm"), [{ label:"Expand all", run:() => Box.setAll("lab", true) }, { label:"Collapse all", run:() => Box.setAll("lab", false) }]);
 $("ex").onclick = () => Box.setAll("lab", true); $("co").onclick = () => Box.setAll("lab", false);
 </script></body></html>

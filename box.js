@@ -17,11 +17,21 @@
      o.attrs    extra attributes for the <section> (data-* for the page's own use)
      o.lead     a node put before the name in the header (e.g. a checkbox while the page selects whole boxes)
      o.onToggle (open) → called after a fold or unfold by the user
+     o.profile  "row" (default) or "tile": see PROFILES below
+     o.tile     () → a node shown only while a tile is closed (e.g. one dot per slot); ignored by "row"
    Box.isOpen(scope, id, dflt) · Box.setOpen(scope, id, open): remembered, and applied if the box is on the page
    Box.setAll(scope, open): every box of that scope on the page · Box.closeMenu()
-   Box.menu(button, items): the same ⋯ menu for a ⋯ that isn't on a box (a page's own header); opens under the button */
+   Box.menu(button, items): the same ⋯ menu for a ⋯ that isn't on a box (a page's own header); opens under the button
+
+   PROFILES (Dec 14, the layout engine's second real use; ENGINES.md). A profile says how a box looks and what opens it.
+     row   a full-width strip: tap the header to fold (what every box did before profiles; unchanged)
+     tile  closed = a compact card for a grid (name, then status on its own line, ⚠ and ⋯ at the top right, o.tile under);
+           tap anywhere on a closed tile opens it (not its ⚠, ⋯ or lead); open = the same header line and body as a row,
+           tap the header to close. Precedent: home-screen widgets and Trello cards; how it's built, a class on the box.
+     Where a tile sits and how wide it is open is the layout engine's job (layout.js), never this one's. */
 (function(){
 "use strict";
+const PROFILES = { row:{ tapAnywhere:false }, tile:{ tapAnywhere:true } };
 const lsGet = k => { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch { return null; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
 const KEY = s => "box." + s;
@@ -41,6 +51,9 @@ const css = el("style", null, `
 .box>.boxb{border-top:1px solid var(--line,#d9dfdb);padding:6px 12px 12px}.box:not(.open)>.boxb{display:none}
 .boxpop{position:absolute;right:6px;top:100%;z-index:40;min-width:200px;background:var(--s,#fff);border:1px solid var(--line,#d9dfdb);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.16);padding:6px;display:flex;flex-direction:column}
 .boxpop button{text-align:left;min-height:44px;padding:0 12px;border:0;border-radius:6px;background:none;color:inherit;font:inherit;font-size:15px;cursor:pointer}
+.box.tile:not(.open)>.boxh{align-items:flex-start}.box.tile:not(.open) .boxt{flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;min-height:56px;padding:6px 8px}
+.box.tile:not(.open) .boxt .chev{display:none}.box.tile:not(.open) .boxt b{white-space:normal;overflow-wrap:anywhere}.box.tile:not(.open) .boxt .boxs{white-space:normal}
+.box.tile:not(.open){cursor:pointer}.box>.boxx{padding:0 10px 10px}.box.open>.boxx{display:none}
 .boxpop button:hover{background:var(--soft,#e3efed)}.boxpop button.bad{color:var(--bad,#b24a3b)}.boxpop button.sep{border-top:1px solid var(--line,#d9dfdb);border-radius:0}`);
 let styled = false;
 const CHEV = '<svg class="chev" viewBox="0 0 14 14" aria-hidden="true"><path d="M5 3l4 4-4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -59,7 +72,8 @@ function openMenu(btn, head, items){ const was = pop && pop.btn === btn; closeMe
 
 const style = () => { if (!styled){ document.head.append(css); styled = true; } };
 function make(o){ style();
-  const sec = el("section", { class:"box card", "data-box":o.id, "data-box-scope":o.scope, ...(o.attrs || {}) });
+  const pk = PROFILES[o.profile] ? o.profile : "row", P = PROFILES[pk];
+  const sec = el("section", { class:"box card" + (pk === "row" ? "" : " " + pk), "data-box-profile":pk, "data-box":o.id, "data-box-scope":o.scope, ...(o.attrs || {}) });
   const body = el("div", { class:"boxb" }), t = el("button", { type:"button", class:"boxt", "aria-expanded":"false" });
   t.innerHTML = CHEV; t.append(el("b", null, o.name), o.status ? el("span", { class:"boxs" }, o.status) : "");
   const head = el("div", { class:"boxh" }, o.lead || "", t);
@@ -67,9 +81,13 @@ function make(o){ style();
   const items = typeof o.menu === "function" ? null : o.menu || [];
   if (typeof o.menu === "function" || items.length){ const b = el("button", { type:"button", class:"boxm", "aria-label":"Actions on " + o.name, "aria-haspopup":"menu", "aria-expanded":"false" }, "⋯");
     b.addEventListener("click", () => openMenu(b, head, typeof o.menu === "function" ? o.menu() : items)); head.append(b); }
-  sec.append(head, body);
-  sec._box = { fill(open){ sec.classList.toggle("open", open); t.setAttribute("aria-expanded", String(open)); body.replaceChildren(...(open ? [o.body ? o.body() : []].flat(9).filter(Boolean) : [])); }, o };
-  t.addEventListener("click", () => { const v = !sec.classList.contains("open"); remember(o.scope, o.id, v); sec._box.fill(v); o.onToggle && o.onToggle(v); });
+  const extra = pk === "tile" && o.tile ? el("div", { class:"boxx" }) : null;
+  sec.append(head, ...(extra ? [extra] : []), body);
+  sec._box = { fill(open){ if (extra) extra.replaceChildren(...(open ? [] : [o.tile()].flat(9).filter(Boolean))); sec.classList.toggle("open", open); t.setAttribute("aria-expanded", String(open)); body.replaceChildren(...(open ? [o.body ? o.body() : []].flat(9).filter(Boolean) : [])); }, o };
+  const toggle = () => { const v = !sec.classList.contains("open"); remember(o.scope, o.id, v); sec._box.fill(v); o.onToggle && o.onToggle(v); };
+  t.addEventListener("click", toggle);
+  // a closed tile opens from a tap anywhere on it, except its own buttons (⚠, ⋯), its lead and an open menu
+  if (P.tapAnywhere) sec.addEventListener("click", e => { if (sec.classList.contains("open") || e.target.closest(".boxt,.boxw,.boxm,.boxpop,input,select,textarea,a") || (o.lead && o.lead.contains(e.target))) return; toggle(); });
   sec._box.fill(isOpen(o.scope, o.id, o.open));
   return sec; }
 
@@ -81,5 +99,5 @@ function menu(btn, items){ style(); const p = btn.parentElement; if (getComputed
 
 function setOpen(scope, id, open){ remember(scope, id, open); for (const s of document.querySelectorAll("[data-box-scope]")) if (s.dataset.boxScope === scope && s.dataset.box === id && s._box && s.classList.contains("open") !== open) s._box.fill(open); }
 
-window.Box = { make, isOpen, setOpen, setAll, closeMenu, menu };
+window.Box = { make, isOpen, setOpen, setAll, closeMenu, menu, PROFILES };
 })();
