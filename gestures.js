@@ -1,7 +1,7 @@
 /* Gestures: recognizes touch and mouse gestures on list rows and hands each one to a named action.
-   It knows nothing about songs or shows. A page says which rows take gestures, what kind of row each is,
-   which action each gesture runs for that kind, and what the actions do. Defaults follow the conventions
-   of phone apps everywhere (notion 34); anything else is a choice the page writes into its map.
+   It knows nothing about songs or shows. A page picks a profile, says which rows take gestures, what kind of row
+   each is, and what each intent does. Profiles follow the conventions of phone apps everywhere (notion 34);
+   anything else is a tweak the page writes down (o.gestures).
 
    PROFILES (Dec 14). A profile says what each gesture MEANS (an intent: "remove", "drag", "next"…) and how it feels
    (hold time, swipe distance, flick speed). A page says what each intent DOES on its rows. One engine, many profiles,
@@ -10,19 +10,18 @@
      Gestures.attach({ profile:"construct", gestures:{ swipeRight:"star" } (the page's own tweaks), item, kind, enabled, drag, store,
        actions:{ intent:{ label, tone, run } | intent:{ kind:{ label, tone, run }, … } } })
      o.store (a localStorage key) can hold { gesture: intent } overrides laid on the profile: a settings screen's hook.
-   The older form, o.map (kind → gesture → action name), still works until every page has moved to profiles.
 
    Gestures.attach(o) → { detach(), map, profile }
      o.item        CSS selector for rows that take gestures, e.g. "[data-drag]".
      o.enabled()   false turns everything off for the moment (e.g. while the page is in select mode).
-     o.kind(row)   the row's kind: a key into the map, e.g. "song", "empty", "staged".
-     o.map         { kind: { swipeLeft, swipeRight, hold, holdMove } } → action names, or null for nothing.
-                   Missing entries come from Gestures.DEFAULTS. o.store (a localStorage key) can hold overrides
-                   in the same shape, laid on top: the hook a settings screen would use. Nothing writes it yet.
-     o.actions     { name: { label(row) → text shown under a swipe, tone:"go"|"bad", run(row) } }
+     o.kind(row)   the row's kind, e.g. "song", "empty", "staged", when an intent does different things per kind.
+     o.profile     a key into Gestures.PROFILES ("construct" if left out). o.gestures: the page's tweaks, { gesture: intent or null }.
+     o.store       a localStorage key holding { gesture: intent } overrides, laid on top: a settings screen's hook. Nothing writes it yet.
+     o.actions     { intent: { label(row) → text shown under a swipe, tone:"go"|"bad", run(row) } }, or { intent: { kind: {…} } }.
+                   "drag" is the one intent that isn't an action: it uses o.drag.
      o.drag        what "drag" means on this page: { aim(row, x, y) → target or null (and draw where it would land),
                    clear() (remove those marks), drop(row, target) }.
-     o.holdMs      hold time before a row lifts (350). o.swipeAt: share of the row's width a swipe must pass (0.4).
+     o.holdMs      hold time before a row lifts (the profile's, 350). o.swipeAt: share of the row's width a swipe must pass (0.4).
      o.flick       a fast flick completes a swipe short of swipeAt, as in Gmail: { speed: px/ms at release (0.3, i.e. 300 px/s;
                    Android's own escape velocity is lower, 120 dp/s), min: share of the row's width it must still cover (0.1) }. Measured over the last 100 ms of the move.
      o.edge        px at each side of the screen left to the phone's own Back gesture (24).
@@ -42,7 +41,6 @@
    Desktop keys (Delete, Esc) aren't handled here yet. */
 (function(){
 "use strict";
-const DEFAULTS = { swipeLeft:null, swipeRight:null, hold:null, holdMove:"drag" };
 // gesture → intent, plus feel. construct: building something (the set builder): rows swipe away, hold to drag.
 const PROFILES = {
   construct:{ gestures:{ swipeLeft:"remove", swipeRight:null, hold:null, holdMove:"drag" },
@@ -52,18 +50,13 @@ const lsGet = k => { try { return JSON.parse(localStorage.getItem(k) || "null");
 function attach(o){
   // rows scroll vertically only: the browser never claims a sideways move, so it stays ours to read
   const css = document.createElement("style"); css.textContent = o.item + "{touch-action:pan-y}"; document.head.append(css);
-  const prof = o.map ? null : PROFILES[o.profile || "construct"], F = prof ? prof.feel : {};
+  const prof = PROFILES[o.profile || "construct"], F = prof.feel;
   const holdMs = o.holdMs || F.holdMs || 350, swipeAt = o.swipeAt || F.swipeAt || 0.4, edge = o.edge ?? F.edge ?? 24, flick = { speed:0.3, min:0.1, ...F.flick, ...o.flick };
   const over = o.store ? lsGet(o.store) || {} : {}, map = {};
   // what an intent does on this row: one action for every kind, or one per kind
   const act = (row, a) => { const x = o.actions[a]; return !x ? null : x.run ? x : o.kind ? x[o.kind(row)] || null : null; };
-  let want;
-  if (prof){ Object.assign(map, prof.gestures, o.gestures, over);   // profile, then the page's tweaks, then stored overrides ({ gesture: intent })
-    want = (row, g) => { const a = map[g]; return !a ? null : a === "drag" ? (o.drag ? a : null) : act(row, a) ? a : null; }; }
-  else { // the older form: kind → gesture → action name, over the defaults, then any stored overrides
-    const kinds = new Set([...Object.keys(o.map || {}), ...Object.keys(over)]);
-    for (const k of kinds) map[k] = { ...DEFAULTS, ...(o.map || {})[k], ...over[k] };
-    want = (row, g) => { const m = map[o.kind(row)] || DEFAULTS; const a = m[g]; return a && (a === "drag" || o.actions[a]) ? a : null; }; }
+  Object.assign(map, prof.gestures, o.gestures, over);   // profile, then the page's tweaks, then stored overrides ({ gesture: intent })
+  const want = (row, g) => { const a = map[g]; return !a ? null : a === "drag" ? (o.drag ? a : null) : act(row, a) ? a : null; };
 
   const S = { row:null, sx:0, sy:0, x:0, y:0, touch:false, onBtn:false, t:0, lifted:false, moved:false, ghost:null, dx:0, dy:0, raf:0, target:null, swipe:null, eat:0 };
   const reset = () => { clearTimeout(S.t); S.row = null; };
@@ -128,8 +121,8 @@ function attach(o){
     ["click", e => { if (S.eat && Date.now() - S.eat < 250){ S.eat = 0; e.stopPropagation(); e.preventDefault(); } }, true],   // the release isn't also a tap
     ["contextmenu", e => { if (S.lifted || S.row) e.preventDefault(); }]];
   for (const [t, f, opt] of L) document.addEventListener(t, f, opt);
-  return { map, profile:prof ? o.profile || "construct" : null, detach(){ cancel(); css.remove(); for (const [t, f, opt] of L) document.removeEventListener(t, f, opt); } };
+  return { map, profile:o.profile || "construct", detach(){ cancel(); css.remove(); for (const [t, f, opt] of L) document.removeEventListener(t, f, opt); } };
 }
 
-window.Gestures = { attach, DEFAULTS, PROFILES };
+window.Gestures = { attach, PROFILES };
 })();
