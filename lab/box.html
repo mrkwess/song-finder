@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Box test</title><style>
+:root{--bg:#f4f5f2;--s:#fff;--ink:#1d2421;--mut:#5d6a64;--line:#d9dfdb;--acc:#1f6f6b;--soft:#e3efed;--bad:#b24a3b;--warn:#a86a12}
+@media(prefers-color-scheme:dark){:root{--bg:#141917;--s:#1c2320;--ink:#e6ece9;--mut:#9aa8a1;--line:#2e3833;--acc:#5fb3ad;--soft:#1f3331;--bad:#e58a7b;--warn:#e0a84a;color-scheme:dark}}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,sans-serif}main{max-width:640px;margin:0 auto;padding:16px 14px 200px;display:grid;gap:10px}
+h1{font-size:20px;margin:0}.mut{color:var(--mut);font-size:14px}.card{background:var(--s);border:1px solid var(--line);border-radius:10px}
+.row{padding:10px 4px;border-top:1px solid var(--line)}.row:first-child{border-top:0}
+button.p{font:inherit;font-size:14px;padding:6px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+#log{position:fixed;left:0;right:0;bottom:0;max-height:150px;overflow:auto;background:var(--s);border-top:1px solid var(--line);font:13px/1.4 ui-monospace,monospace;padding:6px 10px}
+</style></head><body><main>
+<h1>Box test</h1>
+<p class="mut">Tries <code>box.js</code> on its own. Tap a header to fold; ⋯ for actions; ⚠ opens its own thing. Open/closed is remembered on this device (reload to see).</p>
+<p><button class="p" id="ex" type="button">Expand all</button> <button class="p" id="co" type="button">Collapse all</button></p>
+<div id="boxes" style="display:grid;gap:10px"></div>
+</main><div id="log"></div>
+<script src="../box.js"></script>
+<script>
+"use strict";
+const $ = id => document.getElementById(id), log = t => { const p = document.createElement("div"); p.textContent = t; $("log").prepend(p); };
+window.built = {};   // how many times each body was built (bodies are built only while open)
+const rows = (id, list) => () => { built[id] = (built[id] || 0) + 1; return list.map(t => { const d = document.createElement("div"); d.className = "row"; d.textContent = t; return d; }); };
+const menu = name => [{ label:"Rename " + name, run:() => log("rename " + name) }, { label:"Delete " + name, tone:"bad", sep:true, run:() => log("delete " + name) }];
+$("boxes").append(
+  Box.make({ scope:"lab", id:"details", name:"Details", status:"Fri 19 Dec · 3:00", open:true, body:rows("details", ["Date", "Place"]) }),
+  Box.make({ scope:"lab", id:"one", name:"Set 1", status:"2/3 · 11:30 of 20", warn:{ n:1, label:"1 to check", run:() => log("warn one") }, menu:menu("Set 1"), body:rows("one", ["Alison", "Angie", "Empty slot"]) }),
+  Box.make({ scope:"lab", id:"two", name:"Set 2", status:"0/3 · empty", menu:() => menu("Set 2"), body:rows("two", ["Empty slot", "Empty slot", "Empty slot"]) }));
+$("ex").onclick = () => Box.setAll("lab", true); $("co").onclick = () => Box.setAll("lab", false);
+</script></body></html>

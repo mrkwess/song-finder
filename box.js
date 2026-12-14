@@ -1,0 +1,76 @@
+/* Box: every part of a page is a box that folds. It knows nothing about songs or shows (notion 58: mechanism here,
+   meaning in the page). Agreed Dec 14 (notion 59, controls live with what they affect):
+     header = ▸ name · short status · ⚠n (its own button) · ⋯ (actions on the whole box)
+     body   = everything that acts on the box's contents, and the details; built only while the box is open
+   Open/closed is remembered on this device per scope (e.g. one show), with Expand all / Collapse all as the reset.
+   Precedent: what the user sees, section folds in Material cards and Notion toggles; how it's built, VS Code's views
+   and Figma's layers keep fold state per container and offer collapse all.
+
+   Box.make(o) → <section>
+     o.scope    where the open/closed state is kept, e.g. "show:sh-12" (localStorage "box.<scope>")
+     o.id       the box's id within the scope, e.g. "details", "set:2", "stage"
+     o.name     shown bold in the header; o.status: short text after it (concise or symbolic)
+     o.open     open by default when nothing is remembered (false if left out)
+     o.warn     { n, label, run }: a ⚠n button in the header (n 0 or missing: none); run() opens what it's about
+     o.menu     [{ label, run, tone:"bad", sep:true }] or a function returning them: the ⋯ button (none if empty)
+     o.body     () → a node or an array of nodes, called each time the box opens
+     o.attrs    extra attributes for the <section> (data-* for the page's own use)
+     o.onToggle (open) → called after a fold or unfold by the user
+   Box.isOpen(scope, id, dflt) · Box.setAll(scope, open): every box of that scope on the page · Box.closeMenu() */
+(function(){
+"use strict";
+const lsGet = k => { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch { return null; } };
+const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+const KEY = s => "box." + s;
+const isOpen = (scope, id, dflt) => { const s = lsGet(KEY(scope)) || {}; return id in s ? !!s[id] : !!dflt; };
+const remember = (scope, id, v) => { const s = lsGet(KEY(scope)) || {}; s[id] = !!v; lsSet(KEY(scope), s); };
+function el(tag, props, ...kids){ const e = document.createElement(tag);
+  for (const k in props || {}){ const v = props[k]; if (v == null || v === false) continue; if (k.startsWith("on")) e.addEventListener(k.slice(2), v); else e.setAttribute(k, v === true ? "" : v); }
+  for (const c of kids.flat(9)) if (c != null && c !== false) e.append(c.nodeType ? c : String(c)); return e; }
+
+const css = el("style", null, `
+.box{padding:0;overflow:visible}.box>.boxh{display:flex;align-items:center;gap:2px;padding:2px 4px 2px 2px;position:relative}
+.boxt{flex:1;min-width:0;min-height:48px;display:flex;align-items:center;gap:8px;border:0;background:none;padding:0 8px;text-align:left;color:inherit;font:inherit;cursor:pointer}
+.boxt .chev{flex:none;width:14px;height:14px;transition:transform .15s}.box.open>.boxh .chev{transform:rotate(90deg)}
+.boxt b{font-size:17px;white-space:nowrap}.boxt .boxs{font-size:13px;color:var(--mut,#5d6a64);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.boxw{border:0;background:none;color:var(--warn,#a86a12);font-weight:700;font-size:14px;min-height:44px;padding:0 8px;flex:none;cursor:pointer}
+.boxm{width:44px;height:44px;border:0;border-radius:8px;background:none;color:var(--mut,#5d6a64);font-size:20px;padding:0;flex:none;cursor:pointer}
+.box>.boxb{border-top:1px solid var(--line,#d9dfdb);padding:6px 12px 12px}.box:not(.open)>.boxb{display:none}
+.boxpop{position:absolute;right:6px;top:100%;z-index:40;min-width:200px;background:var(--s,#fff);border:1px solid var(--line,#d9dfdb);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.16);padding:6px;display:flex;flex-direction:column}
+.boxpop button{text-align:left;min-height:44px;padding:0 12px;border:0;border-radius:6px;background:none;color:inherit;font:inherit;font-size:15px;cursor:pointer}
+.boxpop button:hover{background:var(--soft,#e3efed)}.boxpop button.bad{color:var(--bad,#b24a3b)}.boxpop button.sep{border-top:1px solid var(--line,#d9dfdb);border-radius:0}`);
+let styled = false;
+const CHEV = '<svg class="chev" viewBox="0 0 14 14" aria-hidden="true"><path d="M5 3l4 4-4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+// ---- the ⋯ menu: one open at a time; closes on a tap outside, Esc, or picking an item
+let pop = null;
+function closeMenu(){ if (!pop) return; pop.el.remove(); pop.btn.setAttribute("aria-expanded", "false"); pop = null;
+  document.removeEventListener("pointerdown", outside, true); document.removeEventListener("keydown", esc, true); }
+const outside = e => { if (pop && !pop.el.contains(e.target) && e.target !== pop.btn) closeMenu(); };
+const esc = e => { if (e.key === "Escape"){ e.stopPropagation(); closeMenu(); } };
+function openMenu(btn, head, items){ const was = pop && pop.btn === btn; closeMenu(); if (was) return;
+  const m = el("div", { class:"boxpop", role:"menu" }, items.map(it => el("button", { type:"button", role:"menuitem", class:[it.tone === "bad" ? "bad" : "", it.sep ? "sep" : ""].join(" ").trim() || null,
+    onclick:() => { closeMenu(); it.run(); } }, it.label)));
+  head.append(m); btn.setAttribute("aria-expanded", "true"); pop = { el:m, btn };
+  document.addEventListener("pointerdown", outside, true); document.addEventListener("keydown", esc, true); }
+
+function make(o){ if (!styled){ document.head.append(css); styled = true; }
+  const sec = el("section", { class:"box card", "data-box":o.id, "data-box-scope":o.scope, ...(o.attrs || {}) });
+  const body = el("div", { class:"boxb" }), t = el("button", { type:"button", class:"boxt", "aria-expanded":"false" });
+  t.innerHTML = CHEV; t.append(el("b", null, o.name), o.status ? el("span", { class:"boxs" }, o.status) : "");
+  const head = el("div", { class:"boxh" }, t);
+  if (o.warn && o.warn.n) head.append(el("button", { type:"button", class:"boxw", "aria-label":o.warn.label || o.warn.n + " to check", onclick:o.warn.run }, "⚠" + o.warn.n));
+  const items = typeof o.menu === "function" ? null : o.menu || [];
+  if (typeof o.menu === "function" || items.length){ const b = el("button", { type:"button", class:"boxm", "aria-label":"Actions on " + o.name, "aria-haspopup":"menu", "aria-expanded":"false" }, "⋯");
+    b.addEventListener("click", () => openMenu(b, head, typeof o.menu === "function" ? o.menu() : items)); head.append(b); }
+  sec.append(head, body);
+  sec._box = { fill(open){ sec.classList.toggle("open", open); t.setAttribute("aria-expanded", String(open)); body.replaceChildren(...(open ? [o.body ? o.body() : []].flat(9).filter(Boolean) : [])); }, o };
+  t.addEventListener("click", () => { const v = !sec.classList.contains("open"); remember(o.scope, o.id, v); sec._box.fill(v); o.onToggle && o.onToggle(v); });
+  sec._box.fill(isOpen(o.scope, o.id, o.open));
+  return sec; }
+
+// Expand all / Collapse all for one scope: the reset for remembered state
+function setAll(scope, open){ for (const s of document.querySelectorAll("[data-box-scope]")) if (s.dataset.boxScope === scope && s._box){ remember(scope, s.dataset.box, open); if (s.classList.contains("open") !== open) s._box.fill(open); } }
+
+window.Box = { make, isOpen, setAll, closeMenu };
+})();
