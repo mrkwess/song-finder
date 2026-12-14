@@ -40,6 +40,11 @@ A fix ships with a test that fails on the commit before it (notion 50).
 - **Server and test in one command** (a server left running from an earlier command is stopped between calls).
 - **Rebuild, don't hoard:** a test for older code gets rebuilt when that code is about to change, against the code as it is then.
 
+- **Look at it:** `python3 shot.py out.png` saves a full-page phone screenshot of the seeded show page (optional JS to run first). Look at every UI step before committing it (notion 51).
+- **An open menu covers what's under it:** a real tap there lands on the menu. To reach a covered button in a test, press it from script (`locator.evaluate("b => b.click()")`) and say why.
+- **Aim past a midline:** a drag that ends exactly on a target's midline is ambiguous (before or after?). Aim clearly past it, the way a finger would.
+- **One test file per port, growing a step at a time** (`sb_boxes.py`): each step adds its checks, run on the commit before (fails) and after (passes).
+
 ## Not yet rebuilt
 
 From the 7 Dec 13 scripts lost with that chat: home Select → Delete n, and Fill from staging. Rebuild when that code next changes.
