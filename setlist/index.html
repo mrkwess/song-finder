@@ -92,7 +92,10 @@ button.sm.on{background:var(--soft);border-color:var(--acc);color:var(--acc);fon
 .dropfill{outline:2px dashed var(--acc);outline-offset:-2px;background:var(--soft)}.drop{min-height:6px;border-radius:8px;position:relative}.drop.dropon{outline:2px dashed var(--acc);background:var(--soft)}.droptip{margin:6px 0;font-size:13px}
 .setnums{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin:8px 0 2px}.setnums label{display:inline-flex;gap:6px;align-items:center;margin:0;font-size:14px;color:var(--mut)}
 .roller .rb{background:var(--bg);color:var(--ink);border:1px solid var(--line)}.roller .rv{color:var(--ink);font-size:16px}.roller .rin{background:var(--bg);color:var(--ink);border:1px solid var(--acc);border-radius:6px}
-.setgrid{display:grid;gap:10px;margin-top:4px}
+.setgrid{margin-top:4px}
+.slotdots{display:flex;gap:5px;flex-wrap:wrap}.slotdots i{width:9px;height:9px;border-radius:50%;background:var(--acc)}.slotdots i.e{background:none;border:1.5px solid var(--mut)}
+[data-setbox]:not(.open).dropon{background:var(--soft);box-shadow:inset 0 0 0 2px var(--acc)}
+[data-setbox]:not(.open),[data-setbox]:not(.open) *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .selbar.inbox{margin:4px 0 6px;padding:8px 10px;background:var(--soft);border:1px solid var(--acc);border-radius:8px}
 .boxpick{width:28px;height:28px;margin:0 2px 0 8px;padding:0;border:2px solid var(--mut);border-radius:6px;background:var(--s);color:#fff;font-weight:700;flex:none}.boxpick[aria-pressed=true]{background:var(--acc);border-color:var(--acc)}
 [data-setbox]>.boxh{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}.boxh.dropon{background:var(--soft);box-shadow:inset 0 0 0 2px var(--acc);border-radius:10px}.setline{margin:-6px 0}
@@ -107,6 +110,7 @@ button.sm.on{background:var(--soft);border-color:var(--acc);color:var(--acc);fon
 <script src="../gestures.js"></script>
 <script src="../roller.js"></script>
 <script src="../box.js"></script>
+<script src="../layout.js"></script>
 <script>
 "use strict";
 /* ======================================================================================================
@@ -617,7 +621,8 @@ function show(app){
   app.append(Box.make({ scope, id:"sets", name:"Sets", open:true, status:sets.length ? `${plural(sets.length, "set")} · ${Math.round(played / 60)} min` : "none yet",
     warn:{ n:warnN, label:`Sets: ${plural(warnN, "thing")} to check`, run:() => { const i = iss.findIndex(n => n); if (i >= 0) issuesDlg(id, +sets[i].Set); } },
     menu:[{ label:"Add a set", run:addSet }, ...(sets.length ? [{ label:"Select sets", run:() => startSel(id, "sets") }] : [])],
-    body:() => sets.length ? el("div", { class:"setgrid" }, sets.map((st, i) => setCard(id, st, tot[i], gap)))
+    // the sets as tiles on a grid (layout.js): position = running order; an open set takes the whole row (step B)
+    body:() => sets.length ? (g => { Layout.mount(g, { profile:"grid" }); return g; })(el("div", { class:"setgrid", id:"setgrid" }, sets.map((st, i) => setCard(id, st, tot[i], gap))))
       : el("p", { class:"mut" }, "No sets yet. ", el("button", { type:"button", class:"sm", onclick:addSet }, "Add a set")) }));
   app.append(stagingCard(id, gap));
   paintSel();
@@ -694,7 +699,8 @@ function setCard(id, st, t, gap){
   // a box (box.js): header = Set n · filled/slots · time of target · ⚠n · ⋯ (Delete set); everything acting on its slots is inside
   const delSet = () => { if (list.length && !confirm(`Remove set ${no}? Its songs go back to staging.`)) return;
     editIndex(id, (S, L) => { S.splice(S.findIndex(s => +s.Set === no), 1); L.forEach(s => { if (+s.Set === no){ s.Set = 0; s.Pos = ""; } }); S.forEach((s, j) => { if (+s.Set > no){ L.forEach(x => { if (+x.Set === +s.Set) x.Set = +s.Set - 1; }); s.Set = +s.Set - 1; } }); }, `Set ${no} removed`); };
-  return Box.make({ scope:"show:" + id, id:"set:" + no, name:"Set " + no, attrs:{ "data-setbox":no },
+  return Box.make({ scope:"show:" + id, id:"set:" + no, name:"Set " + no, attrs:{ "data-setbox":no }, profile:"tile",
+    tile:() => el("div", { class:"slotdots", "aria-label":`${filled} of ${list.length} slots filled` }, list.map(x => el("i", { class:x["Entry ID"] ? null : "e" }))),
     status:`${filled}/${list.length} · ${mmss(t.total)}${target ? " of " + target : ""}`,
     warn:{ n:iss.warn.length, label:`Set ${no}: ${plural(iss.warn.length, "thing")} to check`, run:() => issuesDlg(id, no) },
     lead:SSEL.on && SSEL.box === "sets" && SSEL.id === id ? el("button", { type:"button", class:"boxpick", "aria-label":`Select Set ${no}`, "aria-pressed":String(SSEL.keys.has("set:" + no)),
@@ -999,12 +1005,12 @@ function lift(x, y){ const r = DRAG.src; if (!r || !r.isConnected) return; const
   try { navigator.vibrate && navigator.vibrate(15); } catch {}
   follow(); cancelAnimationFrame(DRAG.raf); DRAG.raf = requestAnimationFrame(edgeScroll); }
 function follow(){ DRAG.ghost.style.transform = `translate(${DRAG.x - DRAG.dx}px, ${DRAG.y - DRAG.dy}px)`; aim(); }
-function clearAim(){ for (const h of document.querySelectorAll(".boxh.dropon")) h.classList.remove("dropon"); DRAG.line && DRAG.line.remove(); DRAG.fill && DRAG.fill.classList.remove("dropfill"); DRAG.zone && DRAG.zone.classList.remove("dropon"); DRAG.fill = DRAG.zone = DRAG.to = null; }
+function clearAim(){ for (const h of document.querySelectorAll(".boxh.dropon,[data-setbox].dropon")) h.classList.remove("dropon"); DRAG.line && DRAG.line.remove(); DRAG.fill && DRAG.fill.classList.remove("dropfill"); DRAG.zone && DRAG.zone.classList.remove("dropon"); DRAG.fill = DRAG.zone = DRAG.to = null; }
 // where it would land: { set:0 } staging, { set, fill:pos } an empty slot, { set, index } between songs
 function aim(){ clearAim(); const under = document.elementFromPoint(DRAG.x, DRAG.y), zone = under && under.closest(".drop");
   // a song over a set's header (the set closed or open): it goes to that set's first empty slot, or a new slot at the end (agreed Dec 14)
-  const head = !zone && under && under.closest("[data-setbox] > .boxh"), src0 = DRAG.src;
-  if (head && src0.dataset.key){ const set = +head.parentElement.dataset.setbox; if (set === +src0.dataset.set) return;
+  const sb = !zone && under && under.closest("[data-setbox]"), head = sb && (sb.classList.contains("open") ? under.closest("[data-setbox] > .boxh") : sb), src0 = DRAG.src;
+  if (head && src0.dataset.key){ const set = +head.closest("[data-setbox]").dataset.setbox; if (set === +src0.dataset.set) return;
     head.classList.add("dropon"); DRAG.zone = head; DRAG.to = { set, first:true }; return; }
   if (!zone) return;
   const set = +zone.dataset.set, src = DRAG.src, carrying = !!src.dataset.key;
@@ -1083,6 +1089,15 @@ function setHeadGesturesInit(){ if (!window.Gestures) return; const line = el("d
       clear(){ line.remove(); },
       drop(row, to){ const from = +row.parentElement.dataset.setbox, order = boxes().map(b => +b.dataset.setbox).filter(n => n !== from); order.splice(to.index, 0, from);
         if (order.every((n, i) => n === i + 1)) return; const now = order.indexOf(from) + 1; renumberSets(view.id, order, `Set ${from} is now Set ${now}`); } } }); }
+
+// Set tiles (layout port step B): hold a closed tile anywhere, or an open set's header, then move = reorder the sets,
+// through layout.js (position = order). The grid is rebuilt on every redraw, so the drag helper follows the current one.
+function setGridGesturesInit(){ if (!window.Gestures || !window.Layout) return; let cur = { g:null, d:null };
+  const D = () => { const g = document.getElementById("setgrid"); if (g !== cur.g) cur = { g, d:g && Layout.dragFor(g, { onMove(from, to){
+    const order = [...g.querySelectorAll(":scope > [data-setbox]")].map(b => +b.dataset.setbox), [no] = order.splice(from, 1); order.splice(to, 0, no);
+    renumberSets(view.id, order, `Set ${no} is now Set ${to + 1}`); } }) }; return cur.d; };
+  Gestures.attach({ profile:"construct", gestures:{ swipeLeft:null }, item:Layout.lift("#setgrid"), holdOn:".boxt", enabled:() => view.v === "show" && !SSEL.on, actions:{},
+    drag:{ aim:(row, x, y) => { const d = D(); return d ? d.aim(row, x, y) : null; }, clear:() => { const d = D(); d && d.clear(); }, drop:(row, t) => { const d = D(); d && d.drop(row, t); } } }); }
 
 // The home list's map: swipe left deletes a show (with Undo). No hold or drag here, so holding then moving scrolls.
 // Runs with either gesture code (the ?old switch covers the show page only).
@@ -1176,6 +1191,6 @@ const _call = call; call = async body => body && body.action === "songs" ? _call
 $("syncb").addEventListener("click", () => refresh());
 addEventListener("online", () => refresh());
 try { history.replaceState(view, ""); } catch {}
-reindex(); render(); paintStatus(); refresh(); selectTapInit(); homeGesturesInit(); setHeadGesturesInit(); if (USE_GESTURES_MODULE && window.Gestures){ try { gesturesInit(); } catch (e){ dragInit(); if (TRY_MODULE) traceInit()("gesturesInit failed: " + e.message + " — old code used"); } } else { dragInit(); if (TRY_MODULE) traceInit()("gestures.js NOT loaded — old code used"); }
+reindex(); render(); paintStatus(); refresh(); selectTapInit(); homeGesturesInit(); setGridGesturesInit(); if (USE_GESTURES_MODULE && window.Gestures){ try { gesturesInit(); } catch (e){ dragInit(); if (TRY_MODULE) traceInit()("gesturesInit failed: " + e.message + " — old code used"); } } else { dragInit(); if (TRY_MODULE) traceInit()("gestures.js NOT loaded — old code used"); }
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 </script></body></html>
