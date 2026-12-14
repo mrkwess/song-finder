@@ -98,7 +98,7 @@ button.sm.on{background:var(--soft);border-color:var(--acc);color:var(--acc);fon
 [data-setbox]:not(.open),[data-setbox]:not(.open) *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .selbar.inbox{margin:4px 0 6px;padding:8px 10px;background:var(--soft);border:1px solid var(--acc);border-radius:8px}
 .boxpick{width:28px;height:28px;margin:0 2px 0 8px;padding:0;border:2px solid var(--mut);border-radius:6px;background:var(--s);color:#fff;font-weight:700;flex:none}.boxpick[aria-pressed=true]{background:var(--acc);border-color:var(--acc)}
-[data-setbox]>.boxh{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}.boxh.dropon{background:var(--soft);box-shadow:inset 0 0 0 2px var(--acc);border-radius:10px}.setline{margin:-6px 0}
+[data-setbox]>.boxh{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}.boxh.dropon{background:var(--soft);box-shadow:inset 0 0 0 2px var(--acc);border-radius:10px}
 .showstat{display:flex;gap:12px;flex-wrap:wrap;align-items:baseline;font-size:14px;color:var(--mut);margin:-8px 2px 0}.showstat b{color:var(--ink)}
 .fitline{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:14px;margin:4px 0 2px}
 .fbtn.on{background:var(--soft);border-color:var(--acc);color:var(--acc);font-weight:600}
@@ -1082,20 +1082,10 @@ function gesturesInit(){
     store:"sb.gestures" });
   if (TRY_MODULE){ const say = traceInit(); const g = window.__g = { say }; say("module attached"); } }
 
-// Set headers (box.js): hold then move reorders the sets; the set's own fold button may start the hold (holdOn).
-// No swipe on headers (agreed Dec 14: deleting a whole set is too costly for a stray swipe; Delete set is in its ⋯).
-function setHeadGesturesInit(){ if (!window.Gestures) return; const line = el("div", { class:"dropline setline" });
-  const boxes = () => [...document.querySelectorAll("#app [data-setbox]")];
-  Gestures.attach({ profile:"construct", gestures:{ swipeLeft:null }, item:"[data-setbox] > .boxh", holdOn:".boxt", enabled:() => view.v === "show" && !SSEL.on, actions:{},
-    drag:{ aim(row, x, y){ const me = row.parentElement, list = boxes().filter(b => b !== me); if (!list.length) return null;
-        let i = list.findIndex(b => { const r = b.getBoundingClientRect(); return y < r.top + r.height / 2; }); if (i < 0) i = list.length;
-        if (list[i]) list[i].before(line); else list[list.length - 1].after(line); return { index:i }; },
-      clear(){ line.remove(); },
-      drop(row, to){ const from = +row.parentElement.dataset.setbox, order = boxes().map(b => +b.dataset.setbox).filter(n => n !== from); order.splice(to.index, 0, from);
-        if (order.every((n, i) => n === i + 1)) return; const now = order.indexOf(from) + 1; renumberSets(view.id, order, `Set ${from} is now Set ${now}`); } } }); }
 
 // Set tiles (layout port step B): hold a closed tile anywhere, or an open set's header, then move = reorder the sets,
 // through layout.js (position = order). The grid is rebuilt on every redraw, so the drag helper follows the current one.
+// No swipe on sets (agreed Dec 14: deleting a whole set is too costly for a stray swipe; Delete set is in its ⋯).
 function setGridGesturesInit(){ if (!window.Gestures || !window.Layout) return; let cur = { g:null, d:null };
   const D = () => { const g = document.getElementById("setgrid"); if (g !== cur.g) cur = { g, d:g && Layout.dragFor(g, { onMove(from, to){
     const order = [...g.querySelectorAll(":scope > [data-setbox]")].map(b => +b.dataset.setbox), [no] = order.splice(from, 1); order.splice(to, 0, no);
