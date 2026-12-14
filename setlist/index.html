@@ -256,7 +256,7 @@ function makeFields(){
     { key:"lyrics", label:"Has lyrics", type:"bool", get:filled("Lyrics") },
     { key:"rec", label:"Has recording", type:"bool", get:filled("Recording") },
     { key:"demo", label:"Has demo", type:"bool", get:filled("Demo") },
-    { key:"show", label:"In show", type:"member", options:() => [...DB.Shows].sort((a, b) => String(b.Date).localeCompare(String(a.Date))).map(x => ({ id:x["Show ID"], name:x.Name || "(unnamed)", note:x.Date || "" })),
+    { key:"show", label:"In show", type:"member", options:() => realShows().sort((a, b) => String(b.Date).localeCompare(String(a.Date))).map(x => ({ id:x["Show ID"], name:x.Name || "(unnamed)", note:x.Date || "" })),
       prep:r => { const sets = r.values.map(v => new Set(slotsOf(v.id).map(x => x["Entry ID"]))), inAny = s => sets.some(x => x.has(s.key)); return r.op === "in" ? inAny : s => !inAny(s); } },   // staged or placed
     { key:"shows", label:"Number of shows", short:"shows", type:"number", get:showCount },
     { key:"notes", label:"Notes", type:"text", get:s => s.d.Notes }
@@ -338,6 +338,9 @@ async function pickSongs(qtext, ui){
 
 /* ---------- shows: the index. A show's sets and slots are written as one small block (replace by Show ID). ---------- */
 const showOf = id => DB.Shows.find(s => s["Show ID"] === id);
+// Templates are stored as shows with Type "template" (sets only, no songs). They never appear where shows are listed.
+const isTpl = s => String(s.Type || "").toLowerCase() === "template";
+const realShows = () => DB.Shows.filter(s => !isTpl(s)), templates = () => DB.Shows.filter(isTpl).sort((a, b) => String(a.Name).localeCompare(String(b.Name)));
 const setsOf = id => DB.Sets.filter(s => s["Show ID"] === id).sort((a, b) => a.Set - b.Set);
 const slotsOf = (id, set) => DB.Slots.filter(s => s["Show ID"] === id && (set == null || String(s.Set) === String(set))).sort((a, b) => a.Pos - b.Pos);
 const num = (v, d) => { const n = parseFloat(v); return isFinite(n) ? n : d; };
@@ -353,6 +356,8 @@ function saveIndex(id, sets, slots){
 function editIndex(id, fn, msg){ const before = { sets:setsOf(id).map(s => ({ ...s })), slots:slotsOf(id).map(s => ({ ...s })) };
   const sets = setsOf(id).map(s => ({ ...s })), slots = slotsOf(id).map(s => ({ ...s })); if (fn(sets, slots) === false) return; saveIndex(id, sets, slots); reindex(); render(); if (msg) offerUndo(id, before, msg); }
 let UNDO = null, undoT = 0;
+// a short notice in the same pill as Undo, with nothing to undo
+function toast(msg){ UNDO = null; clearTimeout(undoT); const b = $("undo"); b.hidden = false; b.replaceChildren(el("span", { style:"padding-right:10px" }, msg)); undoT = setTimeout(() => { b.hidden = true; }, 4000); }
 function offerUndo(id, before, msg){ UNDO = { id, before, msg }; clearTimeout(undoT); undoT = setTimeout(() => { UNDO = null; paintUndo(); }, 9000); paintUndo(); }
 function paintUndo(){ const b = $("undo"); if (!UNDO){ b.hidden = true; return; } b.hidden = false;
   b.replaceChildren(el("span", null, UNDO.msg), el("button", { type:"button", class:"sm", onclick:() => { const u = UNDO; UNDO = null; clearTimeout(undoT); saveIndex(u.id, u.before.sets, u.before.slots); reindex(); render(); paintUndo(); } }, "Undo")); }
@@ -402,7 +407,7 @@ const back = (label, v) => el("button", { type:"button", onclick:() => go(v) }, 
 function home(app){
   app.append(el("div", { class:"top" }, el("h1", null, "Set builder"), el("button", { type:"button", onclick:() => go({ v:"library" }) }, "Songs"),
     el("button", { type:"button", class:"main", onclick:() => newShow() }, "New show")));
-  const list = [...DB.Shows].sort((a, b) => String(b.Date).localeCompare(String(a.Date)));
+  const list = realShows().sort((a, b) => String(b.Date).localeCompare(String(a.Date)));
   const c = el("div", { class:"card" }, el("h2", null, "Shows"));
   if (!list.length) c.append(el("p", { class:"mut" }, "No shows yet. Tap New show. Songs come from your master list: keep them in Song finder, then give them a key, tempo and energy under Songs."));
   for (const s of list){ const id = s["Show ID"], n = slotsOf(id).filter(x => +x.Set > 0 && x["Entry ID"]).length, st = poolOf(id).length, bad = setsOf(id).some(x => setIssues(id, +x.Set).warn.length);
@@ -412,10 +417,56 @@ function home(app){
   }
   app.append(c, el("p", { class:"hint" }, `${SONGS.length} song${SONGS.length === 1 ? "" : "s"} in your master list. Everything here works with no signal; changes go to your sheet when there is one.`));
 }
-function newShow(stage){ const id = uid("sh-"), sh = { "Show ID":id, Name:"New show", Type:"show", Date:new Date().toISOString().slice(0, 10), Start:"20:00", "Length (min)":"150", "Gap (sec)":"30", Context:"", Status:"planned" };
-  const S = [{ Set:1, "Target (min)":45, "Flex (min)":5 }, { Set:2, "Target (min)":45, "Flex (min)":5 }], L = (Array.isArray(stage) ? stage : []).map(k => ({ Set:0, "Entry ID":k }));
-  for (const st of S) resizeSlots(id, L, st.Set, fitCount(id, st.Set, st["Target (min)"], 30, L));   // slots from each set's length
+/* New show: start from a template or a custom shape ("2 sets of 45 min"), plus the show's length. Each set's slots come
+   from its length (4:00 a song plus the gap). Optionally save the shape as a template on the way. */
+function newShow(stage){
+  const tpls = templates(), st = { pick:"", sets:2, len:45, flex:5, show:150, auto:true, save:false, tname:"" };
+  const shapeOf = () => { if (st.pick){ const T = setsOf(st.pick); return T.map((x, i) => ({ Set:i + 1, "Target (min)":num(x["Target (min)"], 45), "Flex (min)":num(x["Flex (min)"], 0) })); }
+    return Array.from({ length:st.sets }, (_, i) => ({ Set:i + 1, "Target (min)":st.len, "Flex (min)":st.flex })); };
+  const autoShow = S => { const music = S.reduce((a, x) => a + x["Target (min)"], 0); return Math.ceil((music + 15 * Math.max(0, S.length - 1)) / 5) * 5; };   // sets plus 15-min breaks
+  const body = el("div"), check = el("p", { class:"fitline", style:"margin:8px 0 0" });
+  const paintCheck = () => { const S = shapeOf(), music = S.reduce((a, x) => a + x["Target (min)"], 0), nb = S.length - 1, brk = nb ? (st.show - music) / nb : st.show - music;
+    check.className = "fitline " + (brk < 0 ? "over" : brk < 5 && nb ? "under" : "mut");
+    check.textContent = `${plural(S.length, "set")} = ${music} min of music · ${S.map(x => Math.floor(x["Target (min)"] * 60 / slotTime(30))).join(" + ")} slots at 4:00 a song · ` +
+      (brk < 0 ? `${-brk * (nb || 1)} min more than the show` : nb ? `${plural(nb, "break")} of ${mmss(brk * 60)}` : `${brk} min to spare`); };
+  const showRoll = () => roll(st.show, { min:0, max:600, step:5, label:"Show length in minutes", onChange:v => { st.show = v; st.auto = false; paintCheck(); } });
+  let showBox = el("span", null, showRoll());
+  const reShow = () => { if (st.auto){ st.show = autoShow(shapeOf()); showBox.replaceChildren(showRoll()); } paintCheck(); };
+  const opt = (key, title, hint) => { const r = el("div", { class:"row tap" + (st.pick === key ? " picked" : ""), onclick:() => { st.pick = key; paint(); } }, el("div", { class:"t" }, el("b", null, title), el("small", null, hint)));
+    return r; };
+  function paint(){ body.replaceChildren(...[
+    tpls.length ? el("div", null, el("p", { class:"mut", style:"margin:0 0 4px" }, "Start from"),
+      el("div", { class:"list", style:"min-height:0;margin:0" }, opt("", "Custom shape", "Choose the sets below"),
+        tpls.map(t => { const T = setsOf(t["Show ID"]); return el("div", { class:"row tap" + (st.pick === t["Show ID"] ? " picked" : ""), onclick:() => { st.pick = t["Show ID"]; reShow(); paint(); } },
+          el("div", { class:"t" }, el("b", null, t.Name || "(unnamed template)"), el("small", null, T.map(x => num(x["Target (min)"], 0) + " min").join(" + ") || "no sets")),
+          el("button", { type:"button", class:"sm", "aria-label":"Delete template " + t.Name, onclick:e => { e.stopPropagation(); if (confirm(`Delete the template "${t.Name}"? Shows made from it keep their sets.`)){ dropShowRows(t["Show ID"]); closeDlg(); newShow(stage); } } }, "✕")); }))) : null,
+    st.pick ? null : el("div", { class:"setnums", style:"margin-top:10px" },
+      el("label", null, roll(st.sets, { min:1, max:6, label:"Number of sets", onChange:v => { st.sets = v; reShow(); } }), "sets of"),
+      el("label", null, roll(st.len, { min:5, max:240, label:"Minutes per set", onChange:v => { st.len = v; reShow(); } }), "min"),
+      el("label", null, "±", roll(st.flex, { min:0, max:30, label:"Range in minutes, 0 means strict", onChange:v => { st.flex = v; reShow(); } }), "min")),
+    el("div", { class:"setnums" }, el("label", null, "Show length", showBox, "min")), check,
+    st.pick ? null : el("label", { class:"fline ftoggle", style:"margin-top:8px" }, el("input", { type:"checkbox", checked:st.save, onchange:e => { st.save = e.target.checked; paint(); } }), "Also save this shape as a template"),
+    st.save && !st.pick ? el("input", { value:st.tname, placeholder:"Template name, e.g. Pub night: 3 × 45", "aria-label":"Template name", oninput:e => { st.tname = e.target.value; } }) : null].filter(Boolean));
+    paintCheck(); }
+  reShow(); paint();
+  dialog(el("div", null, el("h2", { style:"margin:0 0 6px" }, "New show"), body,
+    el("p", { class:"top", style:"margin:12px 0 0" }, el("button", { type:"button", class:"main", onclick:() => {
+      const S = shapeOf(); if (st.save && !st.pick) saveTemplate(st.tname.trim() || `${S.length} × ${st.len} min`, S);
+      closeDlg(); createShow(S, st.show, stage); } }, "Create show"))));
+}
+function createShow(S, showMin, stage){ const id = uid("sh-"), gap = 30, sh = { "Show ID":id, Name:"New show", Type:"show", Date:new Date().toISOString().slice(0, 10), Start:"20:00", "Length (min)":String(showMin || 150), "Gap (sec)":String(gap), Context:"", Status:"planned" };
+  const L = (Array.isArray(stage) ? stage : []).map(k => ({ Set:0, "Entry ID":k }));
+  for (const x of S) resizeSlots(id, L, x.Set, fitCount(id, x.Set, x["Target (min)"], gap, L));   // slots from each set's length
   saveShow(sh); saveIndex(id, S, L); reindex(); go({ v:"show", id }); }
+// a template: a show of Type "template" holding set structure only (number of sets, each set's length and range)
+function saveTemplate(name, S){ const id = uid("tp-"); saveShow({ "Show ID":id, Name:name, Type:"template", Date:"", Start:"", "Length (min)":"", "Gap (sec)":"", Context:"", Status:"" });
+  saveIndex(id, S.map((x, i) => ({ Set:i + 1, "Target (min)":x["Target (min)"], "Flex (min)":x["Flex (min)"] })), []); reindex(); }
+function dropShowRows(id){ change({ action:"replace", tab:"Shows", match:{ "Show ID":id }, rows:[] }, "show:" + id); change({ action:"replace", tab:"Sets", match:{ "Show ID":id }, rows:[] }, "sets:" + id);
+  change({ action:"replace", tab:"Slots", match:{ "Show ID":id }, rows:[] }, "slots:" + id); reindex(); }
+function saveAsTemplate(id){ const sh = showOf(id), t = el("input", { value:(sh.Name || "Show") + " shape", "aria-label":"Template name" }), S = setsOf(id);
+  dialog(el("form", { onsubmit:e => { e.preventDefault(); const name = t.value.trim(); if (!name) return; saveTemplate(name, S.map(x => ({ "Target (min)":num(x["Target (min)"], 45), "Flex (min)":num(x["Flex (min)"], 0) }))); closeDlg(); toast(`Saved the template "${name}"`); } },
+    el("h2", null, "Save as template"), el("p", { class:"hint" }, `Keeps the set structure: ${S.map(x => num(x["Target (min)"], 0) + " min").join(" + ")}. No songs, date or notes.`), t,
+    el("p", { class:"top", style:"margin:12px 0 0" }, el("button", { class:"main", type:"submit" }, "Save template")))); t.focus(); t.select(); }
 
 function library(app){
   app.append(el("div", { class:"top" }, back("Shows", { v:"home" }), el("h1", null, "Songs"), el("button", { type:"button", onclick:addByHand }, "Add by hand")));
@@ -447,7 +498,7 @@ function library(app){
 const SEL = { on:false, picked:new Set(), note:"", res:[] };
 // Stage the ticked songs in a show (songs already staged there are skipped), or start a new show with them
 function stageIn(keys){
-  const list = [...DB.Shows].sort((a, b) => String(b.Date).localeCompare(String(a.Date)));
+  const list = realShows().sort((a, b) => String(b.Date).localeCompare(String(a.Date)));
   const put = id => { const have = new Set(poolOf(id)), add = keys.filter(k => !have.has(k)), sh = showOf(id);
     closeDlg(); SEL.picked.clear(); SEL.on = false; SEL.note = `Staged ${add.length} in ${sh.Name || "(unnamed)"}` + (add.length < keys.length ? ` (${keys.length - add.length} already there)` : "") + ".";
     if (add.length) editIndex(id, (S, L) => add.forEach(k => L.push({ Set:0, "Entry ID":k }))); else render(); };
@@ -741,7 +792,7 @@ function addToStaging(id){
   DLG.guard = () => saveb.disabled ? null : () => saveb.click();
 }
 function copyStaging(id){
-  const others = DB.Shows.filter(s => s["Show ID"] !== id);
+  const others = realShows().filter(s => s["Show ID"] !== id);
   dialog(el("div", null, el("h2", null, "Copy staging from"), others.length ? el("div", { class:"list" }, others.map(o => el("div", { class:"row tap", onclick:() => { closeDlg();
       const have = new Set(poolOf(id)); const keys = [...new Set(slotsOf(o["Show ID"]).map(s => s["Entry ID"]).filter(Boolean))].filter(k => !have.has(k));
       editIndex(id, (S, L) => keys.forEach(k => L.push({ Set:0, "Entry ID":k }))); } },
@@ -755,12 +806,11 @@ function renameShow(id){ const sh = showOf(id), t = el("input", { value:sh.Name 
 function showMenu(id){ const item = (label, fn, hint) => el("div", { class:"row tap", onclick:() => { closeDlg(); fn(); } }, el("div", { class:"t" }, el("b", null, label), hint ? el("small", null, hint) : null));
   dialog(el("div", null, el("div", { class:"top" }, el("h2", { style:"flex:1;margin:0" }, showOf(id).Name || "(unnamed)")),
     el("div", { class:"list" }, item("Rename", () => renameShow(id)), item("Copy this show", () => copyShow(id), "Same sets, slots and staging, as a new show"),
+      item("Save as template", () => saveAsTemplate(id), "The set structure only, to start new shows from"),
       item("Delete show", () => delShow(id), "Asks first. The timing log stays in your sheet's Runs tab.")))); }
 function copyShow(id){ const sh = showOf(id), nid = uid("sh-"); saveShow({ ...sh, "Show ID":nid, Name:sh.Name + " (copy)", Status:"planned" });
   saveIndex(nid, setsOf(id).map(s => ({ ...s })), slotsOf(id).map(s => ({ ...s }))); reindex(); go({ v:"show", id:nid }); }
-function delShow(id){ if (!confirm("Delete this show? Its timing log stays in the Runs tab.")) return;
-  change({ action:"replace", tab:"Shows", match:{ "Show ID":id }, rows:[] }, "show:" + id); change({ action:"replace", tab:"Sets", match:{ "Show ID":id }, rows:[] }, "sets:" + id);
-  change({ action:"replace", tab:"Slots", match:{ "Show ID":id }, rows:[] }, "slots:" + id); reindex(); go({ v:"home" }); }
+function delShow(id){ if (!confirm("Delete this show? Its timing log stays in the Runs tab.")) return; dropShowRows(id); go({ v:"home" }); }
 
 /* ---------- press, hold and drag (show page only) ----------
    Hold a song about a third of a second, then drag. Between songs: move it there. Onto an empty slot: fill it.
