@@ -832,14 +832,14 @@ function drop(){ const to = DRAG.to, src = DRAG.src, id = view.id; unlift(); DRA
    Defaults are the phone conventions (hold then move = drag; swipe left = the row's remove action, with Undo).
    Swipe right and hold-without-moving are unassigned (no single clear meaning yet). The drag itself (where a song
    lands) is the page's own aim / drop above; gestures.js only recognizes the gesture and moves the lifted copy. */
-// Which gesture code runs. The old inline code (dragInit) is the default: it works on Yes's phone. Adding ?module to the address
-// runs gestures.js instead, for that visit only, with a recorder panel of the raw touch events (for diagnosing it on the phone).
-const TRY_MODULE = /[?&]module\b/.test(location.search), USE_GESTURES_MODULE = TRY_MODULE;
+// Which gesture code runs. gestures.js is the default (proven on Yes's phone Dec 13). ?old in the address runs the previous
+// inline code (dragInit) for that visit, as a backup until it's removed. ?trace shows a recorder panel of the raw touch events.
+const TRY_MODULE = /[?&](trace|module)\b/.test(location.search), USE_GESTURES_MODULE = !/[?&]old\b/.test(location.search);
 function traceInit(){
   const box = el("div", { id:"trace", style:"position:fixed;left:0;right:0;top:0;z-index:60;max-height:34vh;overflow:auto;background:#111;color:#9f9;font:11px/1.35 ui-monospace,monospace;padding:6px 8px;opacity:.92" });
   const say = t => { const d = document.createElement("div"); d.textContent = t; box.prepend(d); while (box.childNodes.length > 80) box.lastChild.remove(); };
   document.body.append(box);
-  say(`?module: gestures.js ${window.Gestures ? "loaded" : "NOT loaded"} · touch ${navigator.maxTouchPoints} · ${matchMedia("(pointer: coarse)").matches ? "coarse" : "fine"} pointer · tap here to clear`);
+  say(`?trace: gestures.js ${window.Gestures ? "loaded" : "NOT loaded"} · touch ${navigator.maxTouchPoints} · ${matchMedia("(pointer: coarse)").matches ? "coarse" : "fine"} pointer · tap here to clear`);
   box.addEventListener("click", () => box.replaceChildren());
   let t0 = 0, n = 0; const raw = (e, x) => say(`${e.type}${x || ""} t=${Math.round(performance.now() - t0)} cancelable=${e.cancelable} stopped=${e.defaultPrevented}`);
   addEventListener("touchstart", e => { t0 = performance.now(); n = 0; const r = e.target.closest && e.target.closest("[data-drag]"); raw(e, r ? " on row " + (r.dataset.key || "(empty)") : " (not a row)"); });
