@@ -552,8 +552,14 @@ function song(app){
     el("a", { href:"https://genius.com/search?q=" + encodeURIComponent(s.title), target:"_blank", rel:"noopener" }, "Search lyrics"), " · ", el("a", { href:"../#", target:"_blank" }, "Song finder")));
 }
 
+// Sets are numbered 1, 2, 3… with no gaps. Anything else (an old "Set 21" from adding a set when numbers were read as text,
+// or a gap left behind) is renumbered in order, slots moving with their set. Runs when a show opens; does nothing if all is well.
+function normalizeSets(id){ const S = setsOf(id); if ([...S].sort((a, b) => +a.Set - +b.Set).every((x, i) => +x.Set === i + 1)) return false;
+  editIndex(id, (S2, L) => { const order = [...S2].sort((a, b) => +a.Set - +b.Set), map = new Map(order.map((x, i) => [+x.Set, i + 1]));
+    for (const x of L) if (+x.Set > 0 && map.has(+x.Set)) x.Set = map.get(+x.Set); order.forEach(x => { x.Set = map.get(+x.Set); }); S2.sort((a, b) => a.Set - b.Set); }); return true; }
 function show(app){
   const id = view.id, sh = showOf(id); if (!sh){ go({ v:"home" }); return; }
+  if (normalizeSets(id)) return;   // it redrew the page with the sets renumbered
   const gap = num(sh["Gap (sec)"], 30), sets = setsOf(id);
   const upd = (k, v) => { const n = { ...showOf(id), [k]:v }; saveShow(n); reindex(); render(); };
   const fi = (label, k, props) => el("div", null, el("label", null, label), el("input", { value:sh[k] || "", ...props, onchange:e => upd(k, e.target.value.trim()) }));
@@ -572,23 +578,29 @@ function show(app){
   const brk = nb ? (len - played) / nb : null;
   app.append(el("div", { class:"card" }, el("div", { class:"sum" }, el("b", null, "Show: " + mmss(played) + " of music"), len ? el("span", null, "length " + mmss(len)) : null,
     nb && len ? el("span", { class:brk < 5 * 60 ? "over" : "ok" }, `${nb} break${nb === 1 ? "" : "s"} of ${mmss(brk)} each`) : !nb && len ? el("span", { class:verdict(played, len / 60, 0)[0] }, verdict(played, len / 60, 0)[1]) : null),
-    el("div", { class:"top", style:"margin-top:6px" }, el("span", { style:"flex:1" }), el("button", { type:"button", class:"sm" + (SSEL.on ? " on" : ""), onclick:() => { SSEL.on = !SSEL.on; SSEL.keys.clear(); render(); } }, SSEL.on ? "Done selecting" : "Select songs")),
+    el("div", { class:"top", style:"margin-top:6px" }, el("span", { style:"flex:1" }), el("button", { type:"button", class:"sm" + (SSEL.on ? " on" : ""), onclick:() => { SSEL.on = !SSEL.on; SSEL.keys.clear(); render(); } }, SSEL.on ? "Done selecting" : "Select")),
     el("p", { class:"hint" }, "Song times: measured from your Next taps when there are 2 or more runs (changeover included); otherwise typed duration plus the gap; otherwise a 4:00 guess. An empty slot counts as 4:00 until a song fills it.")));
   sets.forEach((st, i) => app.append(setCard(id, st, tot[i], gap)));
   if (SSEL.id !== id){ SSEL.on = false; SSEL.keys.clear(); SSEL.id = id; }
-  app.append(el("p", null, el("button", { type:"button", onclick:() => editIndex(id, (S, L) => { const no = (+S.at(-1)?.Set || 0) + 1; S.push({ Set:no, "Target (min)":45, "Flex (min)":5 }); refitEmpty(id, L, no, 45, gap); }, "Set added") }, "Add a set")));
+  app.append(el("p", null, el("button", { type:"button", onclick:() => editIndex(id, (S, L) => { const no = S.reduce((a, x) => Math.max(a, +x.Set || 0), 0) + 1; S.push({ Set:no, "Target (min)":45, "Flex (min)":5 }); refitEmpty(id, L, no, 45, gap); }, "Set added") }, "Add a set")));
   app.append(stagingCard(id, gap));
   paintSel();
 }
 /* Select songs on the show page: tap songs (in sets or staging) to tick them, then act on all of them at once. */
 const SSEL = { on:false, keys:new Set(), id:null };
+// What's ticked: a slot in a set by its address ("s:set:pos:song", empty slots included), a song in staging by its key ("k:song").
+const selId = r => r.dataset.drag === "slot" ? `s:${r.dataset.set}:${r.dataset.pos}:${r.dataset.key || ""}` : r.dataset.key ? "k:" + r.dataset.key : null;
+const selSongs = () => [...new Set([...SSEL.keys].map(x => x.startsWith("k:") ? x.slice(2) : x.split(":")[3]).filter(Boolean))];
+const selSlots = () => [...SSEL.keys].filter(x => x.startsWith("s:")).map(x => { const [, set, pos] = x.split(":"); return { set:+set, pos }; });
 function paintSel(){ const bar = $("sselbar"), on = SSEL.on && view.v === "show"; document.body.classList.toggle("selecting", on);
-  for (const r of document.querySelectorAll("#app [data-drag]")) r.classList.toggle("picked", on && !!r.dataset.key && SSEL.keys.has(r.dataset.key));
-  if (!on){ bar.hidden = true; return; } bar.hidden = false; const id = view.id, keys = [...SSEL.keys], n = keys.length;
-  bar.replaceChildren(el("b", null, n + " ticked"), el("span", { style:"flex:1" }),
+  for (const r of document.querySelectorAll("#app [data-drag]")) r.classList.toggle("picked", on && SSEL.keys.has(selId(r)));
+  if (!on){ bar.hidden = true; return; } bar.hidden = false; const id = view.id, keys = selSongs(), slots = selSlots(), n = keys.length, m = slots.length, done = () => { SSEL.keys.clear(); paintSel(); };
+  bar.replaceChildren(el("b", null, SSEL.keys.size + " ticked"), el("span", { style:"flex:1" }),
     el("button", { type:"button", class:"sm main", disabled:!n, onclick:() => moveDlg(id, keys) }, "Move to…"),
-    el("button", { type:"button", class:"sm", disabled:!n, onclick:() => { editIndex(id, (S, L) => keys.forEach(k => unplace(L, k, -1)), plural(n, "song") + " back to staging"); SSEL.keys.clear(); paintSel(); } }, "To staging"),
-    el("button", { type:"button", class:"sm", disabled:!n, onclick:() => { if (!okToRemove(id, keys)) return; editIndex(id, (S, L) => dropFromShow(L, keys), plural(n, "song") + " taken out of the show"); SSEL.keys.clear(); paintSel(); } }, "Remove"),
+    el("button", { type:"button", class:"sm", disabled:!n, onclick:() => { editIndex(id, (S, L) => keys.forEach(k => unplace(L, k, -1)), plural(n, "song") + " back to staging"); done(); } }, "To staging"),
+    // the slots themselves go; songs in them go back to staging
+    el("button", { type:"button", class:"sm", disabled:!m, onclick:() => { editIndex(id, (S, L) => { for (const a of slots){ const x = L.find(y => +y.Set === a.set && String(y.Pos) === String(a.pos)); if (!x) continue; if (x["Entry ID"]) toStaging(L, x["Entry ID"]); L.splice(L.indexOf(x), 1); } }, plural(m, "slot") + " removed"); done(); } }, m ? `Remove ${plural(m, "slot")}` : "Remove slots"),
+    el("button", { type:"button", class:"sm", disabled:!n, onclick:() => { if (!okToRemove(id, keys)) return; editIndex(id, (S, L) => dropFromShow(L, keys), plural(n, "song") + " taken out of the show"); done(); } }, "Out of show"),
     el("button", { type:"button", class:"sm", onclick:() => { SSEL.on = false; SSEL.keys.clear(); render(); } }, "Done")); }
 function moveDlg(id, keys){ const item = (label, hint, fn) => el("div", { class:"row tap", onclick:() => { closeDlg(); fn(); SSEL.keys.clear(); paintSel(); } }, el("div", { class:"t" }, el("b", null, label), el("small", null, hint)));
   dialog(el("div", null, el("div", { class:"top" }, el("h2", { style:"flex:1;margin:0" }, `Move ${plural(keys.length, "song")} to…`)),
@@ -861,7 +873,7 @@ function rowAction(r){ const id = view.id, set = +r.dataset.set, pos = r.dataset
     key ? title + " back to staging" : "Slot removed"); }
 // Select songs: while selecting, a tap on a song ticks it instead of opening it. Not a gesture: it runs with either gesture code.
 function selectTapInit(){ document.addEventListener("click", e => { if (!(SSEL.on && view.v === "show")) return; const r = e.target.closest && e.target.closest("#app [data-drag]"); if (!r) return;
-  e.stopPropagation(); e.preventDefault(); const k = r.dataset.key; if (k){ SSEL.keys.has(k) ? SSEL.keys.delete(k) : SSEL.keys.add(k); paintSel(); } }, true); }
+  e.stopPropagation(); e.preventDefault(); const k = selId(r); if (k){ SSEL.keys.has(k) ? SSEL.keys.delete(k) : SSEL.keys.add(k); paintSel(); } }, true); }
 function lift(x, y){ const r = DRAG.src; if (!r || !r.isConnected) return; const b = r.getBoundingClientRect();
   DRAG.dx = x - b.left; DRAG.dy = y - b.top; DRAG.x = x; DRAG.y = y;
   const g = r.cloneNode(true); g.classList.add("ghost"); g.style.width = b.width + "px"; document.body.append(g); DRAG.ghost = g;
