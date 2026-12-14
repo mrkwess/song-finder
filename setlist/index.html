@@ -358,9 +358,12 @@ function editIndex(id, fn, msg){ const before = { sets:setsOf(id).map(s => ({ ..
 let UNDO = null, undoT = 0;
 // a short notice in the same pill as Undo, with nothing to undo
 function toast(msg){ UNDO = null; clearTimeout(undoT); const b = $("undo"); b.hidden = false; b.replaceChildren(el("span", { style:"padding-right:10px" }, msg)); undoT = setTimeout(() => { b.hidden = true; }, 4000); }
-function offerUndo(id, before, msg){ UNDO = { id, before, msg }; clearTimeout(undoT); undoT = setTimeout(() => { UNDO = null; paintUndo(); }, 9000); paintUndo(); }
+// Undo for a change to a show's sets and slots
+function offerUndo(id, before, msg){ offerRestore(msg, () => saveIndex(id, before.sets, before.slots)); }
+// Undo for anything: restore() puts things back the way they were
+function offerRestore(msg, restore){ UNDO = { msg, restore }; clearTimeout(undoT); undoT = setTimeout(() => { UNDO = null; paintUndo(); }, 9000); paintUndo(); }
 function paintUndo(){ const b = $("undo"); if (!UNDO){ b.hidden = true; return; } b.hidden = false;
-  b.replaceChildren(el("span", null, UNDO.msg), el("button", { type:"button", class:"sm", onclick:() => { const u = UNDO; UNDO = null; clearTimeout(undoT); saveIndex(u.id, u.before.sets, u.before.slots); reindex(); render(); paintUndo(); } }, "Undo")); }
+  b.replaceChildren(el("span", null, UNDO.msg), el("button", { type:"button", class:"sm", onclick:() => { const u = UNDO; UNDO = null; clearTimeout(undoT); u.restore(); reindex(); render(); paintUndo(); } }, "Undo")); }
 
 const toStaging = (L, key) => { if (key && !L.some(y => +y.Set === 0 && y["Entry ID"] === key)) L.push({ Set:0, "Entry ID":key }); };
 /* The pool rule: a show's staging is every song for the show. A set picks from it, so a song in a set is in staging too.
@@ -408,10 +411,10 @@ function home(app){
   app.append(el("div", { class:"top" }, el("h1", null, "Set builder"), el("button", { type:"button", onclick:() => go({ v:"library" }) }, "Songs"),
     el("button", { type:"button", class:"main", onclick:() => newShow() }, "New show")));
   const list = realShows().sort((a, b) => String(b.Date).localeCompare(String(a.Date)));
-  const c = el("div", { class:"card" }, el("h2", null, "Shows"));
+  const c = el("div", { class:"card swipezone" }, el("h2", null, "Shows"));
   if (!list.length) c.append(el("p", { class:"mut" }, "No shows yet. Tap New show. Songs come from your master list: keep them in Song finder, then give them a key, tempo and energy under Songs."));
   for (const s of list){ const id = s["Show ID"], n = slotsOf(id).filter(x => +x.Set > 0 && x["Entry ID"]).length, st = poolOf(id).length, bad = setsOf(id).some(x => setIssues(id, +x.Set).warn.length);
-    c.append(el("div", { class:"row tap", onclick:() => go({ v:"show", id }) }, el("div", { class:"t" }, el("b", null, s.Name || "(unnamed)", bad ? el("span", { class:"warnmark", title:"A set needs attention" }, " ⚠") : null),
+    c.append(el("div", { class:"row tap", "data-show":id, onclick:() => go({ v:"show", id }) }, el("div", { class:"t" }, el("b", null, s.Name || "(unnamed)", bad ? el("span", { class:"warnmark", title:"A set needs attention" }, " ⚠") : null),
       el("small", null, [s.Type === "rehearsal" ? "Rehearsal" : "Show", s.Date, s.Start, s["Length (min)"] ? s["Length (min)"] + " min" : "", `${setsOf(id).length} set${setsOf(id).length === 1 ? "" : "s"}, ${n} placed, ${st} in staging`].filter(Boolean).join(" · "))),
       el("button", { type:"button", class:"sm", onclick:e => { e.stopPropagation(); go({ v:"stage", id }); } }, "Stage")));
   }
@@ -463,6 +466,18 @@ function saveTemplate(name, S){ const id = uid("tp-"); saveShow({ "Show ID":id, 
   saveIndex(id, S.map((x, i) => ({ Set:i + 1, "Target (min)":x["Target (min)"], "Flex (min)":x["Flex (min)"] })), []); reindex(); }
 function dropShowRows(id){ change({ action:"replace", tab:"Shows", match:{ "Show ID":id }, rows:[] }, "show:" + id); change({ action:"replace", tab:"Sets", match:{ "Show ID":id }, rows:[] }, "sets:" + id);
   change({ action:"replace", tab:"Slots", match:{ "Show ID":id }, rows:[] }, "slots:" + id); reindex(); }
+const placedIn = id => slotsOf(id).filter(x => +x.Set > 0 && x["Entry ID"]).length;
+// Deleting shows from the home list: Undo puts back each show's Shows, Sets and Slots rows exactly as they were.
+// The restore uses the same queue slots as the delete, so an Undo before the next sync sends nothing at all.
+function deleteShows(ids, msg){ const snap = ids.map(id => ({ id, sh:{ ...showOf(id) }, sets:setsOf(id).map(s => ({ ...s })), slots:slotsOf(id).map(s => ({ ...s })) }));
+  ids.forEach(dropShowRows); render();
+  offerRestore(msg, () => { for (const x of snap){ const m = { "Show ID":x.id };
+    change({ action:"replace", tab:"Shows", match:m, rows:[x.sh] }, "show:" + x.id); change({ action:"replace", tab:"Sets", match:m, rows:x.sets }, "sets:" + x.id);
+    change({ action:"replace", tab:"Slots", match:m, rows:x.slots }, "slots:" + x.id); } }); }
+// swipe left on the home list: deleted at once with Undo; a show with songs placed in its sets asks first
+function swipeDeleteShow(r){ const id = r.dataset.show, sh = showOf(id); if (!sh) return; const n = placedIn(id), name = sh.Name || "the show";
+  if (n && !confirm(`"${name}" has ${plural(n, "song")} placed in its sets. Delete the show?`)) return;
+  deleteShows([id], `Deleted "${name}"`); }
 function saveAsTemplate(id){ const sh = showOf(id), t = el("input", { value:(sh.Name || "Show") + " shape", "aria-label":"Template name" }), S = setsOf(id);
   dialog(el("form", { onsubmit:e => { e.preventDefault(); const name = t.value.trim(); if (!name) return; saveTemplate(name, S.map(x => ({ "Target (min)":num(x["Target (min)"], 45), "Flex (min)":num(x["Flex (min)"], 0) }))); closeDlg(); toast(`Saved the template "${name}"`); } },
     el("h2", null, "Save as template"), el("p", { class:"hint" }, `Keeps the set structure: ${S.map(x => num(x["Target (min)"], 0) + " min").join(" + ")}. No songs, date or notes.`), t,
@@ -944,6 +959,13 @@ function gesturesInit(){
     store:"sb.gestures" });
   if (TRY_MODULE){ const say = traceInit(); const g = window.__g = { say }; say("module attached"); } }
 
+// The home list's map: swipe left deletes a show (with Undo). No hold or drag here, so holding then moving scrolls.
+// Runs with either gesture code (the ?old switch covers the show page only).
+function homeGesturesInit(){ if (!window.Gestures) return;
+  Gestures.attach({ item:"[data-show]", enabled:() => view.v === "home",
+    kind:() => "show", map:{ show:{ swipeLeft:"deleteShow", holdMove:null } },
+    actions:{ deleteShow:{ label:() => "Delete show", tone:"bad", run:swipeDeleteShow } } }); }
+
 /* ---------- stage: one hand, dark, no signal needed. "Next" is the stopwatch. ---------- */
 let tick = 0;
 function curRun(id){ const r = lsj("sb.run." + id, null); return r && r.id ? r : null; }
@@ -1030,6 +1052,6 @@ const _call = call; call = async body => body && body.action === "songs" ? _call
 $("syncb").addEventListener("click", () => refresh());
 addEventListener("online", () => refresh());
 try { history.replaceState(view, ""); } catch {}
-reindex(); render(); paintStatus(); refresh(); selectTapInit(); if (USE_GESTURES_MODULE && window.Gestures){ try { gesturesInit(); } catch (e){ dragInit(); if (TRY_MODULE) traceInit()("gesturesInit failed: " + e.message + " — old code used"); } } else { dragInit(); if (TRY_MODULE) traceInit()("gestures.js NOT loaded — old code used"); }
+reindex(); render(); paintStatus(); refresh(); selectTapInit(); homeGesturesInit(); if (USE_GESTURES_MODULE && window.Gestures){ try { gesturesInit(); } catch (e){ dragInit(); if (TRY_MODULE) traceInit()("gesturesInit failed: " + e.message + " — old code used"); } } else { dragInit(); if (TRY_MODULE) traceInit()("gestures.js NOT loaded — old code used"); }
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 </script></body></html>
