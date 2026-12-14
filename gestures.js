@@ -19,7 +19,7 @@
    How a touch is read (the same rules the set builder has used since Dec 13):
      moves sideways first (>10 px, 1.5× more than vertical, not from the edges) → swipe, if that direction is mapped
      moves any other way first (>8 px)                                          → the page scrolls; nothing happens here
-     stays still for holdMs                                                     → the row lifts (a short buzz):
+     stays still for holdMs, if hold or holdMove is mapped for the row          → the row lifts (a short buzz):
         then moves                                                              → holdMove (usually "drag")
         then lets go without moving                                             → hold, if mapped; otherwise nothing
      a plain tap is left alone: the page's own click handlers do it. After any gesture, the click that follows is eaten.
@@ -72,7 +72,9 @@ function attach(o){
   // ---- reading the pointer
   function start(e, x, y, touch){ if (o.enabled && !o.enabled()) return; const r = e.target.closest && e.target.closest(o.item); if (!r || e.target.closest("input,select,textarea,a")) return;
     const onBtn = !!e.target.closest("button"); if (onBtn && !touch) return;
-    S.row = r; S.sx = x; S.sy = y; S.touch = touch; S.onBtn = onBtn; clearTimeout(S.t); if (!onBtn) S.t = setTimeout(lift, holdMs); }
+    S.row = r; S.sx = x; S.sy = y; S.touch = touch; S.onBtn = onBtn; clearTimeout(S.t);
+    // a row lifts on hold only if holding does something here; otherwise holding then moving just scrolls the page
+    if (!onBtn && (want(r, "hold") || (want(r, "holdMove") === "drag" && o.drag))) S.t = setTimeout(lift, holdMs); }
   function move(e, x, y){
     if (S.lifted){ if (e.cancelable) e.preventDefault(); S.x = x; S.y = y; if (Math.hypot(x - S.sx, y - S.sy) > 10) S.moved = true; follow(); return; }
     if (S.swipe){ if (e.cancelable) e.preventDefault(); swipeTo(x - S.sx); return; }
