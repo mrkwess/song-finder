@@ -11,6 +11,12 @@ t.undo()
 t.ok(set1() == "e0,e1,_", "Undo restores the order", set1())
 # headless Chrome doesn't claim a sideways move for scrolling the way a phone does, so check the rule itself
 t.ok(t.pg.locator(SONG("e1")).evaluate("e => getComputedStyle(e).touchAction") == "pan-y", "rows are touch-action: pan-y (the phone never takes a sideways move)")
+# Dec 14 pm bug: after 32cada0 a lifted song stayed put while the page scrolled under it (phone only). A phone's Chrome
+# decides at touchstart whether to wait for the page; it waits only if a blocking (passive:false) touchmove listener is
+# already there. Headless Chrome doesn't make that decision, so check the listener itself.
+doc = t.cdp.send("Runtime.evaluate", {"expression": "document"})["result"]["objectId"]
+blocking = [l for l in t.cdp.send("DOMDebugger.getEventListeners", {"objectId": doc})["listeners"] if l["type"] == "touchmove" and not l["passive"]]
+t.ok(len(blocking) > 0, "document holds a blocking touchmove listener from the start (so the phone waits before scrolling)", len(blocking))
 t.watch_cancelable()
 t.path(SONG("e1"), [(-(i + 1) * 20, (i + 1) * 16) for i in range(12)])   # 1.25x more sideways than down
 t.ok(set1() == "e0,_,_", "a slightly diagonal swipe sends the song back to staging", set1())

@@ -123,7 +123,15 @@ function attach(o){
   const tEnd = e => { S.lastTouch = Date.now(); unfollow(); end(e); }, tCancel = () => { unfollow(); cancel(); };
   function unfollow(){ const t = S.follow; if (!t) return; S.follow = null; t.removeEventListener("touchmove", tMove); t.removeEventListener("touchend", tEnd); t.removeEventListener("touchcancel", tCancel); }
   function followTouch(t){ unfollow(); S.follow = t; t.addEventListener("touchmove", tMove, { passive:false }); t.addEventListener("touchend", tEnd, { passive:false }); t.addEventListener("touchcancel", tCancel); }
+  // The document must ALSO hold a blocking (passive:false) touchmove listener from the start. A phone's Chrome decides at
+  // touchstart whether to wait for the page before scrolling: with no blocking touchmove listener under the finger at that
+  // moment, it scrolls on its own and every preventDefault() after is ignored (the moves arrive uncancelable). A listener
+  // added during touchstart, like followTouch's, is too late for that decision. This one does nothing itself; the work stays
+  // on the followed element. (Found Dec 14 pm: after 32cada0 a lifted song stayed put while the page scrolled under it on
+  // Yes's phone. Headless Chrome doesn't make that decision, so the test checks the listener itself.)
+  const holdScroll = () => {};
   const L = [
+    ["touchmove", holdScroll, { passive:false }],
     ["touchstart", e => { S.lastTouch = Date.now(); if (e.touches.length === 1){ followTouch(e.target); start(e, e.touches[0].clientX, e.touches[0].clientY, true); } else { unfollow(); cancel(); } }, { passive:true }],
     ["mousedown", e => { if (e.button === 0) start(e, e.clientX, e.clientY, false); }],
     ["mousemove", e => { if (!S.touch) move(e, e.clientX, e.clientY); }],
