@@ -25,6 +25,12 @@
      o.flick       a fast flick completes a swipe short of swipeAt, as in Gmail: { speed: px/ms at release (0.3, i.e. 300 px/s;
                    Android's own escape velocity is lower, 120 dp/s), min: share of the row's width it must still cover (0.1) }. Measured over the last 100 ms of the move.
      o.edge        px at each side of the screen left to the phone's own Back gesture (24).
+     o.edges()     where the drag's edge-scroll zones are: { top, bottom, stop } in px from the top of the screen
+                   (default 70 and innerHeight − 110). Past bottom the page scrolls down, unless the finger is past stop
+                   (e.g. over a bottom sheet: dropping there, not scrolling).
+     swipeUp / swipeDown  vertical swipes, for items that map them (e.g. a bottom sheet's header): past the touch slop,
+                   a mostly vertical move is the swipe, run on release. Those items get touch-action: none (no page scroll
+                   from them); every other item keeps pan-y.
      o.holdOn      a selector for buttons inside a row that may still start a hold (e.g. a box header's fold button, which
                    is most of the header): a tap on them still works, a hold lifts the row.
 
@@ -51,16 +57,18 @@ const lsGet = k => { try { return JSON.parse(localStorage.getItem(k) || "null");
 
 function attach(o){
   // rows scroll vertically only: the browser never claims a sideways move, so it stays ours to read
-  const css = document.createElement("style"); css.textContent = o.item + "{touch-action:pan-y}"; document.head.append(css);
+  const css = document.createElement("style");
   const prof = PROFILES[o.profile || "construct"], F = prof.feel;
   const holdMs = o.holdMs || F.holdMs || 350, swipeAt = o.swipeAt || F.swipeAt || 0.4, edge = o.edge ?? F.edge ?? 24, flick = { speed:0.3, min:0.1, ...F.flick, ...o.flick };
   const over = o.store ? lsGet(o.store) || {} : {}, map = {};
   // what an intent does on this row: one action for every kind, or one per kind
   const act = (row, a) => { const x = o.actions[a]; return !x ? null : x.run ? x : o.kind ? x[o.kind(row)] || null : null; };
   Object.assign(map, prof.gestures, o.gestures, over);   // profile, then the page's tweaks, then stored overrides ({ gesture: intent })
+  // rows scroll vertically only (pan-y), unless they take vertical swipes themselves
+  css.textContent = o.item + "{touch-action:" + (map.swipeUp || map.swipeDown ? "none" : "pan-y") + "}"; document.head.append(css);
   const want = (row, g) => { const a = map[g]; return !a ? null : a === "drag" ? (o.drag ? a : null) : act(row, a) ? a : null; };
 
-  const S = { row:null, sx:0, sy:0, x:0, y:0, touch:false, onBtn:false, t:0, lifted:false, moved:false, ghost:null, dx:0, dy:0, raf:0, target:null, swipe:null, eat:0, lastTouch:0, follow:null };
+  const S = { vs:null, row:null, sx:0, sy:0, x:0, y:0, touch:false, onBtn:false, t:0, lifted:false, moved:false, ghost:null, dx:0, dy:0, raf:0, target:null, swipe:null, eat:0, lastTouch:0, follow:null };
   const reset = () => { clearTimeout(S.t); S.row = null; };
 
   // ---- hold and drag
@@ -75,8 +83,8 @@ function attach(o){
   // the page redrew mid-drag: pick up the new copy of the lifted row (same data-* values) and mark it lifted again
   function relink(){ const r = S.row; if (!r || r.isConnected) return; const want = JSON.stringify({ ...r.dataset });
     const n = [...document.querySelectorAll(o.item)].find(x => JSON.stringify({ ...x.dataset }) === want); if (n){ S.row = n; if (S.ghost) n.classList.add("lifted"); } }
-  function edgeScroll(){ if (!S.ghost) return; const top = 70, bot = innerHeight - 110; let v = 0;
-    if (S.y < top) v = -(top - S.y) / 4; else if (S.y > bot) v = (S.y - bot) / 4;
+  function edgeScroll(){ if (!S.ghost) return; const E = o.edges ? o.edges() : {}, top = E.top ?? 70, bot = E.bottom ?? innerHeight - 110, stop = E.stop ?? Infinity; let v = 0;
+    if (S.y < top) v = -(top - S.y) / 4; else if (S.y > bot && S.y < stop) v = (S.y - bot) / 4;
     if (v){ scrollBy(0, Math.max(-22, Math.min(22, v))); aim(); } S.raf = requestAnimationFrame(edgeScroll); }
   function unlift(){ cancelAnimationFrame(S.raf); if (S.ghost){ o.drag.clear(); S.ghost.remove(); S.ghost = null; } S.row && S.row.classList.remove("lifted"); document.body.classList.remove("dragging"); S.lifted = false; }
   function release(){ relink(); const r = S.row, t = S.target, moved = S.moved, hadGhost = !!S.ghost; unlift(); S.eat = Date.now();
@@ -110,13 +118,16 @@ function attach(o){
   function move(e, x, y){
     if (S.lifted){ if (e.cancelable) e.preventDefault(); S.x = x; S.y = y; if (Math.hypot(x - S.sx, y - S.sy) > 10) S.moved = true; follow(); return; }
     if (S.swipe){ if (e.cancelable) e.preventDefault(); swipeTo(x - S.sx); return; }
+    if (S.vs){ if (e.cancelable) e.preventDefault(); return; }
     if (!S.row) return; const dx = x - S.sx, dy = y - S.sy;
     if (Math.hypot(dx, dy) <= 10) return;   // inside the touch slop: not decided yet
+    if (S.touch && Math.abs(dy) > Math.abs(dx)){ const a = want(S.row, dy < 0 ? "swipeUp" : "swipeDown");   // a vertical swipe, if mapped
+      if (a){ clearTimeout(S.t); S.vs = { row:S.row, act:act(S.row, a) }; S.row = null; if (e.cancelable) e.preventDefault(); return; } }
     if (S.touch && Math.abs(dx) > Math.abs(dy) && S.sx > edge && S.sx < innerWidth - edge){
       clearTimeout(S.t); const r = S.row; S.row = null; if (swipeStart(r, dx < 0 ? "left" : "right")){ if (e.cancelable) e.preventDefault(); swipeTo(dx); } return; }
     reset(); }
-  function end(e){ clearTimeout(S.t); if (S.lifted){ if (e.cancelable) e.preventDefault(); release(); } else if (S.swipe){ if (e.cancelable) e.preventDefault(); swipeEnd(); } S.row = null; }
-  function cancel(){ clearTimeout(S.t); if (S.lifted) unlift(); swipeDone(); S.row = null; }
+  function end(e){ clearTimeout(S.t); if (S.vs){ if (e.cancelable) e.preventDefault(); const v = S.vs; S.vs = null; S.eat = Date.now(); v.act.run(v.row); S.row = null; return; } if (S.lifted){ if (e.cancelable) e.preventDefault(); release(); } else if (S.swipe){ if (e.cancelable) e.preventDefault(); swipeEnd(); } S.row = null; }
+  function cancel(){ clearTimeout(S.t); S.vs = null; if (S.lifted) unlift(); swipeDone(); S.row = null; }
 
   // A touch's moves and end go to the element it started on, even after the page redraws and removes it (a sync
   // landing mid-drag): a removed element's events never reach document. So each touch is followed on its own target.
