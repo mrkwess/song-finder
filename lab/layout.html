@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Layout test</title><style>
+:root{--bg:#f4f5f2;--s:#fff;--ink:#1d2421;--mut:#5d6a64;--line:#d9dfdb;--acc:#1f6f6b;--soft:#e3efed;--bad:#b24a3b;--warn:#a86a12}
+@media(prefers-color-scheme:dark){:root{--bg:#141917;--s:#1c2320;--ink:#e6ece9;--mut:#9aa8a1;--line:#2e3833;--acc:#5fb3ad;--soft:#1f3331;--bad:#e58a7b;--warn:#e0a84a;color-scheme:dark}}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,sans-serif}main{max-width:900px;margin:0 auto;padding:16px 14px 260px}
+h1{font-size:20px;margin:0 0 4px}.mut{color:var(--mut);font-size:14px;margin:0 0 12px}.card{background:var(--s);border:1px solid var(--line);border-radius:10px}
+.row{padding:10px 4px;border-top:1px solid var(--line)}.row:first-child{border-top:0}
+.dots{display:flex;gap:5px;flex-wrap:wrap}.dots i{width:9px;height:9px;border-radius:50%;background:var(--acc)}.dots i.e{background:none;border:1.5px solid var(--mut)}
+.box,.box *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.ghost{position:fixed;left:0;top:0;z-index:50;pointer-events:none;box-shadow:0 10px 28px rgba(0,0,0,.28);opacity:.96;margin:0}.lifted{opacity:.3}
+#log{position:fixed;left:0;right:0;bottom:0;max-height:180px;overflow:auto;background:var(--s);border-top:1px solid var(--line);font:13px/1.4 ui-monospace,monospace;padding:6px 10px;z-index:60}
+#log .v{font-weight:700}
+</style></head><body><main>
+<h1>Layout test</h1>
+<p class="mut">Tries <code>layout.js</code> with <code>box.js</code> tiles and <code>gestures.js</code>. Tap a closed card to open it (it takes the whole row); tap its header to close. Hold a set (a closed tile, or an open set's header), then move it to reorder. Details and Staging sit together at the top; Sets is its own group.</p>
+<div id="top"></div>
+</main><div id="log"></div>
+<script src="../box.js"></script><script src="../gestures.js"></script><script src="../layout.js"></script>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const log = (t, cls) => { const p = document.createElement("div"); p.textContent = t; if (cls) p.className = cls; $("log").prepend(p); };
+const rows = list => () => list.map(t => { const d = document.createElement("div"); d.className = "row"; d.textContent = t; return d; });
+const dots = pat => () => { const d = document.createElement("div"); d.className = "dots"; for (const c of pat){ const i = document.createElement("i"); if (c === "o") i.className = "e"; d.append(i); } return d; };
+// the page's content: the sets' order is the page's (here an array; in the set builder, the sheet)
+window.SETS = [
+  { n:"A", songs:["Alison", "Angie", "Jolene", "Wild horses", ""] },
+  { n:"B", songs:["", "", ""] },
+  { n:"C", songs:["Creep", "Hallelujah", "Zombie"] },
+  { n:"D", songs:["Africa", "Valerie", "", ""] },
+  { n:"E", songs:["Dreams"] }];
+window.MOVES = [];
+const setsGrid = document.createElement("div"); setsGrid.id = "sets";
+function drawSets(){
+  setsGrid.replaceChildren(...SETS.map((s, i) => { const filled = s.songs.filter(Boolean).length;
+    return Box.make({ scope:"lablay", id:"set:" + s.n, profile:"tile", name:"Set " + (i + 1) + " (" + s.n + ")", status:filled + "/" + s.songs.length,
+      warn:filled < s.songs.length ? { n:s.songs.length - filled, label:"empty slots", run:() => log("warn " + s.n) } : null,
+      menu:[{ label:"Delete set " + s.n, tone:"bad", run:() => log("delete " + s.n) }], attrs:{ "data-set":s.n },
+      tile:dots(s.songs.map(x => x ? "x" : "o").join("")), body:rows(s.songs.map(x => x || "Empty slot")) }); })); }
+const topL = $("top"); Layout.mount(topL, { profile:"grid" });
+const group = Box.make({ scope:"lablay", id:"sets", name:"Sets", status:SETS.length + " sets", open:true, attrs:{ class:"box card lay-wide" }, body:() => setsGrid });
+topL.append(
+  Box.make({ scope:"lablay", id:"details", profile:"tile", name:"Show details", status:"Fri 19 Dec · 3:00", body:rows(["Date", "Place", "Context"]) }),
+  Box.make({ scope:"lablay", id:"stage", profile:"tile", name:"Staging", status:"14 songs · 3 not in a set", body:rows(["Alison", "Angie", "Africa"]) }),
+  group);
+Layout.mount(setsGrid, { profile:"grid" }); drawSets();
+Gestures.attach({ profile:"construct", gestures:{ swipeLeft:null }, item:Layout.lift("#sets"), holdOn:".boxt", actions:{},
+  drag:Layout.dragFor(setsGrid, { onMove(from, to){ const [s] = SETS.splice(from, 1); SETS.splice(to, 0, s); MOVES.push([from, to]); log("moved set " + s.n + ": " + (from + 1) + " → " + (to + 1)); drawSets(); } }) });
+
+// On a real phone, the phone's own verdict: was every move of a touch still ours to stop (cancelable)? If a hold-move
+// shows fewer than all, the browser took the touch for scrolling (the Dec 13 and Dec 14 bugs). Headless can't feel it.
+let mv = 0, can = 0, lifted = false;
+addEventListener("touchstart", () => { mv = can = 0; lifted = false; }, { passive:true, capture:true });
+addEventListener("touchmove", e => { mv++; if (e.cancelable) can++; if (document.querySelector(".ghost")) lifted = true; }, { passive:true, capture:true });
+addEventListener("touchend", () => { if (mv > 3) log(`touch: ${mv} moves, ${can} still ours${lifted ? " · card lifted" : ""} → ${lifted ? (can === mv ? "OK" : "BROWSER TOOK IT") : "scroll"}`, "v"); }, { passive:true, capture:true });
+log("touch " + navigator.maxTouchPoints + " · " + (matchMedia("(pointer: coarse)").matches ? "coarse" : "fine") + " pointer · " + innerWidth + " px wide");
+</script></body></html>
