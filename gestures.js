@@ -17,8 +17,11 @@
      o.edge        px at each side of the screen left to the phone's own Back gesture (24).
 
    How a touch is read (the same rules the set builder has used since Dec 13):
-     moves sideways first (>10 px, 1.5× more than vertical, not from the edges) → swipe, if that direction is mapped
-     moves any other way first (>8 px)                                          → the page scrolls; nothing happens here
+     moves more than 10 px, more sideways than up/down, not from the edges      → swipe, if that direction is mapped
+     moves more than 10 px, more up/down than sideways                          → the page scrolls; nothing happens here
+     (Android's list-swipe rule: past the touch slop, the bigger direction wins. Rows are touch-action: pan-y, so Chrome
+     only ever takes vertical moves for scrolling and a sideways move is never claimed by the browser first. Found with
+     ?trace on Yes's phone, Dec 13: a swipe lost to Chrome's scroll after the first move.)
      stays still for holdMs, if hold or holdMove is mapped for the row          → the row lifts (a short buzz):
         then moves                                                              → holdMove (usually "drag")
         then lets go without moving                                             → hold, if mapped; otherwise nothing
@@ -32,6 +35,8 @@ const DEFAULTS = { swipeLeft:null, swipeRight:null, hold:null, holdMove:"drag" }
 const lsGet = k => { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch { return null; } };
 
 function attach(o){
+  // rows scroll vertically only: the browser never claims a sideways move, so it stays ours to read
+  const css = document.createElement("style"); css.textContent = o.item + "{touch-action:pan-y}"; document.head.append(css);
   const holdMs = o.holdMs || 350, swipeAt = o.swipeAt || 0.4, edge = o.edge ?? 24;
   // the map: defaults, then the page's map, then any stored overrides
   const over = o.store ? lsGet(o.store) || {} : {}, kinds = new Set([...Object.keys(o.map || {}), ...Object.keys(over)]), map = {};
@@ -79,9 +84,10 @@ function attach(o){
     if (S.lifted){ if (e.cancelable) e.preventDefault(); S.x = x; S.y = y; if (Math.hypot(x - S.sx, y - S.sy) > 10) S.moved = true; follow(); return; }
     if (S.swipe){ if (e.cancelable) e.preventDefault(); swipeTo(x - S.sx); return; }
     if (!S.row) return; const dx = x - S.sx, dy = y - S.sy;
-    if (S.touch && Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy) * 1.5 && S.sx > edge && S.sx < innerWidth - edge){
+    if (Math.hypot(dx, dy) <= 10) return;   // inside the touch slop: not decided yet
+    if (S.touch && Math.abs(dx) > Math.abs(dy) && S.sx > edge && S.sx < innerWidth - edge){
       clearTimeout(S.t); const r = S.row; S.row = null; if (swipeStart(r, dx < 0 ? "left" : "right")){ if (e.cancelable) e.preventDefault(); swipeTo(dx); } return; }
-    if (Math.hypot(dx, dy) > 8) reset(); }
+    reset(); }
   function end(e){ clearTimeout(S.t); if (S.lifted){ if (e.cancelable) e.preventDefault(); release(); } else if (S.swipe){ if (e.cancelable) e.preventDefault(); swipeEnd(); } S.row = null; }
   function cancel(){ clearTimeout(S.t); if (S.lifted) unlift(); swipeDone(); S.row = null; }
 
@@ -96,7 +102,7 @@ function attach(o){
     ["click", e => { if (S.eat && Date.now() - S.eat < 250){ S.eat = 0; e.stopPropagation(); e.preventDefault(); } }, true],   // the release isn't also a tap
     ["contextmenu", e => { if (S.lifted || S.row) e.preventDefault(); }]];
   for (const [t, f, opt] of L) document.addEventListener(t, f, opt);
-  return { map, detach(){ cancel(); for (const [t, f, opt] of L) document.removeEventListener(t, f, opt); } };
+  return { map, detach(){ cancel(); css.remove(); for (const [t, f, opt] of L) document.removeEventListener(t, f, opt); } };
 }
 
 window.Gestures = { attach, DEFAULTS };
