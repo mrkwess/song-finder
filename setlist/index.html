@@ -643,12 +643,21 @@ function moveDlg(id, keys){ const item = (label, hint, fn) => el("div", { class:
       return item("Set " + no, `${plural(slotsOf(id, no).filter(x => x["Entry ID"]).length, "song")}` + (free ? `, ${plural(free, "empty slot")} filled first` : "") + "; in the order you ticked",
         () => editIndex(id, (S, L) => keys.forEach(k => { unplace(L, k, no); intoSet(L, no, k); }), `${plural(keys.length, "song")} into Set ${no}`)); })))); }
 function setCard(id, st, t, gap){
+  const no = +st.Set, target = num(st["Target (min)"], 0);
+  const list = slotsOf(id, no), iss = setIssues(id, no), filled = list.filter(x => x["Entry ID"]).length;
+  // a box (box.js): header = Set n · filled/slots · time of target · ⚠n · ⋯ (Delete set); everything acting on its slots is inside
+  const delSet = () => { if (list.length && !confirm(`Remove set ${no}? Its songs go back to staging.`)) return;
+    editIndex(id, (S, L) => { S.splice(S.findIndex(s => +s.Set === no), 1); L.forEach(s => { if (+s.Set === no){ s.Set = 0; s.Pos = ""; } }); S.forEach((s, j) => { if (+s.Set > no){ L.forEach(x => { if (+x.Set === +s.Set) x.Set = +s.Set - 1; }); s.Set = +s.Set - 1; } }); }, `Set ${no} removed`); };
+  return Box.make({ scope:"show:" + id, id:"set:" + no, name:"Set " + no, attrs:{ "data-setbox":no },
+    status:`${filled}/${list.length} · ${mmss(t.total)}${target ? " of " + target : ""}`,
+    warn:{ n:iss.warn.length, label:`Set ${no}: ${plural(iss.warn.length, "thing")} to check`, run:() => issuesDlg(id, no) },
+    menu:[{ label:"Delete set", tone:"bad", run:delSet }], body:() => setBody(id, st, t, gap, list) });
+}
+function setBody(id, st, t, gap, list){
   const no = +st.Set, target = num(st["Target (min)"], 0), flex = num(st["Flex (min)"], 0), [cls, txt] = verdict(t.total, target, flex);
   const setF = (k, v) => editIndex(id, S => { const x = S.find(s => +s.Set === no); x[k] = v; });
-  const list = slotsOf(id, no), c = el("div", { class:"card" });
-  const iss = setIssues(id, no);
-  c.append(el("div", { class:"top" }, el("h2", { style:"flex:1;margin:0" }, "Set " + no, iss.warn.length ? el("button", { type:"button", class:"warnb", "aria-label":`Set ${no}: ${plural(iss.warn.length, "thing")} to check`, onclick:() => issuesDlg(id, no) }, "⚠ " + iss.warn.length) : null),
-    el("button", { type:"button", class:"sm", onclick:() => setPicker(id, no) }, "Add or remove")),
+  const c = document.createDocumentFragment();
+  c.append(el("div", { class:"top" }, el("span", { style:"flex:1" }), el("button", { type:"button", class:"sm", onclick:() => setPicker(id, no) }, "Add or remove")),
     el("div", { class:"setnums" },
       el("label", null, "Length", roll(target, { min:5, max:240, label:`Set ${no} length in minutes`, onChange:v => editIndex(id, (S, L) => { S.find(s => +s.Set === no)["Target (min)"] = v; refitEmpty(id, L, no, v, gap); }, `Set ${no}: ${v} min`) }), el("span", { class:"mut" }, "min")),
       el("label", null, "±", roll(flex, { min:0, max:30, label:`Set ${no} range in minutes, 0 means strict`, onChange:v => setF("Flex (min)", v) }), el("span", { class:"mut" }, "min")),
@@ -664,9 +673,7 @@ function setCard(id, st, t, gap){
   } else if (target) c.append(el("div", { class:"fitline mut" }, `${plural(list.length, "slot")} at 4:00 a song fill ${target} min`));
   if (note) c.append(el("p", { class:"under", style:"margin:2px 0;font-size:14px" }, note));
   c.append(el("div", { class:"drop", "data-set":no }, list.map((s, i) => slotRow(id, no, s, i, list.length, gap)), list.length ? null : el("p", { class:"mut droptip" }, "Drop songs here")));
-  c.append(el("p", { class:"top", style:"margin:10px 0 0" }, el("button", { type:"button", onclick:() => targetSlot(id, no, null) }, "Add empty slot"),
-    el("span", { style:"flex:1" }), el("button", { type:"button", class:"sm", onclick:() => { if (list.length && !confirm(`Remove set ${no}? Its songs go back to staging.`)) return;
-      editIndex(id, (S, L) => { S.splice(S.findIndex(s => +s.Set === no), 1); L.forEach(s => { if (+s.Set === no){ s.Set = 0; s.Pos = ""; } }); S.forEach((s, j) => { if (+s.Set > no){ L.forEach(x => { if (+x.Set === +s.Set) x.Set = +s.Set - 1; }); s.Set = +s.Set - 1; } }); }); } }, "Remove set")));
+  c.append(el("p", { class:"top", style:"margin:10px 0 0" }, el("button", { type:"button", onclick:() => targetSlot(id, no, null) }, "Add empty slot")));
   return c;
 }
 const SLOTNOTE = new Map();

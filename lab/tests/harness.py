@@ -18,7 +18,8 @@ def seed_db():
             "Sets": [{"Show ID": "sh-a", "Set": "1", "Target (min)": "20", "Flex (min)": "0"}], "Slots": slots, "Runs": [], "at": 1}
 
 class T:
-    def __init__(self, path="/setlist/", view=None, db=None):
+    def __init__(self, path="/setlist/", view=None, db=None, boxes=None):
+        """boxes: which show-page boxes start open (box.js remembers them per show); default Set 1 and staging, as the tests expect."""
         self.p = sync_playwright().start(); self.b = self.p.chromium.launch()
         self.ctx = self.b.new_context(viewport={"width": 390, "height": 760}, has_touch=True, is_mobile=True)
         self.pg = self.ctx.new_page(); self.errs = []; self.fails = []
@@ -26,7 +27,7 @@ class T:
         self.pg.on("pageerror", lambda e: self.errs.append(str(e)))
         self.pg.on("dialog", lambda d: (self.dialogs.append(d.message), d.accept() if self.answer else d.dismiss()))
         self.pg.goto(BASE + path)
-        self.pg.evaluate("([db, v]) => { localStorage.clear(); localStorage.setItem('sb.db', JSON.stringify(db)); if (v) localStorage.setItem('sb.view', JSON.stringify(v)); }", [db or seed_db(), view])
+        self.pg.evaluate("([db, v, bx]) => { localStorage.clear(); localStorage.setItem('sb.db', JSON.stringify(db)); if (v) localStorage.setItem('sb.view', JSON.stringify(v)); if (v && v.id) localStorage.setItem('box.show:' + v.id, JSON.stringify(bx)); }", [db or seed_db(), view, boxes if boxes is not None else {"set:1": True, "stage": True}])
         self.pg.reload(); self.pg.wait_for_timeout(400)
         self.cdp = self.ctx.new_cdp_session(self.pg)
     def db(self): return self.pg.evaluate("JSON.parse(localStorage.getItem('sb.db'))")
