@@ -5,12 +5,14 @@
 <title>Mockup: arrange the show page</title>
 <!--
   MOCKUP ONLY. Standalone: no shared module is loaded or changed, nothing is sent to the sheet.
-  Four ways to arrange the show page on a phone, switched at the top:
+  Four ways to arrange the show page on a phone, switched at the top (Free has saved layouts: see below):
     Now     = today's sheet: swipe the header to step closed / half / full.
     Smooth  = the grab bar follows the finger and stays where you let go (pulls to closed / full near the ends).
     Side    = Smooth, plus a grip on the sheet's right edge: drag it left to narrow Staging into a side panel;
               the sets reflow into the space beside it.
-    Free    = every piece is a window: drag its title bar to move, the right / bottom / corner grips to resize.
+    Free    = every piece is a window. Locked by default (a bar tap only folds); ✎ Edit = drag a title bar to move,
+              the right / bottom / corner grips to resize; Save Mine 1 / 2 keeps the layout on this device.
+              Presets: Columns (Yes, Dec 14: details over sets on the left, Staging the full right column), Stacked.
               The screen edges are the boundary. Arrange puts them back.
   In every mode: hold a Staging song, then drag it onto a set tile (the point is to feel whether the targets are in reach).
 -->
@@ -91,7 +93,10 @@ body[data-mode=free] #details{width:auto}
 #ghost{position:fixed;z-index:200;pointer-events:none;background:var(--s);border:2px solid var(--acc);border-radius:10px;padding:8px 12px;font-weight:600;box-shadow:0 10px 30px rgba(0,0,0,.3);transform:translate(-50%,-120%);white-space:nowrap;display:none}
 
 #status{position:fixed;left:0;right:0;bottom:0;height:var(--stat);z-index:30;background:var(--bg);border-top:1px solid var(--line);padding:0 10px;font-size:13px;color:var(--mut);display:flex;gap:10px;align-items:center}
-#status span{flex:1}#status button{font-size:13px;padding:5px 10px}
+#status .note{flex:1}#freebar{display:none;flex:1;gap:6px;overflow-x:auto;scrollbar-width:none}#freebar button{flex:none;font-size:13px;padding:5px 10px}#freebar button.on{background:var(--acc);color:#fff;border-color:var(--acc);font-weight:600}#freebar button.edit{margin-left:auto}
+body[data-mode=free] #status .note,body[data-mode=free] #arrange{display:none}body[data-mode=free] #freebar{display:flex}
+body[data-mode=free].locked .piece .grip{display:none!important}body[data-mode=free].locked .piece>.ph{cursor:pointer}body[data-mode=free].locked .piece>.ph::before{display:none}
+.piece>.ph{flex-wrap:wrap;row-gap:0}.piece>.ph b{white-space:nowrap}#status button{font-size:13px;padding:5px 10px}
 #toast{position:fixed;left:50%;bottom:calc(var(--stat) + 12px);transform:translateX(-50%);z-index:150;background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:20px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none}
 #toast.on{opacity:1}
 </style></head><body data-mode="now">
@@ -110,7 +115,7 @@ body[data-mode=free] #details{width:auto}
 <section class="piece" id="staging"><div class="ph"><span class="bar"></span><span class="chev">▾</span><b>Staging</b><span class="mut" id="stcount"></span></div><div class="pb" id="stlist"></div></section>
 
 <div id="ghost"></div><div id="toast"></div>
-<div id="status"><span>Mockup: nothing is saved to your sheet.</span><button id="arrange">Arrange</button></div>
+<div id="status"><span class="note">Mockup: nothing is saved to your sheet.</span><button id="arrange">Arrange</button><div id="freebar"></div></div>
 
 <script>
 "use strict";
@@ -123,6 +128,9 @@ st.mode = st.mode || "now";
 st.sheet = st.sheet || { h: 0.5, w: 1 };          // fractions of the screen
 st.snap = st.snap || "half";                       // Now mode: closed / half / full
 st.free = st.free || null;
+st.layout = st.layout || "columns";                // Free: which layout is showing (columns / stacked / mine1 / mine2)
+st.locked = st.locked !== false;                   // Free: locked = bars only fold; Edit = move and resize
+st.mine = st.mine || {};                           // saved layouts: {mine1:{rects, fold}, …}
 st.fold = st.fold || {};                           // {details, sets, staging}: true = folded (Staging folds only in Free; in the sheet modes a tap closes the sheet)                         // {id:{x,y,w,h}} fractions
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} };
 
@@ -165,13 +173,44 @@ const headH = () => $("#staging>.ph").offsetHeight;
 const maxH = () => VH() - STAT - TOP - 8;
 const snapH = s => s === "closed" ? headH() : s === "full" ? maxH() : Math.round((VH() - STAT) * 0.5);
 
-function defaultFree() {
-  const vw = VW(), vh = VH(), avail = vh - TOP - STAT, f = (x, y, w, h) => ({ x: x / vw, y: y / vh, w: w / vw, h: h / vh });
-  return {
-    details: f(8, TOP + 8, vw * 0.5 - 12, 130),
-    sets: f(8, TOP + 146, vw - 16, avail * 0.45),
-    staging: f(8, TOP + 154 + avail * 0.45, vw - 16, avail - 162 - avail * 0.45),
-  };
+// Layouts start under the show's status line, so the page header stays visible.
+const topOf = () => Math.max(TOP + 6, $(".showstat").offsetTop + $(".showstat").offsetHeight + 8 - scrollY);
+const PRESETS = {
+  columns() {                                        // Yes's Dec 14 screenshot: details over sets on the left, Staging the full right column
+    const vw = VW(), vh = VH(), t = topOf(), bot = vh - STAT - 4, f = (x, y, w, h) => ({ x: x / vw, y: y / vh, w: w / vw, h: h / vh });
+    const lw = Math.round(vw * 0.53), dh = 140;
+    return { details: f(0, t, lw, dh), sets: f(0, t + dh + 6, lw, bot - t - dh - 6), staging: f(lw + 6, t, vw - lw - 6, bot - t) };
+  },
+  stacked() {                                        // the three pieces one above the other
+    const vw = VW(), vh = VH(), t = topOf(), bot = vh - STAT - 4, avail = bot - t, f = (x, y, w, h) => ({ x: x / vw, y: y / vh, w: w / vw, h: h / vh });
+    const dh = 120, sh = Math.round((avail - dh - 12) * 0.5);
+    return { details: f(6, t, vw * 0.5 - 9, dh), sets: f(6, t + dh + 6, vw - 12, sh), staging: f(6, t + dh + sh + 12, vw - 12, avail - dh - sh - 12) };
+  },
+};
+const LNAME = { columns: "Columns", stacked: "Stacked", mine1: "Mine 1", mine2: "Mine 2" };
+function useLayout(name) {
+  if (PRESETS[name]) { st.free = PRESETS[name](); st.fold = {}; }
+  else if (st.mine[name]) { st.free = JSON.parse(JSON.stringify(st.mine[name].rects)); st.fold = { ...st.mine[name].fold }; }
+  else return;
+  st.layout = name; st.changed = false; save(); apply();
+}
+function saveLayout(name) {
+  st.mine[name] = { rects: JSON.parse(JSON.stringify(st.free)), fold: { ...st.fold } };
+  st.layout = name; st.changed = false; st.locked = true; save(); apply(); toast(`Saved as ${LNAME[name]}`);
+}
+function drawFreebar() {
+  const b = $("#freebar"); b.innerHTML = "";
+  const btn = (label, cls, run, dis) => { const x = document.createElement("button"); x.textContent = label; x.className = cls || ""; x.disabled = !!dis; x.onclick = run; b.appendChild(x); };
+  if (st.locked) {
+    for (const k of ["columns", "stacked", "mine1", "mine2"])
+      btn(LNAME[k], st.layout === k ? "on" : "", () => useLayout(k), !PRESETS[k] && !st.mine[k]);
+    btn("✎ Edit", "edit", () => { st.locked = false; save(); apply(); });
+  } else {
+    btn("Done", "main", () => { st.locked = true; save(); apply(); });
+    btn("Save Mine 1", "", () => saveLayout("mine1"));
+    btn("Save Mine 2", "", () => saveLayout("mine2"));
+    btn("Undo", "", () => { st.locked = true; useLayout(st.layout); }, !st.changed);
+  }
 }
 function clampRect(r) {                              // px rect, kept inside the screen
   const minW = 140, minH = 64, vw = VW(), top = TOP, bot = VH() - STAT;
@@ -189,7 +228,8 @@ function apply() {
   page.style.paddingLeft = page.style.paddingBottom = ""; $("#setgrid").style.setProperty("--cols", 2);
   ["details", "sets", "staging"].forEach(id => $("#" + id).classList.toggle("folded", !!st.fold[id] && (id !== "staging" || st.mode === "free")));
   if (st.mode === "free") {
-    if (!st.free) st.free = defaultFree();
+    if (!st.free) { const l = st.layout; st.layout = PRESETS[l] || st.mine[l] ? l : "columns"; if (PRESETS[st.layout]) st.free = PRESETS[st.layout](); else { useLayout(st.layout); return; } }
+    document.body.classList.toggle("locked", st.locked); drawFreebar();
     for (const id of ["details", "sets", "staging"]) {
       const f = st.free[id], el = $("#" + id), fo = el.classList.contains("folded");
       const r = clampRect({ x: f.x * VW(), y: f.y * VH(), w: f.w * VW(), h: fo ? el.querySelector(".ph").offsetHeight : f.h * VH() });
@@ -197,7 +237,8 @@ function apply() {
       $("#setgrid").style.setProperty("--cols", $("#sets").offsetWidth < 300 ? 1 : 2);
     }
     page.style.paddingBottom = "0px";
-    readout(`Free · drag a title bar to move, grips to resize`);
+    readout(st.locked ? `Free · ${LNAME[st.layout]}${st.changed ? " (changed)" : ""} · locked: bars only fold`
+                      : `Free · editing ${LNAME[st.layout]}: drag bars, grips resize`);
     return;
   }
   let h = st.mode === "now" ? snapH(st.snap) : clamp(st.sheet.h * VH(), headH(), maxH());
@@ -219,7 +260,7 @@ addEventListener("resize", apply);
 
 /* ---------- mode switch, arrange ---------- */
 $("#seg").addEventListener("click", e => { const m = e.target.dataset.m; if (!m) return; st.mode = m; save(); apply(); });
-$("#arrange").onclick = () => { st.sheet = { h: .5, w: 1 }; st.snap = "half"; st.free = null; st.fold = {}; st.openSets = {}; drawSets(); save(); apply(); toast("Put back"); };
+$("#arrange").onclick = () => { st.sheet = { h: .5, w: 1 }; st.snap = "half"; st.free = null; st.layout = "columns"; st.locked = true; st.fold = {}; st.openSets = {}; drawSets(); save(); apply(); toast("Put back"); };
 
 /* ---------- grips for every piece ---------- */
 document.querySelectorAll(".piece").forEach(p => ["r", "b", "c"].forEach(k => {
@@ -292,15 +333,17 @@ document.querySelectorAll(".grip").forEach(g => {
 ["details", "sets"].forEach(id => drag($(`#${id}>.ph`), {
   down: () => st.mode === "free" ? freeDown(id) : null,
   move: (dx, dy, c) => c && freeMove(c, dx, dy, "move"),
-  up: (m, dx, dy, ms, c) => { c && freeUp(c); if (!m) fold(id); }
+  up: (m, dx, dy, ms, c) => { if (c) freeUp(c); if (!m) fold(id); }
 }));
-function fold(id) { st.fold[id] = !st.fold[id]; save(); apply(); }
+function fold(id) { st.fold[id] = !st.fold[id]; if (st.mode === "free") st.changed = true; save(); apply(); }
 function freeDown(id) {
+  if (st.locked) return null;
   const el = $("#" + id); el.style.zIndex = ++z; el.classList.add("moving");
   const f = st.free[id], folded = el.classList.contains("folded");
   return { id, el, r0h: f.h * VH(), r: { x: el.offsetLeft, y: el.offsetTop, w: el.offsetWidth, h: folded ? f.h * VH() : el.offsetHeight } };
 }
 function freeMove(c, dx, dy, k) {
+  if (!c) return;
   const r = { ...c.r }, folded = c.el.classList.contains("folded");
   if (folded) r.h = c.el.offsetHeight;                  // a folded window is only its title bar
   if (k === "move") { r.x += dx; r.y += dy; }
@@ -313,7 +356,7 @@ function freeMove(c, dx, dy, k) {
   if (c.id === "sets") $("#setgrid").style.setProperty("--cols", r.w < 300 ? 1 : 2);
   st.free[c.id] = { x: r.x / VW(), y: r.y / VH(), w: r.w / VW(), h: r.h / VH() };
 }
-function freeUp(c) { c.el.classList.remove("moving"); save(); }
+function freeUp(c) { if (!c) return; c.el.classList.remove("moving"); st.changed = true; save(); apply(); }
 document.querySelectorAll(".piece").forEach(p => p.addEventListener("pointerdown", () => { if (st.mode === "free") p.style.zIndex = ++z; }, true));
 
 /* ---------- hold a song, drag it onto a set tile ---------- */
