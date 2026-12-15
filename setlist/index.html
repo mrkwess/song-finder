@@ -114,11 +114,11 @@ button.sm.on{background:var(--soft);border-color:var(--acc);color:var(--acc);fon
 <dialog id="dlg" autofocus tabindex="-1"></dialog>
 <!-- ?v= is the release number, the same as the cache name in sw.js (setbuilder-vNN): a new number means new file addresses,
      so no cache can serve an old copy. Bump both on every change (lab/tests/sw_fresh.py checks they match). -->
-<script src="../filter.js?v=24"></script>
-<script src="../gestures.js?v=24"></script>
-<script src="../roller.js?v=24"></script>
-<script src="../box.js?v=24"></script>
-<script src="../layout.js?v=24"></script>
+<script src="../filter.js?v=25"></script>
+<script src="../gestures.js?v=25"></script>
+<script src="../roller.js?v=25"></script>
+<script src="../box.js?v=25"></script>
+<script src="../layout.js?v=25"></script>
 <script>
 "use strict";
 /* ======================================================================================================
@@ -483,7 +483,7 @@ function newShow(stage){
 function createShow(S, showMin, stage){ const id = uid("sh-"), gap = 30, sh = { "Show ID":id, Name:"New show", Type:"show", Date:new Date().toISOString().slice(0, 10), Start:"20:00", "Length (min)":String(showMin || 150), "Gap (sec)":String(gap), Context:"", Status:"planned" };
   const L = (Array.isArray(stage) ? stage : []).map(k => ({ Set:0, "Entry ID":k }));
   for (const x of S) resizeSlots(id, L, x.Set, fitCount(id, x.Set, x["Target (min)"], gap, L));   // slots from each set's length
-  saveShow(sh); saveIndex(id, S, L); reindex(); go({ v:"show", id }); }
+  saveShow(sh); saveIndex(id, S, L); reindex(); go({ v:"show", id }); setupDlg(id); }   // a new show starts in Setup (set once, then build)
 // a template: a show of Type "template" holding set structure only (number of sets, each set's length and range)
 function saveTemplate(name, S){ const id = uid("tp-"); saveShow({ "Show ID":id, Name:name, Type:"template", Date:"", Start:"", "Length (min)":"", "Gap (sec)":"", Context:"", Status:"" });
   saveIndex(id, S.map((x, i) => ({ Set:i + 1, "Target (min)":x["Target (min)"], "Flex (min)":x["Flex (min)"] })), []); reindex(); }
@@ -595,7 +595,7 @@ function song(app){
 function normalizeSets(id){ const S = setsOf(id); if ([...S].sort((a, b) => +a.Set - +b.Set).every((x, i) => +x.Set === i + 1)) return false;
   editIndex(id, (S2, L) => { const order = [...S2].sort((a, b) => +a.Set - +b.Set), map = new Map(order.map((x, i) => [+x.Set, i + 1]));
     for (const x of L) if (+x.Set > 0 && map.has(+x.Set)) x.Set = map.get(+x.Set); order.forEach(x => { x.Set = map.get(+x.Set); }); S2.sort((a, b) => a.Set - b.Set); }); return true; }
-// The show's own fields (set once; Setup and, until the port's next step, the Show details tile)
+// The show's own fields (set once; they live in Setup)
 function showFields(id){ const sh = showOf(id), gap = num(sh["Gap (sec)"], 30);
   const upd = (k, v) => { const n = { ...showOf(id), [k]:v }; saveShow(n); reindex(); render(); };
   const fi = (label, k, props) => el("div", null, el("label", null, label), el("input", { value:sh[k] || "", ...props, onchange:e => upd(k, e.target.value.trim()) }));
@@ -628,7 +628,7 @@ function setupDlg(id, hi){ const d = $("dlg"), keep = d.open && d.querySelector(
     el("p", { class:"hint" }, "Length drives the slots of a set with no songs yet; with songs, the set shows a Fit suggestion instead. ± is how far over or under still counts as on time (0 = strict). Fewer slots only drops empty ones."));
   dialog(box); box.scrollTop = keep;
   if (hi) requestAnimationFrame(() => { const r = box.querySelector(`[data-setrow="${hi}"]`); r && r.scrollIntoView({ block:"center" }); }); }
-// a set's numbers, as rollers: shared by Setup and (until the next step) the set's own box
+// a set's numbers, as rollers (in Setup)
 const setLenRoll = (id, no, v, gap, after) => roll(v, { min:5, max:240, label:`Set ${no} length in minutes`, onChange:x => { editIndex(id, (S, L) => { S.find(s => +s.Set === no)["Target (min)"] = x; refitEmpty(id, L, no, x, gap); }, `Set ${no}: ${x} min`); after && after(); } });
 const setFlexRoll = (id, no, v, after) => roll(v, { min:0, max:30, label:`Set ${no} range in minutes, 0 means strict`, onChange:x => { editIndex(id, S => { S.find(s => +s.Set === no)["Flex (min)"] = x; }); after && after(); } });
 const setSlotsRoll = (id, no, v, after) => roll(v, { min:0, max:60, label:`Number of slots in set ${no}`, onChange:x => { setSlots(id, no, x, `Set ${no}: ${x} slots`); after && after(); } });
@@ -638,11 +638,9 @@ function show(app){
   const id = view.id, sh = showOf(id); if (!sh){ go({ v:"home" }); return; }
   if (normalizeSets(id)) return;   // it redrew the page with the sets renumbered
   const gap = num(sh["Gap (sec)"], 30), sets = setsOf(id);
-  const upd = (k, v) => { const n = { ...showOf(id), [k]:v }; saveShow(n); reindex(); render(); };
-  const fi = (label, k, props) => el("div", null, el("label", null, label), el("input", { value:sh[k] || "", ...props, onchange:e => upd(k, e.target.value.trim()) }));
-  // Boxes (box.js, Dec 14): Show details, each set and staging fold; open/closed is remembered per show on this device.
-  // A show with no songs in its sets yet opens with Show details expanded and everything else collapsed.
-  const scope = "show:" + id, anySongs = sets.some(st => slotsOf(id, st.Set).some(x => x["Entry ID"]));
+  // Boxes (box.js, Dec 14): each set and staging fold; open/closed is remembered per show on this device.
+  // Show details moved to Setup (Dec 15, worktable port step 1b); a new show opens Setup by itself.
+  const scope = "show:" + id;
   // the show's clock: sets plus breaks must fit the show length; breaks take up the slack
   const len = num(sh["Length (min)"], 0) * 60, tot = sets.map(s => setTotals(id, s.Set)), played = tot.reduce((a, t) => a + t.total, 0), nb = Math.max(0, sets.length - 1);
   const brk = nb ? (len - played) / nb : null;
@@ -650,15 +648,13 @@ function show(app){
   app.append(el("div", { class:"top" }, back("Shows", { v:"home" }), el("h1", { class:"tap", title:"Rename", onclick:() => renameShow(id), style:"border-radius:6px" }, sh.Name || "(unnamed)", el("span", { class:"mut", style:"font-size:15px;font-weight:400" }, " ✎")),
     el("button", { type:"button", class:"info", "aria-label":"Setup", title:"Setup", onclick:() => setupDlg(id) }, "ⓘ"),
     el("button", { type:"button", "aria-label":"Actions on this show", "aria-haspopup":"menu", onclick:e => Box.menu(e.currentTarget, showActions(id, scope)) }, "⋯"), el("button", { type:"button", class:"main", onclick:() => go({ v:"stage", id }) }, "Stage")));
-  app.append(el("div", { class:"showstat tap", title:"Setup", onclick:() => setupDlg(id) }, el("b", null, mmss(played) + " of music"), len ? el("span", null, "length " + mmss(len)) : null,
-    nb && len ? el("span", { class:brk < 5 * 60 ? "over" : "ok" }, `${nb} break${nb === 1 ? "" : "s"} of ${mmss(brk)} each`) : !nb && len ? el("span", { class:verdict(played, len / 60, 0)[0] }, verdict(played, len / 60, 0)[1]) : null));
   const when = sh.Date ? new Date(sh.Date + "T12:00").toLocaleDateString(undefined, { weekday:"short", day:"numeric", month:"short" }) : "";
-  // the show's top level (layout port step C; layout follows the tree, notion 64): Show details and Staging as tiles side
-  // by side, then the Sets group across the whole row. Each opens to the full width; order is fixed here, not draggable.
+  app.append(el("div", { class:"showstat tap", title:"Setup", onclick:() => setupDlg(id) },
+    [when, sh.Start, sh.Type === "rehearsal" ? "rehearsal" : ""].filter(Boolean).length ? el("span", null, [when, sh.Start, sh.Type === "rehearsal" ? "rehearsal" : ""].filter(Boolean).join(" · ")) : null, el("b", null, mmss(played) + " of music"), len ? el("span", null, "length " + mmss(len)) : null,
+    nb && len ? el("span", { class:brk < 5 * 60 ? "over" : "ok" }, `${nb} break${nb === 1 ? "" : "s"} of ${mmss(brk)} each`) : !nb && len ? el("span", { class:verdict(played, len / 60, 0)[0] }, verdict(played, len / 60, 0)[1]) : null));
+  // the show's top level (layout port step C; layout follows the tree, notion 64): on a wide screen Staging as a tile,
+  // then the Sets group across the whole row. Each opens to the full width; order is fixed here, not draggable.
   const topL = el("div", { id:"showtop" }); Layout.mount(topL, { profile:"grid" }); app.append(topL);
-  topL.append(Box.make({ scope, id:"details", name:"Show details", open:!anySongs, profile:"tile",
-    status:[when, sh.Start, len ? mmss(len) : "", sh.Type === "rehearsal" ? "rehearsal" : ""].filter(Boolean).join(" · ") || "no date yet",
-    body:() => showFields(id) }));
   if (SSEL.id !== id){ SSEL.on = false; SSEL.keys.clear(); SSEL.id = id; }
   // Sets: a group box of their own (layout follows the tree, notion 64). Its ⋯ holds what acts on the sets as a whole:
   // Add a set and Select sets (moved from between the boxes and from the show's ⋯). Empty: Add a set shows in its body too.
@@ -671,7 +667,7 @@ function show(app){
     body:() => sets.length ? (g => { Layout.mount(g, { profile:"grid" }); return g; })(el("div", { class:"setgrid", id:"setgrid" }, sets.map((st, i) => setCard(id, st, tot[i], gap))))
       : el("p", { class:"mut" }, "No sets yet. ", el("button", { type:"button", class:"sm", onclick:addSet }, "Add a set")) });
   setsBox.classList.add("lay-wide");   // a group always takes the whole row
-  // Staging: beside Show details on a wide screen; on a phone, a bottom sheet over the page (box.js profile sheet), lifted above the status bar
+  // Staging: a tile above the sets on a wide screen; on a phone, a bottom sheet over the page (box.js profile sheet), lifted above the status bar
   const stg = stagingCard(id, gap);
   if (PHONE()){ topL.append(setsBox); app.append(stg); }
   else { topL.append(stg, setsBox); }
@@ -762,10 +758,6 @@ function setBody(id, st, t, gap, list){
   const setF = (k, v) => editIndex(id, S => { const x = S.find(s => +s.Set === no); x[k] = v; });
   const c = document.createDocumentFragment();
   c.append(el("div", { class:"top" }, el("span", { style:"flex:1" }), el("button", { type:"button", class:"sm", onclick:() => setPicker(id, no) }, "Add or remove")),
-    el("div", { class:"setnums" },
-      el("label", null, "Length", setLenRoll(id, no, target, gap), el("span", { class:"mut" }, "min")),
-      el("label", null, "±", setFlexRoll(id, no, flex), el("span", { class:"mut" }, "min")),
-      el("label", null, "Slots", setSlotsRoll(id, no, list.length))),
     el("div", { class:"sum" }, el("b", null, mmss(t.total)), el("span", { class:cls }, txt), flex === 0 ? el("span", { class:"mut" }, "strict") : null,
       t.opt ? el("span", { class:"mut" }, "+" + mmss(t.opt) + " optional") : null, t.guesses ? el("span", { class:"under" }, t.guesses + " guessed") : null, t.empty ? el("span", { class:"mut" }, `${t.empty} empty at 4:00`) : null));
   // the fit line: with songs in the set, what's left of its length and how many 4:00 slots that is; Fit makes the count match
@@ -995,7 +987,7 @@ function renameShow(id){ const sh = showOf(id), t = el("input", { value:sh.Name 
   const save = () => { const name = t.value.trim(); if (!name) return; closeDlg(); if (name !== sh.Name){ saveShow({ ...showOf(id), Name:name }); reindex(); render(); } };
   dialog(el("form", { method:"dialog", onsubmit:e => { e.preventDefault(); save(); } }, el("h2", null, "Rename show"), t,
     el("p", { class:"top", style:"margin:12px 0 0" }, el("button", { class:"main", type:"submit" }, "Save"), el("button", { type:"button", onclick:closeDlg }, "Cancel")))); t.focus(); t.select(); }
-// the show's ⋯: actions on the whole show (one home each; Copy and Delete no longer repeat in Show details)
+// the show's ⋯: actions on the whole show (one home each)
 function showActions(id, scope){ return [{ label:"Rename", run:() => renameShow(id) }, { label:"Copy this show", run:() => copyShow(id) }, { label:"Save as template", run:() => saveAsTemplate(id) },
   { label:"Expand all", sep:true, run:() => Box.setAll(scope, true) }, { label:"Collapse all", run:() => Box.setAll(scope, false) },
   { label:"Delete show", tone:"bad", sep:true, run:() => delShow(id) }]; }

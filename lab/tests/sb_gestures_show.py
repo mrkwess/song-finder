@@ -31,13 +31,14 @@ t.ok(set1() == "e0,_,_", "fast short flick completes", set1())
 t.undo()
 t.path(SONG("e1"), [(i * 3, -i * 22) for i in range(1, 12)])     # mostly vertical: a scroll
 t.ok(set1() == "e0,e1,_", "a vertical move doesn't swipe", set1())
-# Dec 14 bug: a redraw mid-drag (a sync landing) left the floating copy stuck on screen. Also: mouse events a phone adds.
+# Dec 14 bug: a redraw mid-drag (a sync landing) left the floating copy stuck on screen. Also: mouse events a phone adds
+# (pressed at the page's empty top-left corner: since Show details left the page (Dec 15) the old spot was a set header, and the click folded it).
 ghosts = lambda: t.pg.evaluate("document.querySelectorAll('.ghost').length")
 t.hold_move(SONG("e0"), 70, mid=lambda: t.pg.evaluate("render()"))
 t.ok(ghosts() == 0, "a redraw in the middle of a drag leaves no floating copy", ghosts())
 t.ok(set1() == "e1,e0,_", "and the drop still lands", set1())
 t.undo()
-t.hold_move(SONG("e0"), 70, mid=lambda: (t.pg.mouse.move(60, 300), t.pg.mouse.down(), t.pg.wait_for_timeout(400), t.pg.mouse.up()))
+t.hold_move(SONG("e0"), 70, mid=lambda: (t.pg.mouse.move(5, 5), t.pg.mouse.down(), t.pg.wait_for_timeout(400), t.pg.mouse.up()))
 t.ok(ghosts() == 0, "mouse events during a touch hold don't make a second copy", ghosts())
 t.undo()
 t.swipe('[data-drag="slot"][data-set="1"][data-pos="3"]')
