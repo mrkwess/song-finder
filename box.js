@@ -38,10 +38,15 @@
            header to it through gestures.js). Only the sheet's own body scrolls inside it; it is never inside a scrolling
            box, so nothing scrolls inside a scroll (notion 65). The page reserves room with --sheet-space (the sheet's
            height, kept up to date here) and lifts it above its own bottom bar with --sheet-bottom.
-           Precedent: the bottom sheets of Google Maps and Apple Music (Material's standard bottom sheet). */
+           Precedent: the bottom sheets of Google Maps and Apple Music (Material's standard bottom sheet).
+     column a box that fills the height its container gives it (Dec 15, the worktable's two columns). Always open: it
+           doesn't fold and nothing is remembered; only its body scrolls (the page around it doesn't, notion 65). A tap on
+           the header goes to o.onHeader() (the worktable closes the column); its ⚠ and ⋯ work as usual. Name and status
+           stack in the header so a narrow column keeps both. Precedent: Trello lists and VS Code's editor groups; how it's
+           built, a flex column with an overflow:auto body. Which column shows what is the layout engine's job (split). */
 (function(){
 "use strict";
-const PROFILES = { row:{ tapAnywhere:false }, tile:{ tapAnywhere:true }, sheet:{ tapAnywhere:false, sheet:true } };
+const PROFILES = { row:{ tapAnywhere:false }, tile:{ tapAnywhere:true }, sheet:{ tapAnywhere:false, sheet:true }, column:{ tapAnywhere:false, column:true } };
 const lsGet = k => { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch { return null; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
 const KEY = s => "box." + s;
@@ -68,6 +73,9 @@ const css = el("style", null, `
 .box.sheet{position:fixed;left:0;right:0;bottom:var(--sheet-bottom,0px);z-index:25;margin:0;border-radius:14px 14px 0 0;border-bottom:0;box-shadow:0 -6px 22px rgba(0,0,0,.18)}
 .box.sheet>.boxh,.box.sheet.open>.boxh{position:relative;top:auto;padding-top:8px;border-radius:14px 14px 0 0}.box.sheet>.boxh::before{content:"";position:absolute;left:50%;top:5px;width:36px;height:4px;margin-left:-18px;border-radius:2px;background:var(--line,#d9dfdb)}
 .box.sheet.open>.boxb{overflow:auto;overscroll-behavior:contain;height:calc(50dvh - 60px - var(--sheet-bottom,0px))}.box.sheet.open[data-snap=full]>.boxb{height:calc(100dvh - var(--sheet-bottom,0px) - 150px)}
+.box.column{box-sizing:border-box;display:flex;flex-direction:column;min-height:0;height:100%;margin:0;overflow:hidden}.box.column>.boxh{flex:none;position:relative;top:auto;background:var(--hd,var(--soft,#e3efed));color:var(--hdink,inherit);border-radius:10px 10px 0 0}
+.box.column .boxt{flex-direction:column;align-items:flex-start;justify-content:center;gap:0;min-height:48px;padding:4px 6px 4px 8px}.box.column .boxt .chev{display:none}.box.column .boxt b{font-size:16px;max-width:100%;white-space:normal;overflow-wrap:anywhere}.box.column .boxt .boxs{max-width:100%;white-space:normal;color:inherit;opacity:.8;font-size:12px}
+.box.column>.boxh>.boxw{min-height:40px;padding:0 4px}.box.column>.boxh>.boxm{width:36px;height:40px}.box.column>.boxb{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:2px 8px 12px}
 .boxpop button:hover{background:var(--soft,#e3efed)}.boxpop button.bad{color:var(--bad,#b24a3b)}.boxpop button.sep{border-top:1px solid var(--line,#d9dfdb);border-radius:0}`);
 let styled = false;
 const CHEV = '<svg class="chev" viewBox="0 0 14 14" aria-hidden="true"><path d="M5 3l4 4-4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -102,10 +110,10 @@ function make(o){ style();
   sec.append(head, ...(extra ? [extra] : []), body);
   sec._box = { fill(open){ if (extra) extra.replaceChildren(...(open ? [] : [o.tile()].flat(9).filter(Boolean))); sec.classList.toggle("open", open); t.setAttribute("aria-expanded", String(open)); body.replaceChildren(...(open ? [o.body ? o.body() : []].flat(9).filter(Boolean) : [])); }, o };
   const toggle = () => { const v = !sec.classList.contains("open"); remember(o.scope, o.id, v); sec._box.fill(v); o.onToggle && o.onToggle(v); };
-  t.addEventListener("click", toggle);
+  t.addEventListener("click", P.column ? () => { o.onHeader && o.onHeader(); } : toggle);
   // a closed tile opens from a tap anywhere on it, except its own buttons (⚠, ⋯), its lead and an open menu
   if (P.tapAnywhere) sec.addEventListener("click", e => { if (sec.classList.contains("open") || e.target.closest(".boxt,.boxw,.boxm,.boxpop,input,select,textarea,a") || (o.lead && o.lead.contains(e.target))) return; toggle(); });
-  sec._box.fill(isOpen(o.scope, o.id, o.open));
+  sec._box.fill(P.column ? true : isOpen(o.scope, o.id, o.open));
   if (P.sheet){ sec.dataset.snap = snapGet(o.scope, o.id);
     // keep --sheet-space (the room the page leaves at the bottom) equal to the sheet's height
     const room = () => document.documentElement.style.setProperty("--sheet-space", (sec.isConnected ? sec.offsetHeight : 0) + "px");
@@ -123,12 +131,12 @@ function step(scope, id, dir){ const sec = [...document.querySelectorAll("[data-
 // Boxes inside boxes: opening one builds the boxes in its body, so pass again until nothing changes (a closed box's
 // children aren't on the page, so a single pass missed them: found Dec 14 when the sets moved into a Sets group).
 function setAll(scope, open){ for (let pass = 0, changed = true; changed && pass < 10; pass++){ changed = false;
-  for (const s of document.querySelectorAll("[data-box-scope]")) if (s.dataset.boxScope === scope && s._box){ remember(scope, s.dataset.box, open); if (s.classList.contains("open") !== open){ s._box.fill(open); changed = true; } } } }
+  for (const s of document.querySelectorAll("[data-box-scope]")) if (s.dataset.boxScope === scope && s._box && s.dataset.boxProfile !== "column"){ remember(scope, s.dataset.box, open); if (s.classList.contains("open") !== open){ s._box.fill(open); changed = true; } } } }
 
 // the same menu for a page's own ⋯ (the show page's header): opens under the button, in its parent
 function menu(btn, items){ style(); const p = btn.parentElement; if (getComputedStyle(p).position === "static") p.style.position = "relative"; openMenu(btn, p, items); }
 
-function setOpen(scope, id, open){ remember(scope, id, open); for (const s of document.querySelectorAll("[data-box-scope]")) if (s.dataset.boxScope === scope && s.dataset.box === id && s._box && s.classList.contains("open") !== open) s._box.fill(open); }
+function setOpen(scope, id, open){ remember(scope, id, open); for (const s of document.querySelectorAll("[data-box-scope]")) if (s.dataset.boxScope === scope && s.dataset.box === id && s._box && s.dataset.boxProfile !== "column" && s.classList.contains("open") !== open) s._box.fill(open); }
 
 // the same small circled mark, for a page's own places outside a box (Setup's list, the Stage tabs)
 function mark(text){ style(); return el("span", { class:"boxmark", "aria-hidden":"true" }, String(text)); }

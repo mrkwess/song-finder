@@ -36,6 +36,12 @@ $("tiles").append(
   Box.make({ scope:"lab", id:"t3", profile:"tile", name:"Set 3", status:"3/3 · 14:05 of 15", tile:dots("xxx"), body:rows("t3", ["Creep", "Hallelujah", "Zombie"]) }));
 if (/[?&]sheet\b/.test(location.search)) document.body.append(Box.make({ scope:"lab", id:"sheet", profile:"sheet", name:"Staging", status:"30 songs", menu:menu("Staging"),
   body:rows("sheet", Array.from({ length:30 }, (_, i) => "Song " + (i + 1))) }));
+// ?column: two columns side by side in a fixed-height area (the worktable's shape), each a long list
+if (/[?&]column\b/.test(location.search)){ const area = document.createElement("div"); area.id = "cols"; area.style.cssText = "display:flex;gap:6px;height:60vh;min-width:0"; document.querySelector("main").style.gridTemplateColumns = "minmax(0,1fr)";
+  for (const [id, n] of [["c1", 40], ["c2", 6]]){ const c = Box.make({ scope:"lab", id, profile:"column", mark:id === "c1" ? 1 : 2, name:id === "c1" ? "Opener" : "Set 2", status:`${n} songs · 1:23:00 of 45`, warn:id === "c1" ? { n:1, label:"1 to check", run:() => log("warn " + id) } : null,
+      menu:menu(id), onHeader:() => log("header " + id), body:rows(id, Array.from({ length:n }, (_, i) => "Song " + (i + 1))) });
+    c.style.flex = "1 1 0"; c.style.minWidth = "0"; area.append(c); }
+  document.querySelector("main").prepend(area); }
 $("pm").onclick = () => Box.menu($("pm"), [{ label:"Expand all", run:() => Box.setAll("lab", true) }, { label:"Collapse all", run:() => Box.setAll("lab", false) }]);
 $("ex").onclick = () => Box.setAll("lab", true); $("co").onclick = () => Box.setAll("lab", false);
 </script></body></html>
