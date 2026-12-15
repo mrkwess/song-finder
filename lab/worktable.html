@@ -6,8 +6,9 @@
 <!--
   MOCKUP ONLY (Dec 15). Standalone: no shared module is loaded or changed, nothing is sent to the sheet.
   The Tabs layout from lab/arrange.html, alone, with the app's behaviour so it can be judged by feel:
-    Tabs on top (Excel-style): a tap opens / closes that column; "+" adds a set. Open columns share the width; past three
-    the board scrolls sideways. The page never scrolls; only columns do.
+    Two columns (Yes, Dec 15): the left one stays put, the right one shows whichever tab was tapped. Hold a tab (or a
+    column's header) and drop it on a column to put it there; if it was on the other side, the two swap. "+" adds a set
+    (shown on the right). Nothing scrolls sideways. The page never scrolls; only columns do.
     Inside columns: hold 350 ms then move = drag (into a slot, between slots, onto a tab or another column, back to Staging);
     swipe left = remove (set song -> staging, slot left empty; empty slot -> gone; staged song -> out of the show);
     tap an empty slot = Fill from staging / Remove slot. Undo after every change.
@@ -42,12 +43,15 @@ button:disabled{opacity:.45}
 .tab{flex:none;height:34px;padding:0 12px;border:1px solid var(--line);border-bottom:0;border-radius:10px 10px 0 0;background:var(--bg);color:var(--ink);font-size:15px;white-space:nowrap;transition:height .1s}
 .tab small{color:var(--mut);font-size:12px;margin-left:6px}
 .tab.on{height:42px;background:var(--hd);color:var(--hdink);font-weight:600;border-color:var(--hd)}.tab.on small{color:var(--hdink)}
+.tab.pin{background:var(--s);border-color:var(--acc);color:var(--acc);font-weight:600}.tab.pin::before{content:"◧ ";font-weight:400}
+.tab.lifted,.col.lifted>.ch{opacity:.45}
+.ch{touch-action:none;cursor:grab}
 .tab.warn small{color:var(--warn);font-weight:600}
 .tab.add{font-size:20px;padding:0 14px;color:var(--acc)}
 .tab.aim{background:var(--soft);box-shadow:0 0 0 2px var(--acc) inset}.flash{animation:fl .6s}@keyframes fl{from{background:var(--acc)}}
 
 /* the board */
-#board{flex:1;min-height:0;display:flex;gap:6px;padding:6px;overflow-x:auto;overflow-y:hidden;overscroll-behavior:contain}
+#board{flex:1;min-height:0;display:flex;gap:6px;padding:6px;overflow:hidden}
 #board .empty{margin:auto;text-align:center;color:var(--mut);padding:20px}
 .col{flex:none;display:flex;flex-direction:column;min-height:0;background:var(--s);border:1px solid var(--line);border-radius:10px;overflow:hidden;position:relative}
 .col.aim{box-shadow:0 0 0 3px var(--acc) inset;background:var(--soft)}
@@ -157,9 +161,15 @@ function fresh() {
   return { pool: SONGS.slice(0, 24).map(s => s.id), nextId: 4,
     sets: [{ id: "a", len: 35 * 60, slots: pad([10, 13, 2, 5], 10) }, { id: "b", len: 35 * 60, slots: pad([11, 14, null, 3], 10) }, { id: "c", len: 30 * 60, slots: pad([12], 8) }] };
 }
-let D, V;                                          // D = the show (content); V = the view (open columns), kept apart
+let D, V;                                          // D = the show (content); V = the view: what the two columns show, kept apart
 try { const s = JSON.parse(localStorage.getItem(KEY) || "null"); D = s && s.D; V = s && s.V; } catch (e) {}
-if (!D) D = fresh(); if (!V) V = { open: { stage: true, a: true } };
+if (!D) D = fresh(); if (!V || !V.left) V = { left: "stage", right: "a" };
+// a side must show something that exists; the two sides never show the same thing
+function fixView() {
+  const keys = ["stage", ...D.sets.map(x => x.id)];
+  if (!keys.includes(V.left)) V.left = "stage";
+  if (!keys.includes(V.right) || V.right === V.left) V.right = keys.find(k => k !== V.left) || null;
+}
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ D, V })); } catch (e) {} };
 const setOf = id => D.sets.find(x => x.id === id);
 const numOf = id => D.sets.findIndex(x => x.id === id) + 1;
@@ -202,10 +212,10 @@ function drawStat() {
   $("#stat").innerHTML = `<b>${mss(music)}</b> <span class="mut">of ${mss(plan)} planned · show ${mss(show)}</span>${brk < 0 ? ` <span class="bad">· ${breaks} breaks of −${mss(-brk)}</span>` : ""}`;
 }
 function tabEl(key, text, small, cls) {
-  const b = document.createElement("button"); b.className = "tab" + (V.open[key] ? " on" : "") + (cls ? " " + cls : "");
+  const b = document.createElement("button"); b.className = "tab" + (V.right === key ? " on" : V.left === key ? " pin" : "") + (cls ? " " + cls : ""); b.dataset.key = key;
   b.innerHTML = `${text}${small != null ? `<small>${small}</small>` : ""}`;
   if (key === "stage") b.dataset.stage = 1; else b.dataset.set = key;
-  b.onclick = () => { if (guard()) return; V.open[key] = !V.open[key]; save(); drawTabs(); drawBoard(); };
+  b.onclick = () => { if (guard()) return; if (key === V.left) return pill("Already on the left: drag another tab there to swap"); show("right", key); };
   return b;
 }
 function drawTabs() {
@@ -216,23 +226,30 @@ function drawTabs() {
   add.onclick = () => { if (!guard()) addSet(); }; t.appendChild(add);
   t.scrollLeft = sl;
 }
+// put a key on one side; if it was on the other side, the two swap (split-screen editors: drag a tab to the other group)
+function show(side, key) {
+  const other = side === "left" ? "right" : "left";
+  if (V[side] === key) return;
+  if (V[other] === key) V[other] = V[side];         // on the other side: the two swap; else only the target side changes
+  V[side] = key; if (SEL.col && SEL.col !== V.left && SEL.col !== V.right) SEL.col = null;
+  save(); drawTabs(); drawBoard();
+}
 function addSet() {
-  change(`Added Set ${D.sets.length + 1}`, () => { const id = "s" + (D.nextId++); D.sets.push({ id, len: 30 * 60, slots: Array(8).fill(null) }); V.open[id] = true; });
-  requestAnimationFrame(() => { $("#board").scrollLeft = 1e6; $("#tabs").scrollLeft = 1e6; });
+  change(`Added Set ${D.sets.length + 1}`, () => { const id = "s" + (D.nextId++); D.sets.push({ id, len: 30 * 60, slots: Array(8).fill(null) }); V.right = id; });
+  requestAnimationFrame(() => { $("#tabs").scrollLeft = 1e6; });
 }
 const SEL = { col: null, ticks: new Set() };          // select mode: one column at a time
 function drawBoard() {
   const b = $("#board"), keep = {}; b.querySelectorAll(".col").forEach(c => keep[c.dataset.key] = c.querySelector(".cb").scrollTop);
-  const sl = b.scrollLeft; b.innerHTML = "";
-  const keys = ["stage", ...D.sets.map(x => x.id)].filter(k => V.open[k]);
-  if (!keys.length) { b.innerHTML = `<div class="empty">Tap a tab to open it.</div>`; return; }
-  for (const k of keys) b.appendChild(k === "stage" ? stageCol() : setCol(setOf(k)));
-  size(); b.scrollLeft = sl;
+  fixView(); b.innerHTML = "";
+  for (const side of ["left", "right"]) { const k = V[side]; if (k == null) continue;
+    const c = k === "stage" ? stageCol() : setCol(setOf(k)); c.classList.add(side); c.dataset.side = side; b.appendChild(c); }
+  size();
   b.querySelectorAll(".col").forEach(c => { if (keep[c.dataset.key]) c.querySelector(".cb").scrollTop = keep[c.dataset.key]; });
 }
 function size() {
-  const b = $("#board"), cols = [...b.querySelectorAll(".col")], gap = 6, W = b.clientWidth - 12, MIN = 140;
-  const w = Math.max(MIN, Math.floor((W - gap * (cols.length - 1)) / cols.length));
+  const b = $("#board"), cols = [...b.querySelectorAll(".col")], gap = 6, W = b.clientWidth - 12;
+  const w = Math.floor((W - gap * (cols.length - 1)) / Math.max(1, cols.length));   // two halves, never wider than the screen
   cols.forEach(c => c.style.width = w + "px");
 }
 addEventListener("resize", size);
@@ -298,7 +315,6 @@ function setMenu(x) {
     "-",
     { label: "Move left", off: k === 0, run: () => change(`Set ${k + 1} is now Set ${k}`, () => { D.sets.splice(k, 1); D.sets.splice(k - 1, 0, x); }) },
     { label: "Move right", off: k === D.sets.length - 1, run: () => change(`Set ${k + 1} is now Set ${k + 2}`, () => { D.sets.splice(k, 1); D.sets.splice(k + 1, 0, x); }) },
-    { label: "Close this column", run: () => { V.open[x.id] = false; save(); draw(); } },
     { label: "Length and slots… (Setup)", run: () => openSetup(x.id) },
     "-",
     { label: "Delete set", tone: "bad", run: () => change(`Set ${k + 1} deleted`, () => D.sets.splice(k, 1)) },
@@ -308,22 +324,18 @@ function stageMenu() {
   return [
     { label: "Add songs from the master list…", run: openAdder },
     { label: "Select songs", run: () => startSel("stage") },
-    { label: "Close this column", run: () => { V.open.stage = false; save(); draw(); } },
   ];
 }
 $("#showmore").onclick = e => openMenu(e.currentTarget, [
-  { label: "Open all columns", run: () => { V.open = { stage: true }; D.sets.forEach(x => V.open[x.id] = true); save(); draw(); } },
-  { label: "Close all but Staging", run: () => { V.open = { stage: true }; save(); draw(); } },
-  "-",
   { label: "Rename", run: soon("Rename") }, { label: "Copy this show", run: soon("Copy") }, { label: "Save as template", run: soon("Save as template") },
   "-",
-  { label: "Reset mockup", run: () => { hist.length = 0; D = fresh(); V = { open: { stage: true, a: true } }; SEL.col = null; save(); draw(); pill("Mockup reset"); } },
+  { label: "Reset mockup", run: () => { hist.length = 0; D = fresh(); V = { left: "stage", right: "a" }; SEL.col = null; save(); draw(); pill("Mockup reset"); } },
   { label: "Delete show", tone: "bad", run: soon("Delete show") },
 ]);
 $("#shows").onclick = soon("Shows list");
 
 /* ---------- select mode (per column; its bar sits inside the column) ---------- */
-function startSel(key) { SEL.col = key; SEL.ticks = new Set(); V.open[key] = true; save(); draw(); }
+function startSel(key) { SEL.col = key; SEL.ticks = new Set(); draw(); }
 function endSel() { SEL.col = null; SEL.ticks = new Set(); draw(); }
 function selBar(key) {
   const bar = document.createElement("div"); bar.className = "selbar"; const n = SEL.ticks.size;
@@ -529,8 +541,6 @@ function edge() {
     const r = cb.getBoundingClientRect(), zone = 44, d = y < r.top + zone ? -1 : y > r.bottom - zone ? 1 : 0;
     if (d) { cb.scrollBy(0, d * Math.ceil(10 * (1 - Math.max(0, d < 0 ? y - r.top : r.bottom - y) / zone)) + d); follow(x, y); }
   }
-  const b = $("#board"), br = b.getBoundingClientRect(), zone = 30;
-  if (y > br.top && y < br.bottom) { const d = x < br.left + zone ? -1 : x > br.right - zone ? 1 : 0; if (d) { b.scrollBy(d * 9, 0); follow(x, y); } }
   raf = requestAnimationFrame(edge);
 }
 function drop() {
@@ -545,18 +555,52 @@ function drop() {
   $("#pilltext").textContent = `${SONGS[sid].t} → ${label(sid)}`;
   document.querySelectorAll(`[data-set="${a.x.id}"], [data-key="${a.x.id}"]`).forEach(e => e.classList.add("flash"));
 }
+/* ---------- what each column shows: hold a tab (or a column's header) and drop it on a column ----------
+   On the left = pinned there; if it was showing on the other side, the two swap. Same hold time and slop as songs. */
+const HEAD = "#tabs .tab[data-key], #board .ch";
+let H = null, haim = null;
+const nameOf = k => k === "stage" ? "Staging" : `Set ${numOf(k)}`;
+function hBegin(el, x, y) {
+  const key = el.dataset.key || el.closest(".col").dataset.key;
+  H = { el, key, x0: x, y0: y, phase: "wait", t: setTimeout(() => { if (!H) return; H.phase = "lift"; el.classList.add("lifted");
+    ghost.textContent = nameOf(key); ghost.style.display = "block"; try { navigator.vibrate && navigator.vibrate(15); } catch (e) {} hFollow(x, y); }, 350) };
+}
+function hFollow(x, y) {
+  ghost.style.left = x + "px"; ghost.style.top = y + "px";
+  const t = document.elementFromPoint(x, y), c = t && t.closest("#board .col");
+  if (haim && haim !== c) haim.classList.remove("aim");
+  haim = c && c.dataset.key !== H.key ? c : null; if (haim) haim.classList.add("aim");
+}
+function hMove(x, y, e) {
+  if (!H) return;
+  if (H.phase === "lift") { e && e.cancelable && e.preventDefault(); return hFollow(x, y); }
+  if (Math.hypot(x - H.x0, y - H.y0) > 10) { clearTimeout(H.t); H = null; }
+}
+function hEnd() {
+  if (!H) return; const h = H; H = null; clearTimeout(h.t);
+  if (h.phase !== "lift") return;
+  ghost.style.display = "none"; dropAt = Date.now(); h.el.classList.remove("lifted");
+  const a = haim; if (a) a.classList.remove("aim"); haim = null;
+  if (a) show(a.dataset.side, h.key);
+}
 // touch: a blocking touchmove listener from the start, so the phone's Chrome waits for us (the app's 8050b52 lesson)
 const ROW = "#board .row[data-kind]";
-document.addEventListener("touchstart", e => { const r = e.target.closest(ROW); if (!r || e.touches.length > 1) { G = null; return; } begin(r, e.touches[0].clientX, e.touches[0].clientY, true); }, { passive: true });
-document.addEventListener("touchmove", e => { if (G) move(e.touches[0].clientX, e.touches[0].clientY, e); }, { passive: false });
-document.addEventListener("touchend", e => { if (G) { const t = e.changedTouches[0]; end(t.clientX, t.clientY); } });
-document.addEventListener("touchcancel", () => { if (G && G.phase === "drag") drop(); if (G) clearTimeout(G.ht); G = null; });
+document.addEventListener("touchstart", e => {
+  G = null; if (H) { clearTimeout(H.t); H = null; } if (e.touches.length > 1) return;
+  const x = e.touches[0].clientX, y = e.touches[0].clientY, r = e.target.closest(ROW);
+  if (r) return begin(r, x, y, true);
+  const h = !SEL.col && !e.target.closest(".more") && e.target.closest(HEAD); if (h) hBegin(h, x, y);
+}, { passive: true });
+document.addEventListener("touchmove", e => { const t = e.touches[0]; if (G) move(t.clientX, t.clientY, e); else if (H) hMove(t.clientX, t.clientY, e); }, { passive: false });
+document.addEventListener("touchend", e => { if (G) { const t = e.changedTouches[0]; end(t.clientX, t.clientY); } else hEnd(); });
+document.addEventListener("touchcancel", () => { if (G && G.phase === "drag") drop(); if (G) clearTimeout(G.ht); G = null; hEnd(); });
 document.addEventListener("contextmenu", e => { if (e.target.closest(ROW)) e.preventDefault(); });
 // mouse, for a desktop look (hold and drag; tap)
 let touchAt = 0; document.addEventListener("touchstart", () => touchAt = Date.now(), { passive: true, capture: true });
-document.addEventListener("mousedown", e => { if (Date.now() - touchAt < 1000 || e.button) return; const r = e.target.closest(ROW); if (r) begin(r, e.clientX, e.clientY, false); });
-document.addEventListener("mousemove", e => { if (Date.now() - touchAt < 1000) return; if (G) move(e.clientX, e.clientY, e); });
-document.addEventListener("mouseup", e => { if (Date.now() - touchAt < 1000) return; if (G) end(e.clientX, e.clientY); });
+document.addEventListener("mousedown", e => { if (Date.now() - touchAt < 1000 || e.button) return; const r = e.target.closest(ROW);
+  if (r) return begin(r, e.clientX, e.clientY, false); const h = !SEL.col && !e.target.closest(".more") && e.target.closest(HEAD); if (h) hBegin(h, e.clientX, e.clientY); });
+document.addEventListener("mousemove", e => { if (Date.now() - touchAt < 1000) return; if (G) move(e.clientX, e.clientY, e); else if (H) hMove(e.clientX, e.clientY, e); });
+document.addEventListener("mouseup", e => { if (Date.now() - touchAt < 1000) return; if (G) end(e.clientX, e.clientY); else hEnd(); });
 
 draw();
 </script>

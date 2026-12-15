@@ -21,7 +21,7 @@ async def main():
     # a finger only drops on what it can see: centre each end in its own column, then check it's inside the column and the screen
     VIS = "e=>{const r=e.getBoundingClientRect(),cb=e.closest('.cb'),c=cb?cb.getBoundingClientRect():{top:0,bottom:innerHeight,left:0,right:innerWidth};return r.top>=c.top-1&&r.bottom<=c.bottom+1&&r.left>=Math.max(0,c.left-1)&&r.right<=Math.min(innerWidth,c.right+1)}"
     async def see(sel):
-      await pg.locator(sel).first.evaluate("e=>{const cb=e.closest('.cb');if(cb){const r=e.getBoundingClientRect(),c=cb.getBoundingClientRect();cb.scrollTop+=r.top+r.height/2-(c.top+c.height/2)}}")
+      await pg.locator(sel).first.evaluate("e=>{if(e.closest('#tabs'))e.scrollIntoView({inline:'nearest'});const cb=e.closest('.cb');if(cb){const r=e.getBoundingClientRect(),c=cb.getBoundingClientRect();cb.scrollTop+=r.top+r.height/2-(c.top+c.height/2)}}")
       assert await pg.locator(sel).first.evaluate(VIS), f"can't see {sel}"
     async def drag(src, dst, dy=0.5, hold_ms=450, steps=15):
       await see(src); await see(dst)
@@ -40,17 +40,12 @@ async def main():
       await t("touchStart", x, y); await pg.wait_for_timeout(60); await t("touchEnd"); await pg.wait_for_timeout(120)
     vis = lambda: pg.evaluate("[...document.querySelectorAll('#board .col')].map(c=>c.dataset.key)")
 
-    # ---- layout
-    check("only open columns show (Staging, Set 1)", await vis() == ["stage", "a"], await vis())
+    # ---- two columns: left stays, right shows the tapped tab
+    check("two columns: Staging on the left, Set 1 on the right", await vis() == ["stage", "a"], await vis())
+    ws = await pg.evaluate("[...document.querySelectorAll('#board .col')].map(c=>c.offsetWidth)")
+    check("each column is half the width; nothing scrolls sideways", abs(ws[0] - ws[1]) <= 1 and sum(ws) <= 390 - 12 and await pg.evaluate("(b=>b.scrollWidth<=b.clientWidth)(document.getElementById('board'))"), ws)
     check("a '+' tab ends the tab row", await pg.locator(".tab.add").count() == 1)
     check("the page itself never scrolls", await pg.evaluate("document.scrollingElement.scrollHeight<=innerHeight+1"))
-    await pg.click('.tab[data-set="b"]'); await pg.wait_for_timeout(100)
-    ws = await pg.evaluate("[...document.querySelectorAll('#board .col')].map(c=>c.offsetWidth)")
-    sc = await pg.evaluate("(b=>b.scrollWidth>b.clientWidth)(document.getElementById('board'))")
-    check("a tab opens its column; three open = board scrolls sideways, columns ≥ 140 px", await vis() == ["stage", "a", "b"] and min(ws) >= 140 and sc, f"{ws} {sc}")
-    await pg.click('.tab[data-set="b"]'); await pg.wait_for_timeout(450)
-    check("tapping it again closes it", await vis() == ["stage", "a"], await vis())
-
     # ---- drags (fresh: Set 1 = 10,13,2,5 + 6 empty)
     await drag('.col[data-stage] .row[data-sid="6"]', '.col[data-key="a"] .row[data-i="6"]', .5)
     s = await slots("a"); check("staging song onto an empty slot fills that slot (#7)", s[6] == 6 and len(s) == 10, s)
@@ -63,10 +58,8 @@ async def main():
     s = await slots("c"); check("song dropped on a closed set's tab goes to its first empty slot", s[1] == 8 and len(s) == len(b3), s)
     await drag('.col[data-key="a"] .row[data-sid="13"]', '.tab[data-stage]', .5)
     s = await slots("a"); check("set song dropped on the Staging tab goes back, slot left empty", 13 not in s and s[1] is None and 13 in await pool(), s)
-    await pg.click('.tab[data-stage]'); await pg.wait_for_timeout(450)
-    await drag('.col[data-key="a"] .row[data-sid="2"]', '.tab[data-stage]', .5)
-    s = await slots("a"); check("…also when Staging's column is closed", 2 not in s, s)
-    await pg.click('.tab[data-stage]'); await pg.wait_for_timeout(450)
+    await drag('.col[data-key="a"] .row[data-sid="2"]', '.col[data-stage] .row[data-sid="20"]', .5)
+    s = await slots("a"); check("…and on Staging's column", 2 not in s, s)
     # ---- swipes
     s0 = await slots("a")
     await swipe('.col[data-key="a"] .row[data-sid="10"]')
@@ -123,9 +116,28 @@ async def main():
     check("ⓘ → Setup: a set's length steps by a minute", await pg.evaluate("setOf('a').len") == l0 + 60)
     await pg.go_back(); await pg.wait_for_timeout(150)
     check("Back closes Setup", not await pg.evaluate("document.getElementById('setup').open"))
+    # ---- which column shows what (the two-column worktable)
+    await pg.click('.tab[data-set="b"]'); await pg.wait_for_timeout(100)
+    check("tap a tab: it shows on the right, the left stays", await vis() == ["stage", "b"], await vis())
+    await pg.click('.tab[data-stage]'); await pg.wait_for_timeout(100)
+    check("tap the left column's tab: nothing moves", await vis() == ["stage", "b"], await vis())
+    async def hold_to(src, dst):
+      a = await box(src); bb = await box(dst); sx, sy = a["x"] + a["width"] / 2, a["y"] + a["height"] / 2; tx, ty = bb["x"] + bb["width"] / 2, bb["y"] + bb["height"] / 2
+      await t("touchStart", sx, sy); await pg.wait_for_timeout(450)
+      for i in range(1, 13): await t("touchMove", sx + (tx - sx) * i / 12, sy + (ty - sy) * i / 12); await pg.wait_for_timeout(16)
+      await t("touchEnd"); await pg.wait_for_timeout(450)
+    await hold_to('.tab[data-set="c"]', '.col.left .cb')
+    check("hold a tab, drop it on the left column: it's pinned there, the right stays", await vis() == ["c", "b"], await vis())
+    check("the pinned tab is marked", await pg.locator('.tab[data-set="c"]').evaluate("e=>e.classList.contains('pin')"))
+    await hold_to('.col.right .ch .nm', '.col.left .cb')
+    check("hold the right column's header, drop it on the left: the two swap", await vis() == ["b", "c"], await vis())
+    await hold_to('.tab[data-stage]', '.col.right .cb')
+    check("a tab dropped on the right column shows there", await vis() == ["b", "stage"], await vis())
+    await hold_to('.tab[data-set="b"]', '.col.right .cb')
+    check("the left one dropped on the right: they swap", await vis() == ["stage", "b"], await vis())
     # ---- + tab
     await pg.click(".tab.add"); await pg.wait_for_timeout(200)
-    check("'+' adds Set 4 and opens its column", await pg.evaluate("D.sets.length") == 4 and len(await vis()) == 3, await vis())
+    check("'+' adds Set 4 and shows it on the right", await pg.evaluate("D.sets.length") == 4 and await vis() == ["stage", "s4"], await vis())
     # ---- rules a phone needs (headless can't feel them)
     ta = await pg.locator("#board .row").first.evaluate("e=>getComputedStyle(e).touchAction")
     check("rows are pan-y (sideways is ours)", ta == "pan-y", ta)
