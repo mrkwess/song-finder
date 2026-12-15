@@ -34,6 +34,7 @@ label{display:block;font-size:13px;color:var(--mut);margin:0 0 3px}
 /* Dialogs fit the part of the screen you can see (dvh follows the browser's toolbars, top or bottom).
    Heading, search, filter and buttons stay put; only the list scrolls, taking whatever height is left. */
 dialog{border:1px solid var(--line);border-radius:12px;background:var(--s);color:var(--ink);padding:14px;width:min(640px,94vw);max-height:88vh;max-height:calc(100dvh - 24px);overflow:auto}
+dialog.full{width:100vw;max-width:none;height:100dvh;max-height:none;margin:0;border:0;border-radius:0;padding:14px 16px calc(14px + env(safe-area-inset-bottom))}
 dialog[open]{display:flex;flex-direction:column}dialog[open]>*:not(.dlgx){display:flex;flex-direction:column;min-height:0;flex:1 1 auto}dialog[open]>*>*{flex-shrink:0}
 body.kb #status{display:none}.gap8{height:8px}body.kb .card.typing>.gap8,body.kb .card.typing>.gap8+div{display:none}body.kb main{padding-bottom:16px}
 body.kb dialog[open]{margin:calc(var(--vvt, 0px) + 8px) auto auto;max-height:calc(var(--vvh, 100dvh) - 16px)}dialog:focus{outline:none}
@@ -101,6 +102,10 @@ button.sm.on{background:var(--soft);border-color:var(--acc);color:var(--acc);fon
 .boxpick{width:28px;height:28px;margin:0 2px 0 8px;padding:0;border:2px solid var(--mut);border-radius:6px;background:var(--s);color:#fff;font-weight:700;flex:none}.boxpick[aria-pressed=true]{background:var(--acc);border-color:var(--acc)}
 [data-setbox]>.boxh{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}.boxh.dropon{background:var(--soft);box-shadow:inset 0 0 0 2px var(--acc);border-radius:10px}
 .showstat{display:flex;gap:12px;flex-wrap:wrap;align-items:baseline;font-size:14px;color:var(--mut);margin:-8px 2px 0}.showstat b{color:var(--ink)}
+.top h1[title=Rename]{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.top button.info{border:0;background:none;font-size:21px;padding:2px;margin:0 -4px;color:var(--mut);flex:none}
+.setup{overflow-y:auto}.setup h3{font-size:13px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em;margin:16px 0 4px}
+.setrow{padding:8px 6px;border-top:1px solid var(--line);border-radius:6px}.setrow:first-child{border-top:0}.setrow.hi{background:var(--soft)}
 .fitline{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:14px;margin:4px 0 2px}
 .fbtn.on{background:var(--soft);border-color:var(--acc);color:var(--acc);font-weight:600}
 .apps{display:flex;gap:16px;justify-content:flex-end;align-items:baseline;font-size:14px;max-width:760px;margin:0 auto -14px;padding:10px 14px 0}.apps a{color:var(--acc);padding:8px 0}.apps b{color:var(--mut);font-weight:600}
@@ -109,11 +114,11 @@ button.sm.on{background:var(--soft);border-color:var(--acc);color:var(--acc);fon
 <dialog id="dlg" autofocus tabindex="-1"></dialog>
 <!-- ?v= is the release number, the same as the cache name in sw.js (setbuilder-vNN): a new number means new file addresses,
      so no cache can serve an old copy. Bump both on every change (lab/tests/sw_fresh.py checks they match). -->
-<script src="../filter.js?v=23"></script>
-<script src="../gestures.js?v=23"></script>
-<script src="../roller.js?v=23"></script>
-<script src="../box.js?v=23"></script>
-<script src="../layout.js?v=23"></script>
+<script src="../filter.js?v=24"></script>
+<script src="../gestures.js?v=24"></script>
+<script src="../roller.js?v=24"></script>
+<script src="../box.js?v=24"></script>
+<script src="../layout.js?v=24"></script>
 <script>
 "use strict";
 /* ======================================================================================================
@@ -590,6 +595,45 @@ function song(app){
 function normalizeSets(id){ const S = setsOf(id); if ([...S].sort((a, b) => +a.Set - +b.Set).every((x, i) => +x.Set === i + 1)) return false;
   editIndex(id, (S2, L) => { const order = [...S2].sort((a, b) => +a.Set - +b.Set), map = new Map(order.map((x, i) => [+x.Set, i + 1]));
     for (const x of L) if (+x.Set > 0 && map.has(+x.Set)) x.Set = map.get(+x.Set); order.forEach(x => { x.Set = map.get(+x.Set); }); S2.sort((a, b) => a.Set - b.Set); }); return true; }
+// The show's own fields (set once; Setup and, until the port's next step, the Show details tile)
+function showFields(id){ const sh = showOf(id), gap = num(sh["Gap (sec)"], 30);
+  const upd = (k, v) => { const n = { ...showOf(id), [k]:v }; saveShow(n); reindex(); render(); };
+  const fi = (label, k, props) => el("div", null, el("label", null, label), el("input", { value:sh[k] || "", ...props, onchange:e => upd(k, e.target.value.trim()) }));
+  return [el("div", { class:"grid", style:"margin-top:6px" }, fi("Name", "Name"), el("div", null, el("label", null, "Type"), el("select", { onchange:e => upd("Type", e.target.value) },
+      ["show", "rehearsal"].map(t => el("option", { value:t, selected:(sh.Type || "show") === t }, t)))),
+      fi("Date", "Date", { type:"date" }), fi("Start", "Start", { type:"time" }), el("div", null, el("label", null, "Show length (min)"), roll(num(sh["Length (min)"], 0), { min:0, max:600, step:5, label:"Show length in minutes", onChange:v => upd("Length (min)", String(v)) })),
+      el("div", null, el("label", null, "Gap between songs (sec)"), roll(gap, { min:0, max:300, step:5, label:"Gap between songs in seconds", onChange:v => { saveShow({ ...showOf(id), "Gap (sec)":String(v) }); editIndex(id, (S, L) => S.forEach(st => refitEmpty(id, L, +st.Set, num(st["Target (min)"], 0), v))); } }))),
+    el("div", { style:"margin-top:10px" }, el("label", null, "Context: the room, the energy, anything that shapes this show"), el("textarea", { style:"min-height:60px;font:inherit", onchange:e => upd("Context", e.target.value.trim()) }, sh.Context || "")),
+    el("p", { class:"hint" }, "Song times: measured from your Next taps when there are 2 or more runs (changeover included); otherwise typed duration plus the gap; otherwise a 4:00 guess. An empty slot counts as 4:00 until a song fills it.")];
+}
+// Setup (Dec 15; worktable port step 1): set once, off the worktable (notion 74). Full screen; opens from ⓘ or a tap on
+// the show's status line. The show's fields, then the sets table: each set's length, range and slots, Delete; Add a set.
+function setupDlg(id, hi){ const d = $("dlg"), keep = d.open && d.querySelector(".setup") ? d.querySelector(".setup").scrollTop : 0;
+  const sh = showOf(id); if (!sh) return; const gap = num(sh["Gap (sec)"], 30), sets = setsOf(id);
+  const again = () => setTimeout(() => { if ($("dlg").open && $("dlg").querySelector(".setup")) setupDlg(id); }, 0);
+  const row = st => { const no = +st.Set, list = slotsOf(id, no);
+    // one block per set (a table didn't fit three rollers on a phone): name and × on top, its numbers under it
+    return el("div", { class:"setrow" + (hi === no ? " hi" : ""), "data-setrow":no },
+      el("div", { class:"top", style:"margin:0" }, el("b", { style:"flex:1" }, "Set " + no), el("span", { class:"mut" }, `${list.filter(x => x["Entry ID"]).length}/${list.length} filled`),
+        el("button", { type:"button", class:"sm", "aria-label":`Delete Set ${no}`, style:"color:var(--bad);border:0;background:none;font-size:20px;padding:2px 6px", onclick:() => { deleteSets(id, [no]); again(); } }, "×")),
+      el("div", { class:"setnums" }, el("label", null, "Length", setLenRoll(id, no, num(st["Target (min)"], 0), gap, again), el("span", { class:"mut" }, "min")),
+        el("label", null, "±", setFlexRoll(id, no, num(st["Flex (min)"], 0), again), el("span", { class:"mut" }, "min")),
+        el("label", null, "Slots", setSlotsRoll(id, no, list.length, again)))); };
+  const box = el("div", { class:"setup full" }, el("h2", { style:"margin:0 40px 6px 0" }, "Setup"),
+    el("h3", null, "Show"), ...showFields(id),
+    el("h3", null, "Sets"),
+    sets.length ? el("div", { class:"setstab" }, sets.map(row))
+      : el("p", { class:"mut" }, "No sets yet."),
+    el("p", null, el("button", { type:"button", onclick:() => { addSetTo(id); again(); } }, "＋ Add a set")),
+    el("p", { class:"hint" }, "Length drives the slots of a set with no songs yet; with songs, the set shows a Fit suggestion instead. ± is how far over or under still counts as on time (0 = strict). Fewer slots only drops empty ones."));
+  dialog(box); box.scrollTop = keep;
+  if (hi) requestAnimationFrame(() => { const r = box.querySelector(`[data-setrow="${hi}"]`); r && r.scrollIntoView({ block:"center" }); }); }
+// a set's numbers, as rollers: shared by Setup and (until the next step) the set's own box
+const setLenRoll = (id, no, v, gap, after) => roll(v, { min:5, max:240, label:`Set ${no} length in minutes`, onChange:x => { editIndex(id, (S, L) => { S.find(s => +s.Set === no)["Target (min)"] = x; refitEmpty(id, L, no, x, gap); }, `Set ${no}: ${x} min`); after && after(); } });
+const setFlexRoll = (id, no, v, after) => roll(v, { min:0, max:30, label:`Set ${no} range in minutes, 0 means strict`, onChange:x => { editIndex(id, S => { S.find(s => +s.Set === no)["Flex (min)"] = x; }); after && after(); } });
+const setSlotsRoll = (id, no, v, after) => roll(v, { min:0, max:60, label:`Number of slots in set ${no}`, onChange:x => { setSlots(id, no, x, `Set ${no}: ${x} slots`); after && after(); } });
+function addSetTo(id){ const gap = num((showOf(id) || {})["Gap (sec)"], 30);
+  editIndex(id, (S, L) => { const no = S.reduce((a, x) => Math.max(a, +x.Set || 0), 0) + 1; S.push({ Set:no, "Target (min)":45, "Flex (min)":5 }); refitEmpty(id, L, no, 45, gap); }, "Set added"); }
 function show(app){
   const id = view.id, sh = showOf(id); if (!sh){ go({ v:"home" }); return; }
   if (normalizeSets(id)) return;   // it redrew the page with the sets renumbered
@@ -604,8 +648,9 @@ function show(app){
   const brk = nb ? (len - played) / nb : null;
   // header: the name is the rename button; ⋯ = actions on the whole show; its status line sits right under it (notion 59)
   app.append(el("div", { class:"top" }, back("Shows", { v:"home" }), el("h1", { class:"tap", title:"Rename", onclick:() => renameShow(id), style:"border-radius:6px" }, sh.Name || "(unnamed)", el("span", { class:"mut", style:"font-size:15px;font-weight:400" }, " ✎")),
+    el("button", { type:"button", class:"info", "aria-label":"Setup", title:"Setup", onclick:() => setupDlg(id) }, "ⓘ"),
     el("button", { type:"button", "aria-label":"Actions on this show", "aria-haspopup":"menu", onclick:e => Box.menu(e.currentTarget, showActions(id, scope)) }, "⋯"), el("button", { type:"button", class:"main", onclick:() => go({ v:"stage", id }) }, "Stage")));
-  app.append(el("div", { class:"showstat" }, el("b", null, mmss(played) + " of music"), len ? el("span", null, "length " + mmss(len)) : null,
+  app.append(el("div", { class:"showstat tap", title:"Setup", onclick:() => setupDlg(id) }, el("b", null, mmss(played) + " of music"), len ? el("span", null, "length " + mmss(len)) : null,
     nb && len ? el("span", { class:brk < 5 * 60 ? "over" : "ok" }, `${nb} break${nb === 1 ? "" : "s"} of ${mmss(brk)} each`) : !nb && len ? el("span", { class:verdict(played, len / 60, 0)[0] }, verdict(played, len / 60, 0)[1]) : null));
   const when = sh.Date ? new Date(sh.Date + "T12:00").toLocaleDateString(undefined, { weekday:"short", day:"numeric", month:"short" }) : "";
   // the show's top level (layout port step C; layout follows the tree, notion 64): Show details and Staging as tiles side
@@ -613,16 +658,11 @@ function show(app){
   const topL = el("div", { id:"showtop" }); Layout.mount(topL, { profile:"grid" }); app.append(topL);
   topL.append(Box.make({ scope, id:"details", name:"Show details", open:!anySongs, profile:"tile",
     status:[when, sh.Start, len ? mmss(len) : "", sh.Type === "rehearsal" ? "rehearsal" : ""].filter(Boolean).join(" · ") || "no date yet",
-    body:() => [el("div", { class:"grid", style:"margin-top:6px" }, fi("Name", "Name"), el("div", null, el("label", null, "Type"), el("select", { onchange:e => upd("Type", e.target.value) },
-      ["show", "rehearsal"].map(t => el("option", { value:t, selected:(sh.Type || "show") === t }, t)))),
-      fi("Date", "Date", { type:"date" }), fi("Start", "Start", { type:"time" }), el("div", null, el("label", null, "Show length (min)"), roll(num(sh["Length (min)"], 0), { min:0, max:600, step:5, label:"Show length in minutes", onChange:v => upd("Length (min)", String(v)) })),
-      el("div", null, el("label", null, "Gap between songs (sec)"), roll(gap, { min:0, max:300, step:5, label:"Gap between songs in seconds", onChange:v => { saveShow({ ...showOf(id), "Gap (sec)":String(v) }); editIndex(id, (S, L) => S.forEach(st => refitEmpty(id, L, +st.Set, num(st["Target (min)"], 0), v))); } }))),
-    el("div", { style:"margin-top:10px" }, el("label", null, "Context: the room, the energy, anything that shapes this show"), el("textarea", { style:"min-height:60px;font:inherit", onchange:e => upd("Context", e.target.value.trim()) }, sh.Context || "")),
-    el("p", { class:"hint" }, "Song times: measured from your Next taps when there are 2 or more runs (changeover included); otherwise typed duration plus the gap; otherwise a 4:00 guess. An empty slot counts as 4:00 until a song fills it.")] }));
+    body:() => showFields(id) }));
   if (SSEL.id !== id){ SSEL.on = false; SSEL.keys.clear(); SSEL.id = id; }
   // Sets: a group box of their own (layout follows the tree, notion 64). Its ⋯ holds what acts on the sets as a whole:
   // Add a set and Select sets (moved from between the boxes and from the show's ⋯). Empty: Add a set shows in its body too.
-  const addSet = () => editIndex(id, (S, L) => { const no = S.reduce((a, x) => Math.max(a, +x.Set || 0), 0) + 1; S.push({ Set:no, "Target (min)":45, "Flex (min)":5 }); refitEmpty(id, L, no, 45, gap); }, "Set added");
+  const addSet = () => addSetTo(id);
   const iss = sets.map(st => setIssues(id, +st.Set).warn.length), warnN = iss.reduce((a, n) => a + n, 0);
   const setsBox = Box.make({ scope, id:"sets", name:"Sets", open:true, status:sets.length ? `${plural(sets.length, "set")} · ${Math.round(played / 60)} min` : "none yet",
     warn:{ n:warnN, label:`Sets: ${plural(warnN, "thing")} to check`, run:() => { const i = iss.findIndex(n => n); if (i >= 0) issuesDlg(id, +sets[i].Set); } },
@@ -715,7 +755,7 @@ function setCard(id, st, t, gap){
     warn:{ n:iss.warn.length, label:`Set ${no}: ${plural(iss.warn.length, "thing")} to check`, run:() => issuesDlg(id, no) },
     lead:SSEL.on && SSEL.box === "sets" && SSEL.id === id ? el("button", { type:"button", class:"boxpick", "aria-label":`Select Set ${no}`, "aria-pressed":String(SSEL.keys.has("set:" + no)),
       onclick:() => { const k = "set:" + no; SSEL.keys.has(k) ? SSEL.keys.delete(k) : SSEL.keys.add(k); render(); } }, SSEL.keys.has("set:" + no) ? "✓" : "") : null,
-    menu:[{ label:"Select slots", run:() => startSel(id, "set:" + no) }, { label:"Delete set", tone:"bad", sep:true, run:delSet }], body:() => setBody(id, st, t, gap, list) });
+    menu:[{ label:"Select slots", run:() => startSel(id, "set:" + no) }, { label:"Length and slots… (Setup)", run:() => setupDlg(id, no) }, { label:"Delete set", tone:"bad", sep:true, run:delSet }], body:() => setBody(id, st, t, gap, list) });
 }
 function setBody(id, st, t, gap, list){
   const no = +st.Set, target = num(st["Target (min)"], 0), flex = num(st["Flex (min)"], 0), [cls, txt] = verdict(t.total, target, flex);
@@ -723,9 +763,9 @@ function setBody(id, st, t, gap, list){
   const c = document.createDocumentFragment();
   c.append(el("div", { class:"top" }, el("span", { style:"flex:1" }), el("button", { type:"button", class:"sm", onclick:() => setPicker(id, no) }, "Add or remove")),
     el("div", { class:"setnums" },
-      el("label", null, "Length", roll(target, { min:5, max:240, label:`Set ${no} length in minutes`, onChange:v => editIndex(id, (S, L) => { S.find(s => +s.Set === no)["Target (min)"] = v; refitEmpty(id, L, no, v, gap); }, `Set ${no}: ${v} min`) }), el("span", { class:"mut" }, "min")),
-      el("label", null, "±", roll(flex, { min:0, max:30, label:`Set ${no} range in minutes, 0 means strict`, onChange:v => setF("Flex (min)", v) }), el("span", { class:"mut" }, "min")),
-      el("label", null, "Slots", roll(list.length, { min:0, max:60, label:`Number of slots in set ${no}`, onChange:v => setSlots(id, no, v, `Set ${no}: ${v} slots`) }))),
+      el("label", null, "Length", setLenRoll(id, no, target, gap), el("span", { class:"mut" }, "min")),
+      el("label", null, "±", setFlexRoll(id, no, flex), el("span", { class:"mut" }, "min")),
+      el("label", null, "Slots", setSlotsRoll(id, no, list.length))),
     el("div", { class:"sum" }, el("b", null, mmss(t.total)), el("span", { class:cls }, txt), flex === 0 ? el("span", { class:"mut" }, "strict") : null,
       t.opt ? el("span", { class:"mut" }, "+" + mmss(t.opt) + " optional") : null, t.guesses ? el("span", { class:"under" }, t.guesses + " guessed") : null, t.empty ? el("span", { class:"mut" }, `${t.empty} empty at 4:00`) : null));
   // the fit line: with songs in the set, what's left of its length and how many 4:00 slots that is; Fit makes the count match
@@ -1177,6 +1217,7 @@ const searchFocus = box => { try { if (matchMedia("(pointer: fine)").matches) bo
 // A × in the corner, tapping outside and Back all close it. A dialog with unsaved work sets DLG.guard (see askSave);
 // DLG.onClose runs on every close (the slot menu saves its fields there, so nothing typed is lost).
 function dialog(node){ const d = $("dlg"); DLG.guard = null; DLG.onClose = null;
+  d.classList.toggle("full", !!(node.classList && node.classList.contains("full")));   // a screen of its own (Setup), not a box over the page
   d.replaceChildren(el("button", { type:"button", class:"dlgx", "aria-label":"Close", onclick:() => requestClose() }, "×"), node);
   if (!d.open){ d.showModal(); DLG.hist = true; pushHist({ ...view, dlg:1 }); } }
 // fromBack: the history entry is already gone. Returns false if the dialog stayed open to ask about unsaved changes.
