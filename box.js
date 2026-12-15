@@ -15,6 +15,7 @@
      o.menu     [{ label, run, tone:"bad", sep:true }] or a function returning them: the ⋯ button (none if empty)
      o.body     () → a node or an array of nodes, called each time the box opens
      o.attrs    extra attributes for the <section> (data-* for the page's own use)
+     o.mark     short text in a small circle before the name (e.g. a set's place in the running order; Dec 15)
      o.lead     a node put before the name in the header (e.g. a checkbox while the page selects whole boxes)
      o.onToggle (open) → called after a fold or unfold by the user
      o.profile  "row" (default) or "tile": see PROFILES below
@@ -23,7 +24,7 @@
    under its parent's header; a page with its own fixed bar on top sets --box-top). Precedent: iOS list section headers.
    Box.isOpen(scope, id, dflt) · Box.setOpen(scope, id, open): remembered, and applied if the box is on the page
    Box.setAll(scope, open): every box of that scope on the page · Box.closeMenu()
-   Box.menu(button, items): the same ⋯ menu for a ⋯ that isn't on a box (a page's own header); opens under the button
+   Box.mark(text): the small circled mark alone · Box.menu(button, items): the same ⋯ menu for a ⋯ that isn't on a box (a page's own header); opens under the button
 
    PROFILES (Dec 14, the layout engine's second real use; ENGINES.md). A profile says how a box looks and what opens it.
      row   a full-width strip: tap the header to fold (what every box did before profiles; unchanged)
@@ -54,14 +55,14 @@ const css = el("style", null, `
 .box{padding:0;overflow:visible}.box>.boxh{display:flex;align-items:center;gap:2px;padding:2px 4px 2px 2px;position:relative}
 .boxt{flex:1;min-width:0;min-height:48px;display:flex;align-items:center;gap:8px;border:0;background:none;padding:0 8px;text-align:left;color:inherit;font:inherit;cursor:pointer}
 .boxt .chev{flex:none;width:14px;height:14px;transition:transform .15s}.box.open>.boxh .chev{transform:rotate(90deg)}
-.boxt b{font-size:17px;white-space:nowrap}.boxt .boxs{font-size:13px;color:var(--mut,#5d6a64);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.boxt b{font-size:17px;white-space:nowrap}.boxmark{display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;padding:0 3px;margin-right:6px;border-radius:9px;border:1.5px solid currentColor;font-size:11px;font-weight:600;vertical-align:2px;opacity:.7}.boxt .boxs{font-size:13px;color:var(--mut,#5d6a64);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .boxw{border:0;background:none;color:var(--warn,#a86a12);font-weight:700;font-size:14px;min-height:44px;padding:0 8px;flex:none;cursor:pointer}
 .boxm{width:44px;height:44px;border:0;border-radius:8px;background:none;color:var(--mut,#5d6a64);font-size:20px;padding:0;flex:none;cursor:pointer}
 .box.open>.boxh{position:sticky;top:var(--box-top,0px);z-index:4;background:var(--s,#fff);border-radius:10px 10px 0 0}.box .box.open>.boxh{top:calc(var(--box-top,0px) + 52px);z-index:3}.box>.boxh:has(>.boxpop){z-index:30}
 .box>.boxb{border-top:1px solid var(--line,#d9dfdb);padding:6px 12px 12px}.box:not(.open)>.boxb{display:none}
 .boxpop{position:absolute;right:6px;top:100%;z-index:40;min-width:200px;background:var(--s,#fff);border:1px solid var(--line,#d9dfdb);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.16);padding:6px;display:flex;flex-direction:column}
 .boxpop button{text-align:left;min-height:44px;padding:0 12px;border:0;border-radius:6px;background:none;color:inherit;font:inherit;font-size:15px;cursor:pointer}
-.box.tile:not(.open)>.boxh{align-items:flex-start;position:relative}.box.tile:not(.open)>.boxh>.boxw,.box.tile:not(.open)>.boxh>.boxm{position:absolute;top:2px;right:4px}.box.tile:not(.open)>.boxh>.boxw:has(~.boxm){right:48px}.box.tile:not(.open)>.boxh:has(>.boxm,>.boxw) .boxt b{padding-right:42px}.box.tile:not(.open)>.boxh:has(>.boxw):has(>.boxm) .boxt b{padding-right:84px}.box.tile:not(.open) .boxt{flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;min-height:56px;padding:6px 8px}
+.box.tile:not(.open)>.boxh{align-items:flex-start;position:relative}.box.tile:not(.open)>.boxh>.boxw,.box.tile:not(.open)>.boxh>.boxm{position:absolute;top:2px;right:4px}.box.tile:not(.open)>.boxh>.boxw:has(~.boxm){right:48px}.box.tile:not(.open)>.boxh:has(>.boxm,>.boxw) .boxt b{margin-right:42px}.box.tile:not(.open)>.boxh:has(>.boxw):has(>.boxm) .boxt b{margin-right:84px}.box.tile:not(.open) .boxt{flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;min-height:56px;padding:6px 8px}
 .box.tile:not(.open) .boxt .chev{display:none}.box.tile:not(.open) .boxt b{white-space:normal;overflow-wrap:anywhere}.box.tile:not(.open) .boxt .boxs{white-space:normal}
 .box.tile:not(.open){cursor:pointer}.box>.boxx{padding:0 10px 10px}.box.open>.boxx{display:none}
 .box.sheet{position:fixed;left:0;right:0;bottom:var(--sheet-bottom,0px);z-index:25;margin:0;border-radius:14px 14px 0 0;border-bottom:0;box-shadow:0 -6px 22px rgba(0,0,0,.18)}
@@ -91,7 +92,7 @@ function make(o){ style();
   const pk = PROFILES[o.profile] ? o.profile : "row", P = PROFILES[pk];
   const sec = el("section", { class:"box card" + (pk === "row" ? "" : " " + pk), "data-box-profile":pk, "data-box":o.id, "data-box-scope":o.scope, ...(o.attrs || {}) });
   const body = el("div", { class:"boxb" }), t = el("button", { type:"button", class:"boxt", "aria-expanded":"false" });
-  t.innerHTML = CHEV; t.append(el("b", null, o.name), o.status ? el("span", { class:"boxs" }, o.status) : "");
+  t.innerHTML = CHEV; t.append(el("b", null, o.mark != null && o.mark !== "" ? mark(o.mark) : "", o.name), o.status ? el("span", { class:"boxs" }, o.status) : "");
   const head = el("div", { class:"boxh" }, o.lead || "", t);
   if (o.warn && o.warn.n) head.append(el("button", { type:"button", class:"boxw", "aria-label":o.warn.label || o.warn.n + " to check", onclick:o.warn.run }, "⚠" + o.warn.n));
   const items = typeof o.menu === "function" ? null : o.menu || [];
@@ -129,5 +130,7 @@ function menu(btn, items){ style(); const p = btn.parentElement; if (getComputed
 
 function setOpen(scope, id, open){ remember(scope, id, open); for (const s of document.querySelectorAll("[data-box-scope]")) if (s.dataset.boxScope === scope && s.dataset.box === id && s._box && s.classList.contains("open") !== open) s._box.fill(open); }
 
-window.Box = { make, isOpen, setOpen, setAll, closeMenu, menu, step, PROFILES };
+// the same small circled mark, for a page's own places outside a box (Setup's list, the Stage tabs)
+function mark(text){ style(); return el("span", { class:"boxmark", "aria-hidden":"true" }, String(text)); }
+window.Box = { make, mark, isOpen, setOpen, setAll, closeMenu, menu, step, PROFILES };
 })();
