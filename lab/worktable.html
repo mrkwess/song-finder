@@ -33,6 +33,10 @@ button:disabled{opacity:.45}
 #top{flex:none;display:flex;align-items:center;gap:6px;padding:8px 8px 2px}
 #top h1{flex:1;min-width:0;font-size:20px;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #top .ic{width:38px;height:38px;padding:0;border:0;background:none;font-size:22px;color:var(--mut);border-radius:50%}
+#top #find{font-size:28px;transform:scaleX(-1)}
+.fd{display:flex;align-items:center;gap:10px;padding:10px 2px;border-top:1px solid var(--line);cursor:pointer}.fd:first-child{border-top:0}
+.fd .t{flex:1;min-width:0}.fd small{display:block;color:var(--mut);font-size:12px}.fd .where{flex:none;font-size:12px;border-radius:10px;padding:2px 8px;background:var(--bg);color:var(--mut)}
+.fd .where.in{background:var(--hd);color:var(--hdink)}.fd .where.stg{background:var(--soft);color:var(--acc)}
 #top .back{border:0;background:none;padding:6px 4px;color:var(--acc)}
 #stat{flex:none;padding:0 12px 6px;font-size:14px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #stat .bad{color:var(--bad);font-weight:600}
@@ -118,7 +122,7 @@ h3{font-size:14px;color:var(--mut);font-weight:600;margin:18px 0 6px;text-transf
 </style></head><body>
 
 <div id="top"><button class="back" id="shows">‹ Shows</button><h1 id="name">Friday at the Rainbow</h1>
-  <button class="ic" id="info" aria-label="Setup">ⓘ</button><button class="ic" id="showmore" aria-label="Show menu">⋯</button><button class="main" id="stagebtn">Stage</button></div>
+  <button class="ic" id="find" aria-label="Search songs">⌕</button><button class="ic" id="info" aria-label="Setup">ⓘ</button><button class="ic" id="showmore" aria-label="Show menu">⋯</button><button class="main" id="stagebtn">Stage</button></div>
 <div id="stat"></div>
 <div id="tabs"></div>
 <div id="board"></div>
@@ -141,6 +145,8 @@ h3{font-size:14px;color:var(--mut);font-weight:600;margin:18px 0 6px;text-transf
   <div class="dbody"><input class="search" id="pksearch" placeholder="Search (commas for several)" autocomplete="off"><div id="pklist"></div></div>
   <div class="dfoot"><span class="count" id="pkcount"></span><button data-close>Cancel</button><button class="main" id="pksave">Save</button></div></dialog>
 
+<dialog class="full" id="finder"><div class="dh"><input class="search" id="fdq" placeholder="Search songs (commas for several)" autocomplete="off" style="margin:0;flex:1"><button class="x" data-close aria-label="Close">×</button></div>
+  <div class="dbody"><div class="mut" id="fdn" style="margin-bottom:6px"></div><div id="fdlist"></div></div></dialog>
 <dialog class="full" id="stagev"><div class="dh"><h2>Stage</h2><button class="x" data-close aria-label="Close">×</button></div>
   <div class="stabs" id="stabs"></div><div class="dbody" id="slist"></div></dialog>
 
@@ -291,6 +297,8 @@ function setCol(x) {
 const veil = $("#veil"), menu = $("#menu");
 function openMenu(btn, items) {
   closeMenu(); menu.innerHTML = "";
+  const host = document.querySelector("dialog[open]") || document.body;          // a modal dialog sits on top: the menu goes inside it
+  if (menu.parentElement !== host) { host.appendChild(veil); host.appendChild(menu); }
   for (const it of items) {
     if (it === "-") { menu.appendChild(document.createElement("hr")); continue; }
     if (it.head) { const h = document.createElement("div"); h.className = "h"; h.textContent = it.head; menu.appendChild(h); continue; }
@@ -437,6 +445,38 @@ $("#pksave").onclick = () => {
     p.ticked.filter(s => !p.was.has(s)).forEach(s => toSetEnd(s, x));
   });
 };
+
+/* Search: one popup over the whole master list; each result says where the song is; a tap offers what fits */
+$("#find").onclick = () => { $("#fdq").value = ""; drawFinder(); openDlg($("#finder")); setTimeout(() => $("#fdq").focus(), 50); };
+$("#fdq").addEventListener("input", drawFinder);
+function drawFinder() {
+  const ws = words($("#fdq").value), l = $("#fdlist"); l.innerHTML = "";
+  const res = SONGS.filter(s => hit(s, ws));
+  $("#fdn").textContent = ws.length ? `${res.length} of ${SONGS.length} songs in your master list` : `${SONGS.length} songs in your master list`;
+  res.forEach(s => {
+    const inShow = D.pool.includes(s.id), w = where(s.id);
+    const r = document.createElement("div"); r.className = "fd"; r.dataset.sid = s.id;
+    r.innerHTML = `<span class="t"><b>${s.t}</b><small>${mss(s.len)}</small></span><span class="where${w ? " in" : inShow ? " stg" : ""}">${w ? label(s.id) : inShow ? "Staging" : "Not in show"}</span>`;
+    r.onclick = () => openMenu(r, findMenu(s.id));
+    l.appendChild(r);
+  });
+  if (!res.length) l.innerHTML = `<p class="mut">No match.</p>`;
+}
+function findMenu(sid) {
+  const inShow = D.pool.includes(sid), w = where(sid), t = SONGS[sid].t, items = [{ head: t }];
+  const add = () => { if (!D.pool.includes(sid)) D.pool.push(sid); };
+  if (inShow) items.push({ label: "Show it", run: () => { history.back(); reveal(sid); } });
+  else items.push({ label: "Add to the show (Staging)", run: () => { change(`${t}: added`, add); drawFinder(); } });
+  D.sets.forEach((x, k) => { if (!w || w.x !== x) items.push({ label: `${inShow ? (w ? "Move to" : "Place in") : "Add to"} Set ${k + 1}`, run: () => { change(`${t} → Set ${k + 1}`, () => { add(); toSetEnd(sid, x); }); drawFinder(); } }); });
+  if (w) items.push({ label: "Back to staging", run: () => { change(`${t}: back to staging`, () => unslot(sid)); drawFinder(); } });
+  return items;
+}
+function reveal(sid) {                               // its set (or Staging) on the right unless already showing; scroll to it and flash
+  const w = where(sid), key = w ? w.x.id : "stage";
+  if (V.left !== key && V.right !== key) show("right", key);
+  const row = document.querySelector(`#board .col[data-key="${key}"] .row[data-sid="${sid}"]`);
+  if (row) { row.scrollIntoView({ block: "center" }); row.classList.add("flash"); }
+}
 
 /* Stage: plain set tabs, one list */
 let stageSet = 0;

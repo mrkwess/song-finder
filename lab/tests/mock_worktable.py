@@ -135,6 +135,16 @@ async def main():
     check("a tab dropped on the right column shows there", await vis() == ["b", "stage"], await vis())
     await hold_to('.tab[data-set="b"]', '.col.right .cb')
     check("the left one dropped on the right: they swap", await vis() == ["stage", "b"], await vis())
+    # ---- search popup
+    await pg.click("#find"); await pg.fill("#fdq", "funky")
+    names = await pg.evaluate("[...document.querySelectorAll('#fdlist .fd b')].map(b=>b.textContent)")
+    wh = await pg.text_content("#fdlist .fd .where")
+    check("⌕ opens a search popup over the master list; a result says where the song is", names == ["Play That Funky Music"] and wh == "Not in show", f"{names} {wh}")
+    await pg.click("#fdlist .fd"); vis_menu = await pg.locator("#menu").is_visible()
+    await pg.click('#menu button:has-text("Add to Set 1")'); await pg.wait_for_timeout(100)
+    check("a tap offers what fits (menu shows over the popup); Add to Set 1", vis_menu and 34 in await pg.evaluate("D.pool") and 34 in await slots("a") and "Set 1" in await pg.text_content("#fdlist .fd .where"))
+    await pg.fill("#fdq", "valerie"); await pg.click("#fdlist .fd"); await pg.click('#menu button:has-text("Show it")'); await pg.wait_for_timeout(200)
+    check("Show it closes the popup and brings its set into view", not await pg.evaluate("document.getElementById('finder').open") and "b" in await vis(), await vis())
     # ---- + tab
     await pg.click(".tab.add"); await pg.wait_for_timeout(200)
     check("'+' adds Set 4 and shows it on the right", await pg.evaluate("D.sets.length") == 4 and await vis() == ["stage", "s4"], await vis())
