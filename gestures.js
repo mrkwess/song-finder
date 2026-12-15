@@ -33,7 +33,7 @@
                    from them); every other item keeps pan-y.
      o.pan         "x" for items in a strip that scrolls sideways (a row of tabs): they get touch-action: pan-x, so the strip
                    still scrolls under a finger, and a hold still lifts them. Default "y" (list rows). Dec 15.
-     o.scrollIn    true: while dragging, the edge-scroll moves the scroll box under the finger (a column's list) instead of
+     o.scrollIn    true (or a function returning true for the moment, for a page that switches layouts): while dragging, the edge-scroll moves the scroll box under the finger (a column's list) instead of
                    the page: within 44 px of its top or bottom edge, faster nearer the edge. For pages that never scroll
                    themselves (the worktable, notion 65). Dec 15.
      o.holdOn      a selector for buttons inside a row that may still start a hold (e.g. a box header's fold button, which
@@ -92,7 +92,7 @@ function attach(o){
   function boxAt(x, y){ for (let n = document.elementFromPoint(x, y); n && n !== document.body; n = n.parentElement){
       const st = getComputedStyle(n).overflowY; if ((st === "auto" || st === "scroll") && n.scrollHeight > n.clientHeight + 1) return n; } return null; }
   function edgeScroll(){ if (!S.ghost) return;
-    if (o.scrollIn){ const b = boxAt(S.x, S.y); if (b){ const r = b.getBoundingClientRect(), z = 44, d = S.y < r.top + z ? -(r.top + z - S.y) : S.y > r.bottom - z ? S.y - (r.bottom - z) : 0;
+    if (typeof o.scrollIn === "function" ? o.scrollIn() : o.scrollIn){ const b = boxAt(S.x, S.y); if (b){ const r = b.getBoundingClientRect(), z = 44, d = S.y < r.top + z ? -(r.top + z - S.y) : S.y > r.bottom - z ? S.y - (r.bottom - z) : 0;
         if (d){ b.scrollTop += Math.max(-18, Math.min(18, d / 2.5 + Math.sign(d))); aim(); } } S.raf = requestAnimationFrame(edgeScroll); return; }
     const E = o.edges ? o.edges() : {}, top = E.top ?? 70, bot = E.bottom ?? innerHeight - 110, stop = E.stop ?? Infinity; let v = 0;
     if (S.y < top) v = -(top - S.y) / 4; else if (S.y > bot && S.y < stop) v = (S.y - bot) / 4;
