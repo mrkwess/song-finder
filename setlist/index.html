@@ -106,6 +106,13 @@ button.sm.on{background:var(--soft);border-color:var(--acc);color:var(--acc);fon
 .top button.info{border:0;background:none;font-size:21px;padding:2px;margin:0 -4px;color:var(--mut);flex:none}
 .setup{overflow-y:auto}.setup h3{font-size:13px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em;margin:16px 0 4px}
 .setrow{padding:8px 6px;border-top:1px solid var(--line);border-radius:6px}.setrow:first-child{border-top:0}.setrow.hi{background:var(--soft)}
+/* the worktable (Dec 15, port step 3, behind ?wt): the page never scrolls; tabs on top, two columns, only columns scroll */
+body.wt{height:100dvh;overflow:hidden;display:flex;flex-direction:column}body.wt main#app{flex:1;min-height:0;width:100%;box-sizing:border-box;display:flex;flex-direction:column;gap:6px;padding:10px 8px calc(var(--sheet-bottom,0px) + 6px)}
+.laytab.dropon{background:var(--soft);box-shadow:inset 0 0 0 2px var(--acc)}body.wt main#app>.top,body.wt main#app>.showstat{flex:none}#wt{flex:1;min-height:0}
+.wrow{display:flex;gap:6px;align-items:center;padding:8px 2px;border-top:1px solid var(--line);font-size:14px;background:var(--s)}.drop>.wrow:first-child{border-top:0}
+.wrow .n{flex:none;width:18px;color:var(--mut);font-size:12px;text-align:right}.wrow .t{flex:1;min-width:0}.wrow .t b{display:block;font-weight:600;overflow-wrap:anywhere}.wrow .t small{display:block;color:var(--mut);font-size:12px}
+.wrow.empty .t b{font-weight:400;font-style:italic;color:var(--mut)}.wrow.inset .t b{opacity:.65;font-weight:500}.wrow.opt .t b::after{content:" (opt)";font-weight:400;color:var(--mut)}
+.wfit{font-size:12px;color:var(--mut);padding:6px 2px 4px;border-bottom:1px solid var(--line);margin-bottom:2px}.wfit .over{font-size:12px}
 .fitline{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:14px;margin:4px 0 2px}
 .fbtn.on{background:var(--soft);border-color:var(--acc);color:var(--acc);font-weight:600}
 .apps{display:flex;gap:16px;justify-content:flex-end;align-items:baseline;font-size:14px;max-width:760px;margin:0 auto -14px;padding:10px 14px 0}.apps a{color:var(--acc);padding:8px 0}.apps b{color:var(--mut);font-weight:600}
@@ -114,11 +121,11 @@ button.sm.on{background:var(--soft);border-color:var(--acc);color:var(--acc);fon
 <dialog id="dlg" autofocus tabindex="-1"></dialog>
 <!-- ?v= is the release number, the same as the cache name in sw.js (setbuilder-vNN): a new number means new file addresses,
      so no cache can serve an old copy. Bump both on every change (lab/tests/sw_fresh.py checks they match). -->
-<script src="../filter.js?v=27"></script>
-<script src="../gestures.js?v=27"></script>
-<script src="../roller.js?v=27"></script>
-<script src="../box.js?v=27"></script>
-<script src="../layout.js?v=27"></script>
+<script src="../filter.js?v=28"></script>
+<script src="../gestures.js?v=28"></script>
+<script src="../roller.js?v=28"></script>
+<script src="../box.js?v=28"></script>
+<script src="../layout.js?v=28"></script>
 <script>
 "use strict";
 /* ======================================================================================================
@@ -434,7 +441,7 @@ addEventListener("popstate", e => {
   if (DLG.backing){ DLG.backing = false; const q = DLG.queue; DLG.queue = []; for (const st of q) try { history.pushState(st, ""); } catch {} return; }
   const d = $("dlg"); if (d.open){ DLG.hist = false; if (!requestClose(true)){ DLG.hist = true; try { history.pushState({ ...view, dlg:1 }, ""); } catch {} } return; }
   view = e.state && !e.state.dlg ? e.state : e.state ? (({ dlg, ...v }) => v)(e.state) : { v:"home" }; lss("sb.view", view); render(); });
-function render(){ document.body.classList.toggle("stage", view.v === "stage"); const app = $("app"); app.replaceChildren(); document.documentElement.style.setProperty("--sheet-space", "0px");
+function render(){ document.body.classList.toggle("stage", view.v === "stage"); if (view.v !== "show") document.body.classList.remove("wt"); const app = $("app"); app.replaceChildren(); document.documentElement.style.setProperty("--sheet-space", "0px");
   try { ({ home, library, song, show, stage }[view.v] || home)(app); } catch (e){ console.error(e); app.append(el("div", { class:"card" }, "Something went wrong drawing this page: " + e.message + " ", el("button", { onclick:() => go({ v:"home" }) }, "Back to shows"))); }
   setWake(view.v === "stage"); if (view.v !== "show") paintSel(); }
 const back = (label, v) => el("button", { type:"button", onclick:() => go(v) }, "‹ " + label);
@@ -646,6 +653,56 @@ const setFlexRoll = (id, no, v, after) => roll(v, { min:0, max:30, label:`Set ${
 const setSlotsRoll = (id, no, v, after) => roll(v, { min:0, max:60, label:`Number of slots in set ${no}`, onChange:x => { setSlots(id, no, x, `Set ${no}: ${x} slots`); after && after(); } });
 function addSetTo(id){ const gap = num((showOf(id) || {})["Gap (sec)"], 30);
   editIndex(id, (S, L) => { const no = S.reduce((a, x) => Math.max(a, +x.Set || 0), 0) + 1; const nm = newSetName(id); S.push({ Set:no, Name:nm, "Target (min)":45, "Flex (min)":5 }); refitEmpty(id, L, no, 45, gap); }, "Set added"); }
+/* The worktable (port step 3, Dec 15; decided in lab/worktable.html): behind ?wt until Yes has tried it on his phone.
+   Tabs on top (Staging, then each set by name with its place circled, then "+"); two columns: the left stays put, the
+   right shows the tapped tab; hold a tab or a column's header and drop it on a column; a tap on a header closes that
+   column and the next tab not showing takes its place (layout.js split; which tab sits where is view state, per show).
+   Each column is a box (box.js column): name · status · ⚠ · ⋯ on top, its list scrolls. Rows are compact: title and
+   time, one short line (↑↓, the C L R D dots and staging's ✕ are gone: drag reorders, swipe left and Select remove).
+   Songs drag between columns and onto tabs with the same aim / drop as the old page (.drop zones, set headers). */
+const WT = () => new URLSearchParams(location.search).has("wt");
+let WTH = null;   // the split handle of the worktable on screen
+const wtKey = id => "split.show:" + id;
+function worktable(app, id, sets, tot, gap){ const scope = "show:" + id, host = el("div", { id:"wt" }); app.append(host);
+  const pool = poolOf(id).map(k => BYKEY.get(k)).filter(Boolean), where = new Map(pool.map(sg => [sg.key, placesOf(id, sg.key)])), loose = pool.filter(sg => !where.get(sg.key).length).length;
+  const iss = new Map(sets.map(st => [+st.Set, setIssues(id, +st.Set)]));
+  const col = (k, side) => k === "stage" ? stageCol(side) : setCol(+k.slice(4), side);
+  const close = side => () => WTH && WTH.close(side);
+  function stageCol(side){
+    return Box.make({ scope, id:"stage", profile:"column", name:"Staging", status:`${plural(pool.length, "song")} · ${loose} not in a set`, onHeader:close(side),
+      menu:[{ label:"Add or remove songs…", run:() => addToStaging(id) }, { label:"Copy from a show…", run:() => copyStaging(id) }, { label:"Select songs", run:() => startSel(id, "stage") }],
+      body:() => { const rows = pool.slice().sort((a, b) => (where.get(a.key).length > 0) - (where.get(b.key).length > 0) || (parseFloat(b.d.Energy) || 0) - (parseFloat(a.d.Energy) || 0) || a.title.localeCompare(b.title));
+        const zone = el("div", { class:"drop", "data-set":0 });
+        if (!rows.length) zone.append(el("p", { class:"mut droptip" }, "No songs yet: ⋯ → Add or remove songs, or drop one from a set here."));
+        for (const sg of rows){ const p = where.get(sg.key);
+          zone.append(el("div", { class:"wrow" + (p.length ? " inset" : ""), "data-drag":"stage", "data-set":0, "data-key":sg.key },
+            el("div", { class:"t tap", onclick:() => go({ v:"song", key:sg.key, from:{ v:"show", id } }) }, el("b", null, sg.title),
+              el("small", null, songTime(sg.key, gap).label, p.length ? el("span", { class:"setmark" }, " · " + placeLabel(p)) : null)))); }
+        return zone; } }); }
+  function setCol(no, side){ const st = sets.find(x => +x.Set === no), list = slotsOf(id, no), t = tot[sets.indexOf(st)], target = num(st["Target (min)"], 0), flex = num(st["Flex (min)"], 0);
+    const filled = list.filter(x => x["Entry ID"]).length, I = iss.get(no), [cls, txt] = verdict(t.total, target, flex);
+    const want = target ? fitCount(id, no, target, gap) : list.length, more = want - filled, empty = list.length - filled;
+    const fitLabel = want !== list.length ? `Fit: ${empty > more ? "remove " + plural(empty - Math.max(0, more), "empty slot") : "add " + plural(more - empty, "slot")}` : null;
+    const k = sets.indexOf(st);
+    return Box.make({ scope, id:"set:" + no, profile:"column", mark:no, name:setName(id, no), attrs:{ "data-setbox":no }, onHeader:close(side),
+      status:`${filled}/${list.length} · ${mmss(t.total)} of ${target}`,
+      warn:{ n:I.warn.length, label:`${setName(id, no)}: ${plural(I.warn.length, "thing")} to check`, run:() => issuesDlg(id, no) },
+      menu:() => [{ label:"Add or remove songs…", run:() => setPicker(id, no) }, { label:"Select slots", run:() => startSel(id, "set:" + no) },
+        { label:"Add an empty slot", run:() => targetSlot(id, no, null) }, ...(fitLabel ? [{ label:fitLabel, run:() => setSlots(id, no, want, `${setName(id, no)}: fitted to ${want} slots`) }] : []),
+        { label:"Move left", sep:true, run:() => k > 0 ? moveSets(id, [no], -1) : toast("Already first") }, { label:"Move right", run:() => k < sets.length - 1 ? moveSets(id, [no], 1) : toast("Already last") },
+        { label:"Rename…", run:() => renameSet(id, no) }, { label:"Length and slots… (Setup)", run:() => setupDlg(id, no) },
+        { label:"Delete set", tone:"bad", sep:true, run:() => deleteSets(id, [no]) }],
+      body:() => [el("div", { class:"wfit" }, el("span", { class:cls }, txt), flex === 0 ? " · strict" : "", target && filled ? ` · ${fitLabel ? fitLabel.slice(5) : "slots fit"}` : ""),
+        el("div", { class:"drop", "data-set":no }, list.map((x, i) => { const sg = BYKEY.get(x["Entry ID"]);
+          return el("div", { class:"wrow" + (sg ? "" : " empty") + (x.Optional === "yes" ? " opt" : ""), "data-drag":"slot", "data-set":no, "data-pos":x.Pos, "data-key":x["Entry ID"] || "" }, el("span", { class:"n" }, i + 1),
+            el("div", { class:"t tap", onclick:() => slotMenu(id, no, x) }, el("b", null, sg ? sg.title : "Empty slot"), sg ? el("small", null, [songTime(sg.key, gap).label, x["Key here"] ? "in " + x["Key here"] : sg.d.Key].filter(Boolean).join(" · ")) : null)); }),
+          list.length ? null : el("p", { class:"mut droptip" }, "Drop songs here"))] }); }
+  const panes = () => [{ key:"stage", label:"Staging", small:loose }, ...sets.map(st => { const no = +st.Set, list = slotsOf(id, no);
+    return { key:"set:" + no, label:setName(id, no), lead:Box.mark(no), small:`${list.filter(x => x["Entry ID"]).length}/${list.length}`, warn:iss.get(no).warn.length > 0 }; })];
+  WTH = Layout.split(host, { scope, panes, render:col, first:{ left:"stage", right:sets.length ? "set:" + sets[0].Set : null },
+    onPinnedTap:() => toast("That one's on the left: hold another tab and drop it there to swap"),
+    add:{ title:"Add a set", run:() => { const no = sets.reduce((a, x) => Math.max(a, +x.Set || 0), 0) + 1, v = WTH.sides();
+      try { localStorage.setItem(wtKey(id), JSON.stringify({ left:v.left, right:"set:" + no })); } catch {} addSetTo(id); } } }); }
 function show(app){
   const id = view.id, sh = showOf(id); if (!sh){ go({ v:"home" }); return; }
   if (normalizeSets(id)) return;   // it redrew the page with the sets renumbered
@@ -666,8 +723,10 @@ function show(app){
     nb && len ? el("span", { class:brk < 5 * 60 ? "over" : "ok" }, `${nb} break${nb === 1 ? "" : "s"} of ${mmss(brk)} each`) : !nb && len ? el("span", { class:verdict(played, len / 60, 0)[0] }, verdict(played, len / 60, 0)[1]) : null));
   // the show's top level (layout port step C; layout follows the tree, notion 64): on a wide screen Staging as a tile,
   // then the Sets group across the whole row. Each opens to the full width; order is fixed here, not draggable.
-  const topL = el("div", { id:"showtop" }); Layout.mount(topL, { profile:"grid" }); app.append(topL);
   if (SSEL.id !== id){ SSEL.on = false; SSEL.keys.clear(); SSEL.id = id; }
+  document.body.classList.toggle("wt", WT());
+  if (WT()){ worktable(app, id, sets, tot, gap); paintSel(); return; }
+  const topL = el("div", { id:"showtop" }); Layout.mount(topL, { profile:"grid" }); app.append(topL);
   // Sets: a group box of their own (layout follows the tree, notion 64). Its ⋯ holds what acts on the sets as a whole:
   // Add a set and Select sets (moved from between the boxes and from the show's ⋯). Empty: Add a set shows in its body too.
   const addSet = () => addSetTo(id);
@@ -731,6 +790,9 @@ function paintSel(){ const bar = $("sselbar"), home = HSEL.on && view.v === "hom
 // Sets in a new order: order = the old set numbers, in their new order (sets left out are dropped, their slots' songs back to staging).
 // Remembered open/closed follows each set to its new number.
 function renumberSets(id, order, msg){ const scope = "show:" + id, was = order.map(no => Box.isOpen(scope, "set:" + no, false));
+  // the worktable's two sides follow their sets to their new numbers (a dropped set leaves its side to the next tab)
+  try { const v = JSON.parse(localStorage.getItem(wtKey(id)) || "null"); if (v){ const m = k => { if (!k || !k.startsWith("set:")) return k; const i = order.indexOf(+k.slice(4)); return i < 0 ? null : "set:" + (i + 1); };
+    localStorage.setItem(wtKey(id), JSON.stringify({ left:m(v.left), right:m(v.right) })); } } catch {}
   editIndex(id, (S, L) => { nameSets(S); const map = new Map(order.map((no, i) => [no, i + 1]));
     for (let i = S.length - 1; i >= 0; i--){ const nw = map.get(+S[i].Set); if (nw) S[i].Set = nw; else S.splice(i, 1); }
     for (const x of L) if (+x.Set > 0){ const nw = map.get(+x.Set); if (nw) x.Set = nw; else { x.Set = 0; x.Pos = ""; } }
@@ -1065,9 +1127,13 @@ function lift(x, y){ const r = DRAG.src; if (!r || !r.isConnected) return; const
   try { navigator.vibrate && navigator.vibrate(15); } catch {}
   follow(); cancelAnimationFrame(DRAG.raf); DRAG.raf = requestAnimationFrame(edgeScroll); }
 function follow(){ DRAG.ghost.style.transform = `translate(${DRAG.x - DRAG.dx}px, ${DRAG.y - DRAG.dy}px)`; aim(); }
-function clearAim(){ for (const h of document.querySelectorAll(".boxh.dropon,[data-setbox].dropon")) h.classList.remove("dropon"); DRAG.line && DRAG.line.remove(); DRAG.fill && DRAG.fill.classList.remove("dropfill"); DRAG.zone && DRAG.zone.classList.remove("dropon"); DRAG.fill = DRAG.zone = DRAG.to = null; }
+function clearAim(){ for (const h of document.querySelectorAll(".boxh.dropon,[data-setbox].dropon,.laytab.dropon")) h.classList.remove("dropon"); DRAG.line && DRAG.line.remove(); DRAG.fill && DRAG.fill.classList.remove("dropfill"); DRAG.zone && DRAG.zone.classList.remove("dropon"); DRAG.fill = DRAG.zone = DRAG.to = null; }
 // where it would land: { set:0 } staging, { set, fill:pos } an empty slot, { set, index } between songs
 function aim(){ clearAim(); const under = document.elementFromPoint(DRAG.x, DRAG.y), zone = under && under.closest(".drop");
+  // the worktable: a song over a tab goes to that set's first empty slot (else a new one), or back to staging
+  const tab = under && under.closest("#wt .laytab[data-pane]");
+  if (tab && DRAG.src.dataset.key){ const k = tab.dataset.pane, set = k === "stage" ? 0 : +k.slice(4);
+    if (set === +DRAG.src.dataset.set) return; tab.classList.add("dropon"); DRAG.zone = tab; DRAG.to = set ? { set, first:true } : { set:0 }; return; }
   // a song over a set's header (the set closed or open): it goes to that set's first empty slot, or a new slot at the end (agreed Dec 14)
   const sheet = !zone && under && under.closest(".box.sheet");
   if (sheet){ if (DRAG.src.dataset.drag === "stage") return; sheet.classList.add("dropon"); DRAG.zone = sheet; DRAG.to = { set:0 }; return; }
@@ -1139,7 +1205,13 @@ function gesturesInit(){
       drop(row, to){ DRAG.src = row; DRAG.to = to; drop(); } },
     // with the Staging sheet up, the page scrolls down from just above its top edge; over the sheet nothing scrolls (it's a drop)
     edges:() => { const sh = document.querySelector("#app .box.sheet"); if (!sh) return {}; const top = sh.getBoundingClientRect().top; return { bottom:top - 60, stop:top }; },
+    scrollIn:() => document.body.classList.contains("wt"),
     store:"sb.gestures" });
+  // the worktable's tabs and column headers: hold, then drop on a column (layout.js split); tabs keep their sideways scroll
+  let wtd = { h:null, d:null }; const D = () => { if (WTH !== wtd.h) wtd = { h:WTH, d:WTH && WTH.dragFor() }; return wtd.d; };
+  Gestures.attach({ profile:"construct", gestures:{ swipeLeft:null }, item:"#wt .laytab[data-pane], #wt .laycols > [data-side] > .boxh", holdOn:".boxt, .laytab", pan:"x",
+    enabled:() => view.v === "show" && WT() && !SSEL.on, actions:{},
+    drag:{ aim:(r, x, y) => D() && D().aim(r, x, y), clear:() => D() && D().clear(), drop:(r, t) => D() && D().drop(r, t) } });
   if (TRY_MODULE){ const say = traceInit(); const g = window.__g = { say }; say("module attached"); } }
 
 
