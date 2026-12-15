@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1f6f6b">
+<title>Mockup: arrange the show page</title>
+<!--
+  MOCKUP ONLY. Standalone: no shared module is loaded or changed, nothing is sent to the sheet.
+  Four ways to arrange the show page on a phone, switched at the top:
+    Now     = today's sheet: swipe the header to step closed / half / full.
+    Smooth  = the grab bar follows the finger and stays where you let go (pulls to closed / full near the ends).
+    Side    = Smooth, plus a grip on the sheet's right edge: drag it left to narrow Staging into a side panel;
+              the sets reflow into the space beside it.
+    Free    = every piece is a window: drag its title bar to move, the right / bottom / corner grips to resize.
+              The screen edges are the boundary. Arrange puts them back.
+  In every mode: hold a Staging song, then drag it onto a set tile (the point is to feel whether the targets are in reach).
+-->
+<style>
+:root{--bg:#f4f5f2;--s:#fff;--ink:#1d2421;--mut:#5d6a64;--line:#d9dfdb;--acc:#1f6f6b;--soft:#e3efed;--bad:#b24a3b;--warn:#a86a12;--top:48px;--stat:44px}
+@media(prefers-color-scheme:dark){:root{--bg:#141917;--s:#1c2320;--ink:#e6ece9;--mut:#9aa8a1;--line:#2e3833;--acc:#5fb3ad;--soft:#1f3331;--bad:#e58a7b;--warn:#e0a84a;color-scheme:dark}}
+*{box-sizing:border-box}
+html,body{overflow-x:hidden}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,sans-serif;-webkit-user-select:none;user-select:none}
+button{font:inherit;font-size:15px;padding:8px 14px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+button.main{background:var(--acc);color:#fff;border:0;font-weight:600}
+.mut{color:var(--mut);font-size:14px}
+.card{background:var(--s);border:1px solid var(--line);border-radius:10px}
+
+/* the mode switch, pinned at the top */
+#modebar{position:fixed;top:0;left:0;right:0;height:var(--top);z-index:100;display:flex;align-items:center;gap:8px;padding:0 8px;background:var(--acc);color:#fff}
+#modebar .seg{display:flex}#modebar .seg button{border-radius:0;padding:5px 10px;font-size:14px;background:transparent;color:#fff;border-color:rgba(255,255,255,.5)}
+#modebar .seg button:first-child{border-radius:8px 0 0 8px}#modebar .seg button:last-child{border-radius:0 8px 8px 0}
+#modebar .seg button.on{background:#fff;color:var(--acc);font-weight:600}
+#readout{flex:1;min-width:0;font-size:12px;opacity:.9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+main{padding:calc(var(--top) + 12px) 14px 0;display:grid;grid-template-columns:minmax(0,1fr);gap:12px;align-content:start;transition:padding .12s}
+.top{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.top h1{min-width:0}.top h1{flex:1;font-size:22px;margin:0}
+.showstat{font-size:15px}.showstat .bad{color:var(--bad);font-weight:600;display:block}
+
+/* pieces */
+.piece>.ph{display:flex;align-items:baseline;gap:8px;padding:12px 14px;position:relative}
+.piece>.ph b{font-size:18px}
+.piece>.pb{padding:0 14px 14px}
+#details{width:max(calc(50% - 6px),min(100%,180px))}
+
+/* set tiles */
+#setgrid{display:grid;grid-template-columns:repeat(var(--cols,2),1fr);gap:10px}
+.settile{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--s);transition:background .1s,border-color .1s}
+.settile b{font-size:17px}.settile .mut{display:block;font-size:13px}
+.settile .dots{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+.settile .d{width:10px;height:10px;border-radius:50%;border:2px solid var(--acc)}.settile .d.on{background:var(--acc)}
+.settile.aim{background:var(--soft);border-color:var(--acc);box-shadow:0 0 0 2px var(--acc)}
+.settile.flash{animation:fl .6s}@keyframes fl{from{background:var(--acc)}}
+
+/* staging, sheet modes */
+#staging{position:fixed;left:0;z-index:25;background:var(--s);border:1px solid var(--line);border-bottom:0;border-radius:14px 14px 0 0;box-shadow:0 -6px 22px rgba(0,0,0,.18);display:flex;flex-direction:column}
+#staging>.ph{flex:none;padding-top:16px;touch-action:none;cursor:ns-resize}
+#staging>.ph .bar{position:absolute;left:50%;top:6px;width:40px;height:5px;margin-left:-20px;border-radius:3px;background:var(--mut);opacity:.5}
+#staging>.pb{flex:1;overflow:auto;overscroll-behavior:contain;min-height:0}
+#staging.drag>.ph .bar,.grip.drag::after{opacity:1;background:var(--acc)}
+body[data-mode=now] #staging>.ph{cursor:pointer}
+
+/* grips */
+.grip{position:absolute;z-index:3;touch-action:none;display:none}
+.grip::after{content:"";position:absolute;border-radius:3px;background:var(--mut);opacity:.5}
+.grip.r{top:0;right:-2px;width:30px;height:100%;cursor:ew-resize}.grip.r::after{right:8px;top:50%;width:5px;height:40px;margin-top:-20px}
+.grip.b{left:0;bottom:-2px;height:28px;width:100%;cursor:ns-resize}.grip.b::after{left:50%;bottom:8px;width:40px;height:5px;margin-left:-20px}
+.grip.c{right:-2px;bottom:-2px;width:34px;height:34px;cursor:nwse-resize;z-index:4}.grip.c::after{right:7px;bottom:7px;width:12px;height:12px;background:none;border-right:4px solid var(--mut);border-bottom:4px solid var(--mut);border-radius:0 0 4px 0}
+body[data-mode=side] #staging .grip.r{display:block}
+
+/* free mode: every piece is a window */
+body[data-mode=free] .piece{position:fixed;margin:0;display:flex;flex-direction:column;border-radius:12px;border:1px solid var(--line);box-shadow:0 6px 22px rgba(0,0,0,.18);background:var(--s)}
+body[data-mode=free] .piece>.ph{flex:none;touch-action:none;cursor:move;border-bottom:1px solid var(--line);padding-top:16px}
+body[data-mode=free] .piece>.ph::before{content:"";position:absolute;left:50%;top:6px;width:40px;height:5px;margin-left:-20px;border-radius:3px;background:var(--mut);opacity:.5}
+body[data-mode=free] #staging>.ph .bar{display:none}
+body[data-mode=free] .piece>.pb{flex:1;overflow:auto;overscroll-behavior:contain;min-height:0;padding-top:10px}
+body[data-mode=free] .piece .grip{display:block}
+body[data-mode=free] #details{width:auto}
+.piece.moving{box-shadow:0 10px 30px rgba(0,0,0,.3)!important;opacity:.96}
+
+/* songs */
+.song{display:flex;gap:10px;align-items:center;padding:10px 4px;border-top:1px solid var(--line);touch-action:pan-y}
+.song:first-child{border-top:0}.song .t{flex:1;min-width:0}.song .t b{font-weight:600}.song .t small{display:block;color:var(--mut);font-size:13px}
+.song.inset{opacity:.55}.song.held{background:var(--soft)}
+#ghost{position:fixed;z-index:200;pointer-events:none;background:var(--s);border:2px solid var(--acc);border-radius:10px;padding:8px 12px;font-weight:600;box-shadow:0 10px 30px rgba(0,0,0,.3);transform:translate(-50%,-120%);white-space:nowrap;display:none}
+
+#status{position:fixed;left:0;right:0;bottom:0;height:var(--stat);z-index:30;background:var(--bg);border-top:1px solid var(--line);padding:0 10px;font-size:13px;color:var(--mut);display:flex;gap:10px;align-items:center}
+#status span{flex:1}#status button{font-size:13px;padding:5px 10px}
+#toast{position:fixed;left:50%;bottom:calc(var(--stat) + 12px);transform:translateX(-50%);z-index:150;background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:20px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none}
+#toast.on{opacity:1}
+</style></head><body data-mode="now">
+
+<div id="modebar"><div class="seg" id="seg">
+  <button data-m="now">Now</button><button data-m="smooth">Smooth</button><button data-m="side">Side</button><button data-m="free">Free</button>
+</div><span id="readout"></span></div>
+
+<main id="page">
+  <div class="top"><button>‹ Shows</button><h1>New show</h1><button>⋯</button><button class="main">Stage</button></div>
+  <div class="showstat"><b>130:30 of music</b> <span class="mut">length 105:00</span><span class="bad">2 breaks of −12:45 each</span></div>
+  <section class="card piece" id="details"><div class="ph"><b>Show details</b></div><div class="pb mut">Mon 14 Dec · 20:00 · 105:00</div></section>
+  <section class="card piece" id="sets"><div class="ph"><b>Sets</b><span class="mut" id="setcount"></span></div><div class="pb"><div id="setgrid"></div></div></section>
+</main>
+
+<section class="piece" id="staging"><div class="ph"><span class="bar"></span><b>Staging</b><span class="mut" id="stcount"></span></div><div class="pb" id="stlist"></div></section>
+
+<div id="ghost"></div><div id="toast"></div>
+<div id="status"><span>Mockup: nothing is saved to your sheet.</span><button id="arrange">Arrange</button></div>
+
+<script>
+"use strict";
+const $ = s => document.querySelector(s);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const KEY = "mock.arrange";
+let st = {};
+try { st = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (e) { st = {}; }
+st.mode = st.mode || "now";
+st.sheet = st.sheet || { h: 0.5, w: 1 };          // fractions of the screen
+st.snap = st.snap || "half";                       // Now mode: closed / half / full
+st.free = st.free || null;                         // {id:{x,y,w,h}} fractions
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} };
+
+/* ---------- fake show ---------- */
+const TITLES = ["(I Can't Get No) Satisfaction","12 Songs: Michelle","Superstition","Valerie","Uptown Funk","Brown Eyed Girl","Mustang Sally","Shout","Get Lucky","September","Proud Mary","Rolling in the Deep","Signed, Sealed, Delivered","Sweet Caroline","Twist and Shout","Hold On, I'm Comin'","Respect","Use Somebody","Mr. Brightside","Crazy in Love","Treasure","Locked Out of Heaven","Kiss","I Feel Good"];
+const songs = TITLES.map((t, i) => ({ id: i, t, len: 180 + (i * 37) % 120, set: null }));
+const sets = [{ n: 1, slots: 10 }, { n: 2, slots: 10 }, { n: 3, slots: 9 }];
+songs.slice(10, 15).forEach((s, i) => s.set = (i % 3) + 1);
+const mss = s => Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
+
+function drawSets() {
+  const g = $("#setgrid"); g.innerHTML = "";
+  sets.forEach(x => {
+    const mine = songs.filter(s => s.set === x.n), secs = mine.reduce((a, s) => a + s.len, 0);
+    const el = document.createElement("div"); el.className = "settile"; el.dataset.set = x.n;
+    el.innerHTML = `<b>Set ${x.n}</b><span class="mut">${mine.length}/${x.slots} · ${mss(secs)}</span><div class="dots">${
+      Array.from({ length: x.slots }, (_, i) => `<span class="d${i < mine.length ? " on" : ""}"></span>`).join("")}</div>`;
+    g.appendChild(el);
+  });
+  $("#setcount").textContent = `${sets.length} sets · ${songs.filter(s => s.set).length} songs`;
+}
+function drawStaging() {
+  const l = $("#stlist"); l.innerHTML = "";
+  songs.forEach(s => {
+    const el = document.createElement("div"); el.className = "song" + (s.set ? " inset" : ""); el.dataset.id = s.id;
+    el.innerHTML = `<div class="t"><b>${s.t}</b><small>${mss(s.len)}${s.set ? " · Set " + s.set : ""}</small></div>`;
+    l.appendChild(el);
+  });
+  $("#stcount").textContent = `${songs.length} songs · ${songs.filter(s => !s.set).length} not in a set`;
+}
+
+/* ---------- geometry ---------- */
+const VW = () => innerWidth, VH = () => innerHeight;
+const STAT = 44, TOP = 48;
+const headH = () => $("#staging>.ph").offsetHeight;
+const maxH = () => VH() - STAT - TOP - 8;
+const snapH = s => s === "closed" ? headH() : s === "full" ? maxH() : Math.round((VH() - STAT) * 0.5);
+
+function defaultFree() {
+  const vw = VW(), vh = VH(), avail = vh - TOP - STAT, f = (x, y, w, h) => ({ x: x / vw, y: y / vh, w: w / vw, h: h / vh });
+  return {
+    details: f(8, TOP + 8, vw * 0.5 - 12, 130),
+    sets: f(8, TOP + 146, vw - 16, avail * 0.45),
+    staging: f(8, TOP + 154 + avail * 0.45, vw - 16, avail - 162 - avail * 0.45),
+  };
+}
+function clampRect(r) {                              // px rect, kept inside the screen
+  const minW = 140, minH = 64, vw = VW(), top = TOP, bot = VH() - STAT;
+  r.w = clamp(r.w, minW, vw); r.h = clamp(r.h, minH, bot - top);
+  r.x = clamp(r.x, 0, vw - r.w); r.y = clamp(r.y, top, bot - r.h);
+  return r;
+}
+let z = 40;
+function apply() {
+  document.body.dataset.mode = st.mode;
+  document.querySelectorAll("#seg button").forEach(b => b.classList.toggle("on", b.dataset.m === st.mode));
+  const sg = $("#staging"), page = $("#page");
+  document.querySelectorAll(".piece").forEach(p => { p.style.left = p.style.top = p.style.width = p.style.height = p.style.bottom = ""; });
+  page.style.paddingLeft = page.style.paddingBottom = ""; $("#setgrid").style.setProperty("--cols", 2);
+  if (st.mode === "free") {
+    if (!st.free) st.free = defaultFree();
+    for (const id of ["details", "sets", "staging"]) {
+      const f = st.free[id], r = clampRect({ x: f.x * VW(), y: f.y * VH(), w: f.w * VW(), h: f.h * VH() }), el = $("#" + id);
+      Object.assign(el.style, { left: r.x + "px", top: r.y + "px", width: r.w + "px", height: r.h + "px" });
+      $("#setgrid").style.setProperty("--cols", $("#sets").offsetWidth < 300 ? 1 : 2);
+    }
+    page.style.paddingBottom = "0px";
+    readout(`Free · drag a title bar to move, grips to resize`);
+    return;
+  }
+  let h = st.mode === "now" ? snapH(st.snap) : clamp(st.sheet.h * VH(), headH(), maxH());
+  let w = st.mode === "side" ? clamp(st.sheet.w * VW(), 170, VW()) : VW();
+  Object.assign(sg.style, { left: "0px", bottom: STAT + "px", width: w + "px", height: h + "px" });
+  sg.style.borderRadius = w < VW() - 1 ? "0 14px 0 0" : "";
+  const narrow = w < VW() - 1 && h > headH() + 20;
+  if (narrow) {                                           // side panel: sets move beside it
+    page.style.paddingLeft = (w + 10) + "px"; page.style.paddingBottom = (STAT + 20) + "px";
+    $("#setgrid").style.setProperty("--cols", VW() - w < 320 ? 1 : 2);
+  } else page.style.paddingBottom = (STAT + h + 20) + "px";
+  const pct = Math.round(h / (VH() - STAT) * 100);
+  readout(st.mode === "now" ? `Now · ${st.snap} · swipe or tap the header`
+        : `${st.mode === "side" ? "Side" : "Smooth"} · ${pct}% tall${st.mode === "side" ? " · " + (w >= VW() - 1 ? "full width" : Math.round(w / VW() * 100) + "% wide") : ""}`);
+}
+const readout = t => $("#readout").textContent = t;
+addEventListener("resize", apply);
+
+/* ---------- mode switch, arrange ---------- */
+$("#seg").addEventListener("click", e => { const m = e.target.dataset.m; if (!m) return; st.mode = m; save(); apply(); });
+$("#arrange").onclick = () => { st.sheet = { h: .5, w: 1 }; st.snap = "half"; st.free = null; save(); apply(); toast("Put back"); };
+
+/* ---------- grips for every piece ---------- */
+document.querySelectorAll(".piece").forEach(p => ["r", "b", "c"].forEach(k => {
+  const g = document.createElement("div"); g.className = "grip " + k; g.dataset.k = k; p.appendChild(g);
+}));
+
+/* one pointer-drag helper: down -> move(dx, dy) -> up(moved) */
+function drag(el, { down, move, up }) {
+  el.addEventListener("pointerdown", e => {
+    if (e.button > 0) return;
+    e.preventDefault(); e.stopPropagation();
+    el.setPointerCapture(e.pointerId);
+    const x0 = e.clientX, y0 = e.clientY, t0 = performance.now(); let moved = false;
+    const ctx = down ? down(e) : null;
+    const mv = ev => { const dx = ev.clientX - x0, dy = ev.clientY - y0;
+      if (!moved && Math.hypot(dx, dy) < 6) return; moved = true; move && move(dx, dy, ctx, ev); };
+    const fin = ev => { el.removeEventListener("pointermove", mv); el.removeEventListener("pointerup", fin); el.removeEventListener("pointercancel", fin);
+      up && up(moved, ev.clientX - x0, ev.clientY - y0, performance.now() - t0, ctx); };
+    el.addEventListener("pointermove", mv); el.addEventListener("pointerup", fin); el.addEventListener("pointercancel", fin);
+  });
+}
+
+/* Staging header: Now = step on swipe / toggle on tap; Smooth & Side = follows the finger; Free = move window */
+const sgEl = $("#staging");
+drag($("#staging>.ph"), {
+  down: () => st.mode === "free" ? freeDown("staging") : (sgEl.classList.add("drag"), { h: sgEl.offsetHeight }),
+  move: (dx, dy, c) => {
+    if (st.mode === "free") return freeMove(c, dx, dy, "move");
+    if (st.mode === "now") return;
+    st.sheet.h = clamp(c.h - dy, headH(), maxH()) / VH(); apply();
+  },
+  up: (moved, dx, dy, ms, c) => {
+    sgEl.classList.remove("drag");
+    if (st.mode === "free") return freeUp(c);
+    const order = ["closed", "half", "full"];
+    if (st.mode === "now") {
+      if (!moved) st.snap = st.snap === "closed" ? "half" : "closed";
+      else if (dy < -30) st.snap = order[Math.min(2, order.indexOf(st.snap) + 1)];
+      else if (dy > 30) st.snap = order[Math.max(0, order.indexOf(st.snap) - 1)];
+    } else if (!moved) {                                  // tap: closed <-> last open height
+      const h = sgEl.offsetHeight;
+      if (h > headH() + 4) { st.sheet.last = st.sheet.h; st.sheet.h = 0; } else st.sheet.h = st.sheet.last || .5;
+    } else {                                              // pull to the ends when close to them
+      const h = st.sheet.h * VH();
+      if (h < headH() + 48) st.sheet.h = 0; else if (h > maxH() - 48) st.sheet.h = 1;
+    }
+    save(); apply();
+  }
+});
+
+/* grips */
+document.querySelectorAll(".grip").forEach(g => {
+  const p = g.parentElement, k = g.dataset.k;
+  drag(g, {
+    down: () => { g.classList.add("drag"); return st.mode === "free" ? freeDown(p.id) : { w: sgEl.offsetWidth }; },
+    move: (dx, dy, c) => {
+      if (st.mode === "free") return freeMove(c, dx, dy, k);
+      st.sheet.w = clamp(c.w + dx, 170, VW()) / VW(); apply();
+    },
+    up: (m, dx, dy, ms, c) => {
+      g.classList.remove("drag");
+      if (st.mode === "free") return freeUp(c);
+      if (st.sheet.w * VW() > VW() - 40) st.sheet.w = 1;   // near the edge: back to full width
+      save(); apply();
+    }
+  });
+});
+
+/* Free mode */
+["details", "sets"].forEach(id => drag($(`#${id}>.ph`), {
+  down: () => st.mode === "free" ? freeDown(id) : null,
+  move: (dx, dy, c) => c && freeMove(c, dx, dy, "move"),
+  up: (m, dx, dy, ms, c) => c && freeUp(c)
+}));
+function freeDown(id) {
+  const el = $("#" + id); el.style.zIndex = ++z; el.classList.add("moving");
+  return { id, el, r: { x: el.offsetLeft, y: el.offsetTop, w: el.offsetWidth, h: el.offsetHeight } };
+}
+function freeMove(c, dx, dy, k) {
+  const r = { ...c.r };
+  if (k === "move") { r.x += dx; r.y += dy; }
+  if (k === "r" || k === "c") r.w += dx;
+  if (k === "b" || k === "c") r.h += dy;
+  if (k !== "move") { r.w = Math.min(r.w, VW() - r.x); r.h = Math.min(r.h, VH() - STAT - r.y); }
+  clampRect(r);
+  Object.assign(c.el.style, { left: r.x + "px", top: r.y + "px", width: r.w + "px", height: r.h + "px" });
+  if (c.id === "sets") $("#setgrid").style.setProperty("--cols", r.w < 300 ? 1 : 2);
+  st.free[c.id] = { x: r.x / VW(), y: r.y / VH(), w: r.w / VW(), h: r.h / VH() };
+}
+function freeUp(c) { c.el.classList.remove("moving"); save(); }
+document.querySelectorAll(".piece").forEach(p => p.addEventListener("pointerdown", () => { if (st.mode === "free") p.style.zIndex = ++z; }, true));
+
+/* ---------- hold a song, drag it onto a set tile ---------- */
+let hold = null, lifted = null, aim = null, raf = 0, last = { x: 0, y: 0 };
+const ghost = $("#ghost");
+function startHold(row, x, y) {
+  cancelHold();
+  hold = { row, x, y, t: setTimeout(() => lift(row, x, y), 350) };
+}
+function cancelHold() { if (hold) clearTimeout(hold.t); hold = null; }
+function lift(row, x, y) {
+  hold = null; lifted = songs[+row.dataset.id]; row.classList.add("held");
+  ghost.textContent = lifted.t; ghost.style.display = "block"; follow(x, y);
+  try { navigator.vibrate && navigator.vibrate(15); } catch (e) {}
+  raf = requestAnimationFrame(edge);
+}
+function follow(x, y) {
+  last = { x, y }; ghost.style.left = x + "px"; ghost.style.top = y + "px";
+  const t = document.elementFromPoint(x, y), tile = t && t.closest(".settile");
+  if (aim && aim !== tile) aim.classList.remove("aim");
+  aim = tile; if (aim) aim.classList.add("aim");
+}
+function edge() {                                     // scroll the page (or the Sets window) near the edges
+  if (!lifted) return;
+  const { x, y } = last;
+  let box = null, top = TOP + 10, bottom = VH() - STAT - 10;
+  if (st.mode === "free") { const s = $("#sets"), r = s.getBoundingClientRect();
+    if (x > r.left && x < r.right && y > r.top && y < r.bottom) { box = s.querySelector(".pb"); top = r.top + 50; bottom = r.bottom - 10; } }
+  else { const sr = sgEl.getBoundingClientRect(); if (x < sr.left || x > sr.right) {} else bottom = sr.top; }
+  const over = y < top + 50 ? -1 : (y > bottom - 50 && y < bottom + 4) ? 1 : 0;
+  if (over) { box ? box.scrollBy(0, over * 8) : scrollBy(0, over * 8); follow(x, y); }
+  raf = requestAnimationFrame(edge);
+}
+function drop() {
+  cancelAnimationFrame(raf); ghost.style.display = "none";
+  document.querySelectorAll(".song.held").forEach(r => r.classList.remove("held"));
+  if (lifted && aim) {
+    const n = +aim.dataset.set, used = songs.filter(s => s.set === n).length, cap = sets[n - 1].slots;
+    if (lifted.set === n) toast(`Already in Set ${n}`);
+    else { if (used >= cap) sets[n - 1].slots++; lifted.set = n; drawSets(); drawStaging(); toast(`Set ${n}, #${used + 1}`);
+      const t = document.querySelector(`.settile[data-set="${n}"]`); t && t.classList.add("flash"); }
+  }
+  if (aim) aim.classList.remove("aim");
+  lifted = null; aim = null;
+}
+// touch: a blocking touchmove listener from the start, so Chrome waits for us (the app's 8050b52 lesson)
+document.addEventListener("touchstart", e => {
+  const row = e.target.closest(".song"); if (!row || e.touches.length > 1) return;
+  startHold(row, e.touches[0].clientX, e.touches[0].clientY);
+}, { passive: true });
+document.addEventListener("touchmove", e => {
+  const t = e.touches[0];
+  if (lifted) { e.preventDefault(); follow(t.clientX, t.clientY); return; }
+  if (hold && Math.hypot(t.clientX - hold.x, t.clientY - hold.y) > 10) cancelHold();
+}, { passive: false });
+document.addEventListener("touchend", () => { cancelHold(); if (lifted) drop(); });
+document.addEventListener("touchcancel", () => { cancelHold(); if (lifted) drop(); });
+document.addEventListener("contextmenu", e => { if (e.target.closest(".song")) e.preventDefault(); });
+// mouse, for a desktop look
+let touchAt = 0; document.addEventListener("touchstart", () => touchAt = Date.now(), { passive: true, capture: true });
+document.addEventListener("mousedown", e => { if (Date.now() - touchAt < 1000) return; const r = e.target.closest(".song"); if (r) startHold(r, e.clientX, e.clientY); });
+document.addEventListener("mousemove", e => { if (Date.now() - touchAt < 1000) return;
+  if (lifted) follow(e.clientX, e.clientY); else if (hold && Math.hypot(e.clientX - hold.x, e.clientY - hold.y) > 10) cancelHold(); });
+document.addEventListener("mouseup", () => { if (Date.now() - touchAt < 1000) return; cancelHold(); if (lifted) drop(); });
+
+let tt = 0; function toast(t) { const el = $("#toast"); el.textContent = t; el.classList.add("on"); clearTimeout(tt); tt = setTimeout(() => el.classList.remove("on"), 1400); }
+
+drawSets(); drawStaging(); apply();
+</script>
+</body></html>
