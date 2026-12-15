@@ -52,7 +52,7 @@ main{padding:calc(var(--top) + 12px) 14px 0;display:grid;grid-template-columns:m
 .settile .th{padding:10px 12px 0;cursor:pointer}.settile b{font-size:17px}.settile .mut{display:block;font-size:13px}
 .settile .dots,.settile .th+.mut{padding:0 12px}.settile:not(.open) .dots{padding-bottom:10px}
 .settile.open{grid-column:1/-1}.settile.open .th{background:var(--hd);color:var(--hdink);padding-bottom:8px}.settile.open .th .mut{color:var(--hdink);opacity:.8}.settile.open .dots{display:none}
-.settile .slots{padding:4px 12px 10px}.settile .sl{display:flex;gap:8px;padding:8px 0;border-top:1px solid var(--line);font-size:15px}.settile .sl:first-child{border-top:0}.settile .sl i{width:20px;color:var(--mut);font-style:normal;text-align:right;font-size:13px}.settile .sl span{flex:1}.settile .sl.e span{color:var(--mut)}
+.slots{padding:4px 12px 10px}.sl{display:flex;gap:8px;padding:8px 0;border-top:1px solid var(--line);font-size:15px}.sl:first-child{border-top:0}.sl i{width:20px;color:var(--mut);font-style:normal;text-align:right;font-size:13px}.sl span{flex:1}.sl.e span{color:var(--mut)}
 .settile .chev{margin-right:4px}.settile:not(.open) .chev{transform:rotate(-90deg)}
 .settile .dots{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
 .settile .d{width:10px;height:10px;border-radius:50%;border:2px solid var(--acc)}.settile .d.on{background:var(--acc)}
@@ -95,6 +95,27 @@ body[data-mode=free] #details{width:auto}
 #ghost{position:fixed;z-index:200;pointer-events:none;background:var(--s);border:2px solid var(--acc);border-radius:10px;padding:8px 12px;font-weight:600;box-shadow:0 10px 30px rgba(0,0,0,.3);transform:translate(-50%,-120%);white-space:nowrap;display:none}
 
 #status{position:fixed;left:0;right:0;bottom:0;height:var(--stat);z-index:30;background:var(--bg);border-top:1px solid var(--line);padding:0 10px;font-size:13px;color:var(--mut);display:flex;gap:10px;align-items:center}
+/* Board: columns side by side; open ones share the width (min 130 px), closed ones are 44 px strips; the board scrolls sideways */
+#board{position:fixed;left:0;right:0;display:none;gap:6px;padding:0 6px 6px;overflow-x:auto;overflow-y:hidden;overscroll-behavior:contain;align-items:stretch;z-index:5}
+body[data-mode=board] #board{display:flex}body[data-mode=board]{overflow:hidden}body[data-mode=board] #details,body[data-mode=board] #sets{display:none}
+.col{flex:none;display:flex;flex-direction:column;min-height:0;background:var(--s);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.col>.ch,#staging.col>.ph{flex:none;background:var(--hd);color:var(--hdink);padding:10px 10px 8px;cursor:pointer;display:flex;flex-wrap:wrap;align-items:baseline;gap:0 6px;border-radius:0}
+.col>.ch b{font-size:17px;white-space:nowrap}.col>.ch .mut{font-size:13px;color:var(--hdink);opacity:.8;width:100%}
+.col>.cb,#staging.col>.pb{flex:1;overflow-y:auto;overscroll-behavior:contain;min-height:0;padding:2px 8px 10px}.col .slots{padding:0}.col .sl{font-size:14px;gap:6px}.col .sl i{width:16px}
+.col .chev{transition:transform .15s}.col.closed .chev{transform:rotate(-90deg)}
+.col.closed>.cb,#staging.col.closed>.pb{display:none}
+.col.closed>.ch,#staging.col.closed>.ph{flex:1;writing-mode:vertical-rl;flex-wrap:nowrap;align-items:center;justify-content:flex-start;gap:8px;padding:12px 0}
+.col.closed>.ch .mut{width:auto}#staging.col.closed>.ph .mut{display:none}#staging.col>.ph .bar{display:none}
+.col .fill{display:none}.col.closed .fill{display:block;width:6px;height:60px;border-radius:3px;background:var(--line);position:relative;overflow:hidden;margin-top:6px}.col.closed .fill i{position:absolute;left:0;right:0;bottom:0;background:var(--acc)}
+.col.aim{box-shadow:0 0 0 3px var(--acc) inset;background:var(--soft)}
+body[data-mode=board] #staging.col{position:relative;left:auto!important;bottom:auto!important;height:auto!important;box-shadow:none;border:1px solid var(--line);border-radius:10px;overflow:hidden;z-index:auto}
+#staging.col .song{padding:8px 2px}#staging.col .song .t b{font-size:15px}
+#info{display:none;width:34px;height:34px;padding:0;border:0;background:none;border-radius:50%;font-size:22px;line-height:1;color:var(--mut)}body[data-mode=board] #info{display:inline-block}
+body[data-mode=board] .showstat{cursor:pointer}
+#dlg{width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;border:0;border-radius:0;padding:20px;background:var(--s);color:var(--ink)}#dlg h2{margin:0 0 14px}#dlg .dlgx{position:absolute;top:10px;right:10px;width:44px;height:44px;border:0;background:none;font-size:30px;color:var(--mut)}
+.kv.big{font-size:17px;gap:10px 18px}
+#boardbar{display:none;flex:1;gap:6px;align-items:center}body[data-mode=board] #boardbar{display:flex}body[data-mode=board] #status .note,body[data-mode=board] #arrange{display:none}
+#boardbar .seg{display:flex}#boardbar .seg button{border-radius:0;font-size:13px;padding:5px 10px}#boardbar .seg button:first-child{border-radius:8px 0 0 8px}#boardbar .seg button:last-child{border-radius:0 8px 8px 0}#boardbar .seg button.on{background:var(--acc);color:#fff;border-color:var(--acc);font-weight:600}
 #status .note{flex:1}#freebar{display:none;flex:1;gap:6px;overflow-x:auto;scrollbar-width:none}#freebar button{flex:none;font-size:13px;padding:5px 10px}#freebar button.on{background:var(--acc);color:#fff;border-color:var(--acc);font-weight:600}#freebar button.edit{margin-left:auto}
 body[data-mode=free] #status .note,body[data-mode=free] #arrange{display:none}body[data-mode=free] #freebar{display:flex}
 body[data-mode=free].locked .piece .grip{display:none!important}body[data-mode=free].locked .piece>.ph{cursor:pointer}body[data-mode=free].locked .piece>.ph::before{display:none}
@@ -104,11 +125,11 @@ body[data-mode=free].locked .piece .grip{display:none!important}body[data-mode=f
 </style></head><body data-mode="now">
 
 <div id="modebar"><div class="seg" id="seg">
-  <button data-m="now">Now</button><button data-m="smooth">Smooth</button><button data-m="side">Side</button><button data-m="free">Free</button>
+  <button data-m="now">Now</button><button data-m="smooth">Smooth</button><button data-m="side">Side</button><button data-m="free">Free</button><button data-m="board">Board</button>
 </div><span id="readout"></span></div>
 
 <main id="page">
-  <div class="top"><button>‹ Shows</button><h1>New show</h1><button>⋯</button><button class="main">Stage</button></div>
+  <div class="top"><button>‹ Shows</button><h1>New show</h1><button id="info" aria-label="Show details">ⓘ</button><button>⋯</button><button class="main">Stage</button></div>
   <div class="showstat"><b>130:30 of music</b> <span class="mut">length 105:00</span><span class="bad">2 breaks of −12:45 each</span></div>
   <section class="card piece" id="details"><div class="ph"><span class="chev">▾</span><b>Show details</b></div><div class="pb"><div class="mut">Mon 14 Dec · 20:00 · 105:00</div><div class="kv"><span>Date</span><b>Mon 14 Dec</b><span>Start</span><b>20:00</b><span>Length</span><b>105:00</b><span>Rehearsal</span><b>—</b></div></div></section>
   <section class="card piece" id="sets"><div class="ph"><span class="chev">▾</span><b>Sets</b><span class="mut" id="setcount"></span></div><div class="pb"><div id="setgrid"></div></div></section>
@@ -116,8 +137,12 @@ body[data-mode=free].locked .piece .grip{display:none!important}body[data-mode=f
 
 <section class="piece" id="staging"><div class="ph"><span class="bar"></span><span class="chev">▾</span><b>Staging</b><span class="mut" id="stcount"></span></div><div class="pb" id="stlist"></div></section>
 
+<div id="board"></div>
+<dialog id="dlg"><button class="dlgx" aria-label="Close">×</button><h2>Show details</h2>
+  <div class="kv big"><span>Name</span><b>New show</b><span>Date</span><b>Mon 14 Dec</b><span>Start</span><b>20:00</b><span>Length</span><b>105:00</b><span>Breaks</span><b>2</b><span>Rehearsal</span><b>—</b><span>Venue</span><b>—</b></div>
+  <p class="mut">Set up once; not part of building sets. Opens from ⓘ or a tap on the status line. Closes on ×, Back, Esc or a tap outside.</p></dialog>
 <div id="ghost"></div><div id="toast"></div>
-<div id="status"><span class="note">Mockup: nothing is saved to your sheet.</span><button id="arrange">Arrange</button><div id="freebar"></div></div>
+<div id="status"><span class="note">Mockup: nothing is saved to your sheet.</span><button id="arrange">Arrange</button><div id="freebar"></div><div id="boardbar"></div></div>
 
 <script>
 "use strict";
@@ -132,7 +157,9 @@ st.snap = st.snap || "half";                       // Now mode: closed / half / 
 st.free = st.free || null;
 st.layout = st.layout || "columns";                // Free: which layout is showing (columns / stacked / mine1 / mine2)
 st.locked = st.locked !== false;                   // Free: locked = bars only fold; Edit = move and resize
-st.mine = st.mine || {};                           // saved layouts: {mine1:{rects, fold}, …}
+st.mine = st.mine || {};
+st.stagePos = st.stagePos || "column";            // Board: Staging as the first column, or a bottom sheet
+st.bopen = st.bopen || { stage: true, 1: true };  // Board: which columns are open                           // saved layouts: {mine1:{rects, fold}, …}
 st.fold = st.fold || {};                           // {details, sets, staging}: true = folded (Staging folds only in Free; in the sheet modes a tap closes the sheet)                         // {id:{x,y,w,h}} fractions
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} };
 
@@ -155,17 +182,48 @@ function drawSets() {
   const g = $("#setgrid"); g.innerHTML = "";
   sets.forEach(x => {
     const mine = x.list.map(id => songs[id]), secs = mine.reduce((a, s) => a + s.len, 0);
-    const el = document.createElement("div"); el.className = "settile"; el.dataset.set = x.n;
+    const el = document.createElement("div"); el.className = "settile dropset"; el.dataset.set = x.n;
     const open = !!(st.openSets || {})[x.n]; el.classList.toggle("open", open);
     el.innerHTML = `<div class="th"><b><span class="chev">▾</span>Set ${x.n}</b><span class="mut">${mine.length}/${x.slots} · ${mss(secs)} of 35:00</span></div><div class="dots">${
-      Array.from({ length: x.slots }, (_, i) => `<span class="d${i < mine.length ? " on" : ""}"></span>`).join("")}</div>${open ? `<div class="slots">${
-      Array.from({ length: x.slots }, (_, i) => mine[i] ? `<div class="sl" data-id="${mine[i].id}" data-i="${i}"><i>${i + 1}</i><span>${mine[i].t}</span><small class="mut">${mss(mine[i].len)}</small></div>`
-        : `<div class="sl e" data-i="${i}"><i>${i + 1}</i><span>Empty slot</span></div>`).join("")}</div>` : ""}`;
+      Array.from({ length: x.slots }, (_, i) => `<span class="d${i < mine.length ? " on" : ""}"></span>`).join("")}</div>${open ? `<div class="slots">${slotsHTML(x)}</div>` : ""}`;
     el.onclick = e => { if (Date.now() - dropAt < 400) return;
       if (!open || e.target.closest(".th")) { st.openSets = st.openSets || {}; st.openSets[x.n] = !open; save(); drawSets(); } };
     g.appendChild(el);
   });
+  drawBoard();
   $("#setcount").textContent = `${sets.length} sets · ${sets.reduce((a, x) => a + x.list.length, 0)} songs`;
+}
+function slotsHTML(x) {
+  const mine = x.list.map(id => songs[id]);
+  return Array.from({ length: x.slots }, (_, i) => mine[i] ? `<div class="sl" data-id="${mine[i].id}" data-i="${i}"><i>${i + 1}</i><span>${mine[i].t}</span><small class="mut">${mss(mine[i].len)}</small></div>`
+    : `<div class="sl e" data-i="${i}"><i>${i + 1}</i><span>Empty slot</span></div>`).join("");
+}
+function drawBoard() {
+  const b = $("#board"); if (!b) return;
+  const keep = {}; b.querySelectorAll(".col[data-set]").forEach(c => { keep[c.dataset.set] = c.querySelector(".cb") ? c.querySelector(".cb").scrollTop : 0; c.remove(); });
+  sets.forEach(x => {
+    const open = !!st.bopen[x.n], secs = x.list.reduce((a, id) => a + songs[id].len, 0);
+    const c = document.createElement("div"); c.className = "col dropset" + (open ? " open" : " closed"); c.dataset.set = x.n;
+    c.innerHTML = `<div class="ch"><span class="chev">▾</span><b>Set ${x.n}</b><span class="mut">${x.list.length}/${x.slots}${open ? ` · ${mss(secs)} of 35:00` : ""}</span><span class="fill"><i style="height:${Math.round(100 * x.list.length / x.slots)}%"></i></span></div>${
+      open ? `<div class="cb"><div class="slots">${slotsHTML(x)}</div></div>` : ""}`;
+    c.querySelector(".ch").onclick = () => { if (Date.now() - dropAt < 400) return; st.bopen[x.n] = !open; save(); drawBoard(); sizeBoard(); boardReadout(); };
+    b.appendChild(c);
+    if (open && keep[x.n]) c.querySelector(".cb").scrollTop = keep[x.n];
+  });
+  sizeBoard();
+}
+function sizeBoard() {
+  const b = $("#board"); if (!b || st.mode !== "board") return;
+  const cols = [...b.children], W = b.clientWidth - 12, gap = 6, CLOSED = 44, MIN = 130;   // 130: two open + two strips fit a 390 px phone
+  const open = cols.filter(c => !c.classList.contains("closed")), closed = cols.length - open.length;
+  const w = open.length ? Math.max(MIN, Math.floor((W - closed * CLOSED - gap * (cols.length - 1)) / open.length)) : 0;
+  cols.forEach(c => c.style.width = (c.classList.contains("closed") ? CLOSED : w) + "px");
+}
+function boardReadout() { if (st.mode === "board") readout(`Board · Staging ${st.stagePos === "bottom" ? "at the bottom" : "as a column"} · ${$("#board").querySelectorAll(".col:not(.closed)").length} open`); }
+function drawBoardbar() {
+  const b = $("#boardbar");
+  b.innerHTML = `<span>Staging:</span><div class="seg"><button data-p="column">Column</button><button data-p="bottom">Bottom</button></div>`;
+  b.querySelectorAll("button").forEach(x => { x.classList.toggle("on", x.dataset.p === st.stagePos); x.onclick = () => { st.stagePos = x.dataset.p; save(); apply(); }; });
 }
 function drawStaging() {
   const l = $("#stlist"); l.innerHTML = "";
@@ -253,6 +311,21 @@ function apply() {
                       : `Free · editing ${LNAME[st.layout]}: drag bars, grips resize`);
     return;
   }
+  const board = $("#board"), home = () => { if (sg.parentElement === board) document.body.insertBefore(sg, board); sg.classList.remove("col", "closed"); };
+  if (st.mode === "board") {
+    if (scrollY) scrollTo(0, 0);                        // the board fills the screen; the page itself doesn't scroll
+    const col = st.stagePos !== "bottom"; let bottom = STAT;
+    if (col) { if (sg.parentElement !== board) board.prepend(sg); sg.classList.add("col"); sg.classList.toggle("closed", !st.bopen.stage); sg.style.width = ""; }
+    else {                                              // bottom sheet with the smooth drag; the board fits the space above it
+      home(); const h = clamp(st.sheet.h * VH(), headH(), VH() - STAT - topOf() - 60);
+      sg.classList.toggle("shut", h <= headH() + 4);
+      Object.assign(sg.style, { left: "0px", bottom: STAT + "px", width: VW() + "px", height: h + "px" }); bottom += h;
+    }
+    Object.assign(board.style, { top: topOf() + "px", bottom: bottom + "px" });
+    drawBoardbar(); sizeBoard(); boardReadout(); page.style.paddingBottom = "0px";
+    return;
+  }
+  home();
   let h = st.mode === "now" ? snapH(st.snap) : clamp(st.sheet.h * VH(), headH(), maxH());
   let w = st.mode === "side" ? clamp(st.sheet.w * VW(), 170, VW()) : VW();
   sg.classList.toggle("shut", h <= headH() + 4);
@@ -273,6 +346,16 @@ addEventListener("resize", apply);
 /* ---------- mode switch, arrange ---------- */
 $("#seg").addEventListener("click", e => { const m = e.target.dataset.m; if (!m) return; st.mode = m; save(); apply(); });
 $("#arrange").onclick = () => { st.sheet = { h: .5, w: 1 }; st.snap = "half"; st.free = null; st.layout = "columns"; st.locked = true; st.fold = {}; st.openSets = {}; drawSets(); save(); apply(); toast("Put back"); };
+
+/* ---------- ⓘ: Show details full screen ---------- */
+const dlg = $("#dlg");
+const openDetails = () => { if (!dlg.open) { dlg.showModal(); history.pushState({ dlg: 1 }, ""); } };
+$("#info").onclick = openDetails;
+$(".showstat").onclick = () => { if (st.mode === "board") openDetails(); };
+dlg.querySelector(".dlgx").onclick = () => history.back();
+dlg.addEventListener("click", e => { if (e.target === dlg) history.back(); });   // a tap on the backdrop
+dlg.addEventListener("cancel", e => { e.preventDefault(); history.back(); });     // Esc
+addEventListener("popstate", () => { if (dlg.open) dlg.close(); });               // Back
 
 /* ---------- grips for every piece ---------- */
 document.querySelectorAll(".piece").forEach(p => ["r", "b", "c"].forEach(k => {
@@ -297,16 +380,19 @@ function drag(el, { down, move, up }) {
 
 /* Staging header: Now = step on swipe / toggle on tap; Smooth & Side = follows the finger; Free = move window */
 const sgEl = $("#staging");
+const boardCol = () => st.mode === "board" && st.stagePos !== "bottom";
 drag($("#staging>.ph"), {
-  down: () => st.mode === "free" ? freeDown("staging") : (sgEl.classList.add("drag"), { h: sgEl.offsetHeight }),
+  down: () => st.mode === "free" ? freeDown("staging") : boardCol() ? null : (sgEl.classList.add("drag"), { h: sgEl.offsetHeight }),
   move: (dx, dy, c) => {
     if (st.mode === "free") return freeMove(c, dx, dy, "move");
+    if (boardCol()) return;
     if (st.mode === "now") return;
     st.sheet.h = clamp(c.h - dy, headH(), maxH()) / VH(); apply();
   },
   up: (moved, dx, dy, ms, c) => {
     sgEl.classList.remove("drag");
     if (st.mode === "free") { freeUp(c); if (!moved) fold("staging"); return; }
+    if (boardCol()) { if (!moved) { st.bopen.stage = !st.bopen.stage; save(); apply(); } return; }
     const order = ["closed", "half", "full"];
     if (st.mode === "now") {
       if (!moved) st.snap = st.snap === "closed" ? "half" : "closed";
@@ -390,12 +476,12 @@ function lift(row, x, y) {
 function clearAim() { if (aim) aim.el.classList.remove("aim", "before", "after", "stg"); aim = null; }
 function target(x, y) {
   const t = document.elementFromPoint(x, y); if (!t) return null;
-  const sl = t.closest(".settile.open .sl");
-  if (sl) { const r = sl.getBoundingClientRect(), tile = sl.closest(".settile"), i = +sl.dataset.i, filled = sets[tile.dataset.set - 1].list.length;
+  const sl = t.closest(".dropset.open .sl");
+  if (sl) { const r = sl.getBoundingClientRect(), tile = sl.closest(".dropset"), i = +sl.dataset.i, filled = sets[tile.dataset.set - 1].list.length;
     const after = y > r.top + r.height / 2;
     if (sl.classList.contains("e")) return { el: tile.querySelector(`.sl[data-i="${filled}"]`) || sl, n: +tile.dataset.set, i: filled, cls: "before" };
     return { el: sl, n: +tile.dataset.set, i: i + (after ? 1 : 0), cls: after ? "after" : "before" }; }
-  const tile = t.closest(".settile"); if (tile) return { el: tile, n: +tile.dataset.set, i: null, cls: "aim" };
+  const tile = t.closest(".dropset"); if (tile) return { el: tile, n: +tile.dataset.set, i: null, cls: "aim" };
   if (from === "set" && t.closest("#staging")) return { el: $("#staging"), n: null, cls: "stg" };
   return null;
 }
@@ -407,9 +493,9 @@ function follow(x, y) {
 }
 // the scroll box under the finger: an open piece's body (window, sheet) if it can scroll, else the page
 function scroller(x, y) {
-  const t = document.elementFromPoint(x, y), pb = t && t.closest(".piece>.pb");
+  const t = document.elementFromPoint(x, y), pb = t && t.closest(".piece>.pb, .col>.cb");
   if (pb && pb.scrollHeight > pb.clientHeight + 2) { const r = pb.getBoundingClientRect(); return { box: pb, top: r.top, bottom: r.bottom }; }
-  if (st.mode === "free") return null;                 // in Free the page itself doesn't hold the pieces
+  if (st.mode === "free" || st.mode === "board") return null;   // there the page itself doesn't scroll
   const sr = sgEl.getBoundingClientRect();
   return { box: null, top: TOP, bottom: (x >= sr.left && x <= sr.right) ? sr.top : VH() - STAT };
 }
@@ -419,6 +505,9 @@ function edge() {
   if (s) { const zone = 44, d = y < s.top + zone ? -1 : y > s.bottom - zone ? 1 : 0;
     if (d) { const sp = d * Math.ceil(10 * (1 - Math.max(0, d < 0 ? y - s.top : s.bottom - y) / zone)) + d;
       s.box ? s.box.scrollBy(0, sp) : scrollBy(0, sp); follow(x, y); } }
+  if (st.mode === "board") {                          // sideways: hold near the board's left / right edge
+    const b = $("#board"), r = b.getBoundingClientRect(), zone = 36;
+    if (y > r.top && y < r.bottom) { const d = x < r.left + zone ? -1 : x > r.right - zone ? 1 : 0; if (d) { b.scrollBy(d * 9, 0); follow(x, y); } } }
   raf = requestAnimationFrame(edge);
 }
 function drop() {
@@ -434,7 +523,7 @@ function drop() {
       toast(`Set ${now.n}, #${now.i + 1}`);
     }
     drawSets(); drawStaging();
-    if (aim.n) { const t = document.querySelector(`.settile[data-set="${aim.n}"]`); t && t.classList.add("flash"); }
+    if (aim.n) document.querySelectorAll(`.dropset[data-set="${aim.n}"]`).forEach(t => t.classList.add("flash"));
   }
   clearAim(); lifted = null; from = null;
 }
