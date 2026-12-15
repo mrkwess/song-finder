@@ -39,6 +39,8 @@ main{padding:calc(var(--top) + 12px) 14px 0;display:grid;grid-template-columns:m
 .piece>.ph{display:flex;align-items:baseline;gap:8px;padding:12px 14px;position:relative}
 .piece>.ph b{font-size:18px}
 .piece>.pb{padding:0 14px 14px}
+.piece>.ph{cursor:pointer}.chev{display:inline-block;width:14px;color:var(--mut);transition:transform .15s}.piece.folded .chev,#staging.shut .chev{transform:rotate(-90deg)}
+.piece.folded>.pb{display:none}.piece.folded>.ph{border-bottom:0!important}body[data-mode=free] .piece.folded .grip.b,body[data-mode=free] .piece.folded .grip.c{display:none}
 #details{width:max(calc(50% - 6px),min(100%,180px))}
 
 /* set tiles */
@@ -95,11 +97,11 @@ body[data-mode=free] #details{width:auto}
 <main id="page">
   <div class="top"><button>‹ Shows</button><h1>New show</h1><button>⋯</button><button class="main">Stage</button></div>
   <div class="showstat"><b>130:30 of music</b> <span class="mut">length 105:00</span><span class="bad">2 breaks of −12:45 each</span></div>
-  <section class="card piece" id="details"><div class="ph"><b>Show details</b></div><div class="pb mut">Mon 14 Dec · 20:00 · 105:00</div></section>
-  <section class="card piece" id="sets"><div class="ph"><b>Sets</b><span class="mut" id="setcount"></span></div><div class="pb"><div id="setgrid"></div></div></section>
+  <section class="card piece" id="details"><div class="ph"><span class="chev">▾</span><b>Show details</b></div><div class="pb mut">Mon 14 Dec · 20:00 · 105:00</div></section>
+  <section class="card piece" id="sets"><div class="ph"><span class="chev">▾</span><b>Sets</b><span class="mut" id="setcount"></span></div><div class="pb"><div id="setgrid"></div></div></section>
 </main>
 
-<section class="piece" id="staging"><div class="ph"><span class="bar"></span><b>Staging</b><span class="mut" id="stcount"></span></div><div class="pb" id="stlist"></div></section>
+<section class="piece" id="staging"><div class="ph"><span class="bar"></span><span class="chev">▾</span><b>Staging</b><span class="mut" id="stcount"></span></div><div class="pb" id="stlist"></div></section>
 
 <div id="ghost"></div><div id="toast"></div>
 <div id="status"><span>Mockup: nothing is saved to your sheet.</span><button id="arrange">Arrange</button></div>
@@ -114,7 +116,8 @@ try { st = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (e) { st
 st.mode = st.mode || "now";
 st.sheet = st.sheet || { h: 0.5, w: 1 };          // fractions of the screen
 st.snap = st.snap || "half";                       // Now mode: closed / half / full
-st.free = st.free || null;                         // {id:{x,y,w,h}} fractions
+st.free = st.free || null;
+st.fold = st.fold || {};                           // {details, sets, staging}: true = folded (Staging folds only in Free; in the sheet modes a tap closes the sheet)                         // {id:{x,y,w,h}} fractions
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} };
 
 /* ---------- fake show ---------- */
@@ -171,13 +174,16 @@ function apply() {
   document.body.dataset.mode = st.mode;
   document.querySelectorAll("#seg button").forEach(b => b.classList.toggle("on", b.dataset.m === st.mode));
   const sg = $("#staging"), page = $("#page");
+  sg.classList.remove("shut");
   document.querySelectorAll(".piece").forEach(p => { p.style.left = p.style.top = p.style.width = p.style.height = p.style.bottom = ""; });
   page.style.paddingLeft = page.style.paddingBottom = ""; $("#setgrid").style.setProperty("--cols", 2);
+  ["details", "sets", "staging"].forEach(id => $("#" + id).classList.toggle("folded", !!st.fold[id] && (id !== "staging" || st.mode === "free")));
   if (st.mode === "free") {
     if (!st.free) st.free = defaultFree();
     for (const id of ["details", "sets", "staging"]) {
-      const f = st.free[id], r = clampRect({ x: f.x * VW(), y: f.y * VH(), w: f.w * VW(), h: f.h * VH() }), el = $("#" + id);
-      Object.assign(el.style, { left: r.x + "px", top: r.y + "px", width: r.w + "px", height: r.h + "px" });
+      const f = st.free[id], el = $("#" + id), fo = el.classList.contains("folded");
+      const r = clampRect({ x: f.x * VW(), y: f.y * VH(), w: f.w * VW(), h: fo ? el.querySelector(".ph").offsetHeight : f.h * VH() });
+      Object.assign(el.style, { left: r.x + "px", top: r.y + "px", width: r.w + "px", height: el.classList.contains("folded") ? "" : r.h + "px" });
       $("#setgrid").style.setProperty("--cols", $("#sets").offsetWidth < 300 ? 1 : 2);
     }
     page.style.paddingBottom = "0px";
@@ -186,6 +192,7 @@ function apply() {
   }
   let h = st.mode === "now" ? snapH(st.snap) : clamp(st.sheet.h * VH(), headH(), maxH());
   let w = st.mode === "side" ? clamp(st.sheet.w * VW(), 170, VW()) : VW();
+  sg.classList.toggle("shut", h <= headH() + 4);
   Object.assign(sg.style, { left: "0px", bottom: STAT + "px", width: w + "px", height: h + "px" });
   sg.style.borderRadius = w < VW() - 1 ? "0 14px 0 0" : "";
   const narrow = w < VW() - 1 && h > headH() + 20;
@@ -202,7 +209,7 @@ addEventListener("resize", apply);
 
 /* ---------- mode switch, arrange ---------- */
 $("#seg").addEventListener("click", e => { const m = e.target.dataset.m; if (!m) return; st.mode = m; save(); apply(); });
-$("#arrange").onclick = () => { st.sheet = { h: .5, w: 1 }; st.snap = "half"; st.free = null; save(); apply(); toast("Put back"); };
+$("#arrange").onclick = () => { st.sheet = { h: .5, w: 1 }; st.snap = "half"; st.free = null; st.fold = {}; save(); apply(); toast("Put back"); };
 
 /* ---------- grips for every piece ---------- */
 document.querySelectorAll(".piece").forEach(p => ["r", "b", "c"].forEach(k => {
@@ -236,7 +243,7 @@ drag($("#staging>.ph"), {
   },
   up: (moved, dx, dy, ms, c) => {
     sgEl.classList.remove("drag");
-    if (st.mode === "free") return freeUp(c);
+    if (st.mode === "free") { freeUp(c); if (!moved) fold("staging"); return; }
     const order = ["closed", "half", "full"];
     if (st.mode === "now") {
       if (!moved) st.snap = st.snap === "closed" ? "half" : "closed";
@@ -275,20 +282,24 @@ document.querySelectorAll(".grip").forEach(g => {
 ["details", "sets"].forEach(id => drag($(`#${id}>.ph`), {
   down: () => st.mode === "free" ? freeDown(id) : null,
   move: (dx, dy, c) => c && freeMove(c, dx, dy, "move"),
-  up: (m, dx, dy, ms, c) => c && freeUp(c)
+  up: (m, dx, dy, ms, c) => { c && freeUp(c); if (!m) fold(id); }
 }));
+function fold(id) { st.fold[id] = !st.fold[id]; save(); apply(); }
 function freeDown(id) {
   const el = $("#" + id); el.style.zIndex = ++z; el.classList.add("moving");
-  return { id, el, r: { x: el.offsetLeft, y: el.offsetTop, w: el.offsetWidth, h: el.offsetHeight } };
+  const f = st.free[id], folded = el.classList.contains("folded");
+  return { id, el, r0h: f.h * VH(), r: { x: el.offsetLeft, y: el.offsetTop, w: el.offsetWidth, h: folded ? f.h * VH() : el.offsetHeight } };
 }
 function freeMove(c, dx, dy, k) {
-  const r = { ...c.r };
+  const r = { ...c.r }, folded = c.el.classList.contains("folded");
+  if (folded) r.h = c.el.offsetHeight;                  // a folded window is only its title bar
   if (k === "move") { r.x += dx; r.y += dy; }
   if (k === "r" || k === "c") r.w += dx;
   if (k === "b" || k === "c") r.h += dy;
   if (k !== "move") { r.w = Math.min(r.w, VW() - r.x); r.h = Math.min(r.h, VH() - STAT - r.y); }
   clampRect(r);
-  Object.assign(c.el.style, { left: r.x + "px", top: r.y + "px", width: r.w + "px", height: r.h + "px" });
+  Object.assign(c.el.style, { left: r.x + "px", top: r.y + "px", width: r.w + "px", height: folded ? "" : r.h + "px" });
+  if (folded) r.h = c.r0h;                              // keep the open height for when it unfolds
   if (c.id === "sets") $("#setgrid").style.setProperty("--cols", r.w < 300 ? 1 : 2);
   st.free[c.id] = { x: r.x / VW(), y: r.y / VH(), w: r.w / VW(), h: r.h / VH() };
 }
