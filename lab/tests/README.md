@@ -54,6 +54,14 @@ A fix ships with a test that fails on the commit before it (notion 50).
 - **Reproduce caching with the real header:** a plain local server sends no `Cache-Control`, so a staleness bug can't show. Serve with the production header (`sw_fresh.py` sends GitHub Pages' `max-age=600`), and change a file at least a second after serving it (Python's server compares whole seconds).
 - **One test file per port, growing a step at a time** (`sb_boxes.py`): each step adds its checks, run on the commit before (fails) and after (passes).
 
+- **Mockups get tests too** (Dec 14, night): `mock_arrange.py` drives `lab/arrange.html` straight from the file (no server), with real touches through CDP.
+- **A finger only drops on what it can see:** centre both ends of a drag in their scroll box (a window body, a column, the sheet), then check each is inside the screen *and* inside its scroll box. A row clipped by its scroll box still has a bounding box on screen, so a touch "on" it lands on whatever is in front.
+- **Some targets are only reachable by edge-scroll:** script it the way a hand does it: hold at the edge, poll until the target is in view, then move onto it and drop. That also tests the edge-scroll.
+- **Guards the page adds show up in tests:** the mockup ignores taps for 400 ms after a drop (so a drop doesn't also open a tile); a test's quick tap after a drop vanished. Wait the guard out.
+- **Phone emulation widens the page:** an element wider than the screen (a `white-space: nowrap` label in a flex row) makes `innerWidth` grow, and everything sized from it grows too (windows came out 520 px on a 390 px screen). Give flex labels `min-width: 0`.
+- **Screenshots catch transitions mid-turn:** a chevron rotating 0.15 s looked wrong in a screenshot taken right after the tap. Wait for the transition, or read the computed style.
+- **Move to the middle, not the end:** an insert that clamps at the end of a list hides an off-by-one (the "move down" check passed with the adjustment removed until it dropped mid-list).
+
 ## Not yet rebuilt
 
 From the 7 Dec 13 scripts lost with that chat: home Select → Delete n, and Fill from staging. Rebuild when that code next changes.
