@@ -147,6 +147,14 @@ async def main():
     check("a tap offers what fits (menu shows over the popup); Add to Set 1", vis_menu and 34 in await pg.evaluate("D.pool") and 34 in await slots("a") and "Set 1" in await pg.text_content("#fdlist .fd .where"))
     await pg.fill("#fdq", "valerie"); await pg.click("#fdlist .fd"); await pg.click('#menu button:has-text("Show it")'); await pg.wait_for_timeout(200)
     check("Show it closes the popup and brings its set into view", not await pg.evaluate("document.getElementById('finder').open") and "b" in await vis(), await vis())
+    # tap a column's header: it closes, the next tab (not already showing) takes its place
+    await pg.click('.col.right .ch .nm'); await pg.wait_for_timeout(100)
+    check("tap the right header: it closes, the next tab takes its place", await vis() == ["stage", "c"], await vis())
+    await pg.click('.col.left .ch .nm'); await pg.wait_for_timeout(100)
+    check("tap the left header: the next tab not already showing fills the left", await vis() == ["a", "c"], await vis())
+    await pg.click('.col.left .more'); await pg.keyboard.press("Escape")
+    check("the header's ⋯ doesn't close it", await vis() == ["a", "c"], await vis())
+    await pg.evaluate("V={left:'stage',right:'b'};save();draw()")
     # ---- + tab
     await pg.click(".tab.add"); await pg.wait_for_timeout(200)
     check("'+' adds Set 4 and shows it on the right", await pg.evaluate("D.sets.length") == 4 and await vis() == ["stage", "s4"], await vis())

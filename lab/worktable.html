@@ -178,7 +178,7 @@ if (!V || !V.left) V = { left: "stage", right: "a" };
 function fixView() {
   const keys = ["stage", ...D.sets.map(x => x.id)];
   if (!keys.includes(V.left)) V.left = "stage";
-  if (!keys.includes(V.right) || V.right === V.left) V.right = keys.find(k => k !== V.left) || null;
+  if (V.right != null && (!keys.includes(V.right) || V.right === V.left)) V.right = keys.find(k => k !== V.left) || null;
 }
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ D, V })); } catch (e) {} };
 const setOf = id => D.sets.find(x => x.id === id);
@@ -236,7 +236,7 @@ function drawTabs() {
   add.onclick = () => { if (!guard()) addSet(); }; t.appendChild(add);
   t.scrollLeft = sl;
 }
-// put a key on one side; if it was on the other side, the two swap (split-screen editors: drag a tab to the other group)
+// put a key on one side (an empty right column just fills); if it was on the other side, the two swap (split-screen editors: drag a tab to the other group)
 function show(side, key) {
   const other = side === "left" ? "right" : "left";
   if (V[side] === key) return;
@@ -248,6 +248,16 @@ function show(side, key) {
 function newName() { let n = 1; while (D.sets.some(x => x.name === `Set ${n}`)) n++; return `Set ${n}`; }
 // its position in the running order, as a small circled number
 const pos = x => `<span class="pos">${D.sets.indexOf(x) + 1}</span>`;
+// a tap on a column's header closes it; the next tab in order (not already showing) takes its place
+// (browsers: closing a tab brings up the next one). Nothing left to show: the other column takes the full width.
+function closeSide(side) {
+  const other = side === "left" ? "right" : "left", keys = ["stage", ...D.sets.map(x => x.id)], i = keys.indexOf(V[side]);
+  let next = null; for (let d = 1; d < keys.length; d++) { const k = keys[(i + d) % keys.length]; if (k !== V[other]) { next = k; break; } }
+  const was = nameOf(V[side]);
+  if (next) V[side] = next; else if (side === "left" && V.right != null) { V.left = V.right; V.right = null; } else V[side] = null;
+  if (SEL.col && SEL.col !== V.left && SEL.col !== V.right) SEL.col = null;
+  save(); drawTabs(); drawBoard(); pill(next ? `${was} closed · ${nameOf(next)} in its place` : `${was} closed`);
+}
 function addSet() {
   change(`Added a set`, () => { const id = "s" + (D.nextId++); D.sets.push({ id, name: newName(), len: 30 * 60, slots: Array(8).fill(null) }); V.right = id; });
   requestAnimationFrame(() => { $("#tabs").scrollLeft = 1e6; });
@@ -271,6 +281,7 @@ function colShell(key, name, status, warn) {
   const c = document.createElement("section"); c.className = "col" + (SEL.col === key ? " sel" : ""); c.dataset.key = key;
   if (key === "stage") c.dataset.stage = 1; else c.dataset.set = key;
   c.innerHTML = `<div class="ch"><span class="nm"><b>${key === "stage" ? "" : pos(setOf(key))}${name}</b><span class="st${warn ? " warn" : ""}">${status}</span></span><button class="more" aria-label="${name} menu">⋯</button></div><div class="cb"></div>`;
+  c.querySelector(".ch").onclick = e => { if (guard() || e.target.closest(".more")) return; closeSide(c.dataset.side); };
   c.querySelector(".more").onclick = e => { if (!guard()) openMenu(e.currentTarget, key === "stage" ? stageMenu() : setMenu(setOf(key))); };
   return c;
 }
