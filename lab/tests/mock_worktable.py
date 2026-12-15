@@ -87,7 +87,8 @@ async def main():
     await pg.click('.col[data-key="a"] .more'); await pg.keyboard.press("Escape")
     check("Esc closes the menu", not await pg.locator("#menu").is_visible())
     await pg.click('.col[data-key="a"] .more'); await pg.click('#menu button:has-text("Move right")')
-    check("⋯ → Move right: Set 1 becomes Set 2", await pg.evaluate("D.sets.map(x=>x.id).join('')") == "bac" and "Set 2" in await pg.text_content('.col[data-key="a"] .ch b'))
+    hd = await pg.text_content('.col[data-key="a"] .ch b'); tb = await pg.text_content('.tab[data-set="a"]')
+    check("⋯ → Move right: the set keeps its name, its circled number says 2", await pg.evaluate("D.sets.map(x=>x.id).join('')") == "bac" and hd == "2Set 1" and tb.startswith("2Set 1"), f"{hd} | {tb}")
     await pg.click("#undo"); await pg.wait_for_timeout(100)
     # ---- select mode, its bar inside the column
     await pg.click('.col[data-key="a"] .more'); await pg.click('#menu button:has-text("Select slots")')
@@ -122,6 +123,7 @@ async def main():
     await pg.click('.tab[data-stage]'); await pg.wait_for_timeout(100)
     check("tap the left column's tab: nothing moves", await vis() == ["stage", "b"], await vis())
     async def hold_to(src, dst):
+      await pg.locator(src).first.evaluate("e=>e.scrollIntoView({inline:'nearest',block:'nearest'})")
       a = await box(src); bb = await box(dst); sx, sy = a["x"] + a["width"] / 2, a["y"] + a["height"] / 2; tx, ty = bb["x"] + bb["width"] / 2, bb["y"] + bb["height"] / 2
       await t("touchStart", sx, sy); await pg.wait_for_timeout(450)
       for i in range(1, 13): await t("touchMove", sx + (tx - sx) * i / 12, sy + (ty - sy) * i / 12); await pg.wait_for_timeout(16)
@@ -148,6 +150,9 @@ async def main():
     # ---- + tab
     await pg.click(".tab.add"); await pg.wait_for_timeout(200)
     check("'+' adds Set 4 and shows it on the right", await pg.evaluate("D.sets.length") == 4 and await vis() == ["stage", "s4"], await vis())
+    check("a new set gets the first free name", await pg.evaluate("D.sets[3].name") == "Set 4")
+    await pg.click('.col[data-key="s4"] .more'); await pg.click('#menu button:has-text("Rename")'); await pg.fill("#rnq", "Closer"); await pg.click("#rnok"); await pg.wait_for_timeout(150)
+    check("⋯ → Rename: tab and header show the new name", "Closer" in await pg.text_content('.tab[data-set="s4"]') and "Closer" in await pg.text_content('.col[data-key="s4"] .ch b'))
     # ---- rules a phone needs (headless can't feel them)
     ta = await pg.locator("#board .row").first.evaluate("e=>getComputedStyle(e).touchAction")
     check("rows are pan-y (sideways is ours)", ta == "pan-y", ta)

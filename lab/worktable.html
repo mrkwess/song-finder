@@ -50,6 +50,7 @@ button:disabled{opacity:.45}
 .tab.pin{background:var(--s);border-color:var(--acc);color:var(--acc);font-weight:600}.tab.pin::before{content:"◧ ";font-weight:400}
 .tab.lifted,.col.lifted>.ch{opacity:.45}
 .ch{touch-action:none;cursor:grab}
+.pos{display:inline-flex;align-items:center;justify-content:center;min-width:17px;height:17px;border-radius:50%;border:1.5px solid currentColor;font-size:10px;font-weight:600;margin-right:5px;vertical-align:2px;opacity:.75;padding:0 2px}
 .tab.warn small{color:var(--warn);font-weight:600}
 .tab.add{font-size:20px;padding:0 14px;color:var(--acc)}
 .tab.aim{background:var(--soft);box-shadow:0 0 0 2px var(--acc) inset}.flash{animation:fl .6s}@keyframes fl{from{background:var(--acc)}}
@@ -147,6 +148,8 @@ h3{font-size:14px;color:var(--mut);font-weight:600;margin:18px 0 6px;text-transf
 
 <dialog class="full" id="finder"><div class="dh"><input class="search" id="fdq" placeholder="Search songs (commas for several)" autocomplete="off" style="margin:0;flex:1"><button class="x" data-close aria-label="Close">×</button></div>
   <div class="dbody"><div class="mut" id="fdn" style="margin-bottom:6px"></div><div id="fdlist"></div></div></dialog>
+<dialog id="rename" style="border:0;border-radius:12px;padding:16px;background:var(--s);color:var(--ink);width:min(90vw,340px)"><b>Rename set</b>
+  <input class="search" id="rnq" style="margin:10px 0" autocomplete="off"><div style="display:flex;gap:8px;justify-content:flex-end"><button data-close>Cancel</button><button class="main" id="rnok">Save</button></div></dialog>
 <dialog class="full" id="stagev"><div class="dh"><h2>Stage</h2><button class="x" data-close aria-label="Close">×</button></div>
   <div class="stabs" id="stabs"></div><div class="dbody" id="slist"></div></dialog>
 
@@ -165,11 +168,12 @@ const SLOT = 240, GAP = 30, RANGE = 180;            // an empty slot counts 4:00
 function fresh() {
   const pad = (a, n) => a.concat(Array(n - a.length).fill(null));
   return { pool: SONGS.slice(0, 24).map(s => s.id), nextId: 4,
-    sets: [{ id: "a", len: 35 * 60, slots: pad([10, 13, 2, 5], 10) }, { id: "b", len: 35 * 60, slots: pad([11, 14, null, 3], 10) }, { id: "c", len: 30 * 60, slots: pad([12], 8) }] };
+    sets: [{ id: "a", name: "Set 1", len: 35 * 60, slots: pad([10, 13, 2, 5], 10) }, { id: "b", name: "Set 2", len: 35 * 60, slots: pad([11, 14, null, 3], 10) }, { id: "c", name: "Set 3", len: 30 * 60, slots: pad([12], 8) }] };
 }
 let D, V;                                          // D = the show (content); V = the view: what the two columns show, kept apart
 try { const s = JSON.parse(localStorage.getItem(KEY) || "null"); D = s && s.D; V = s && s.V; } catch (e) {}
-if (!D) D = fresh(); if (!V || !V.left) V = { left: "stage", right: "a" };
+if (!D) D = fresh(); D.sets.forEach((x, k) => x.name = x.name || `Set ${k + 1}`);   // older saved copies had no names
+if (!V || !V.left) V = { left: "stage", right: "a" };
 // a side must show something that exists; the two sides never show the same thing
 function fixView() {
   const keys = ["stage", ...D.sets.map(x => x.id)];
@@ -208,7 +212,7 @@ function insertAt(sid, x, i) {                       // between slots: insert at
   unslot(sid); x.slots.splice(i, 0, sid);
   const k = x.slots.indexOf(null, i + 1); if (k >= 0) x.slots.splice(k, 1);
 }
-const label = sid => { const w = where(sid); return w ? `Set ${numOf(w.x.id)}, #${w.i + 1}` : "Staging"; };
+const label = sid => { const w = where(sid); return w ? `${setOf(w.x.id).name}, #${w.i + 1}` : "Staging"; };
 
 /* ---------- drawing ---------- */
 function draw() { drawStat(); drawTabs(); drawBoard(); if ($("#setup").open) drawSetup(); }
@@ -219,7 +223,7 @@ function drawStat() {
 }
 function tabEl(key, text, small, cls) {
   const b = document.createElement("button"); b.className = "tab" + (V.right === key ? " on" : V.left === key ? " pin" : "") + (cls ? " " + cls : ""); b.dataset.key = key;
-  b.innerHTML = `${text}${small != null ? `<small>${small}</small>` : ""}`;
+  b.innerHTML = `${key === "stage" ? "" : pos(setOf(key))}${text}${small != null ? `<small>${small}</small>` : ""}`;
   if (key === "stage") b.dataset.stage = 1; else b.dataset.set = key;
   b.onclick = () => { if (guard()) return; if (key === V.left) return pill("Already on the left: drag another tab there to swap"); show("right", key); };
   return b;
@@ -227,7 +231,7 @@ function tabEl(key, text, small, cls) {
 function drawTabs() {
   const t = $("#tabs"), sl = t.scrollLeft; t.innerHTML = "";
   t.appendChild(tabEl("stage", "Staging", D.pool.filter(s => !where(s)).length));
-  D.sets.forEach((x, k) => t.appendChild(tabEl(x.id, `Set ${k + 1}`, `${filled(x)}/${x.slots.length}`, secsOf(x) > x.len + RANGE ? "warn" : "")));
+  D.sets.forEach((x, k) => t.appendChild(tabEl(x.id, `${x.name}`, `${filled(x)}/${x.slots.length}`, secsOf(x) > x.len + RANGE ? "warn" : "")));
   const add = document.createElement("button"); add.className = "tab add"; add.textContent = "+"; add.setAttribute("aria-label", "Add a set");
   add.onclick = () => { if (!guard()) addSet(); }; t.appendChild(add);
   t.scrollLeft = sl;
@@ -240,8 +244,12 @@ function show(side, key) {
   V[side] = key; if (SEL.col && SEL.col !== V.left && SEL.col !== V.right) SEL.col = null;
   save(); drawTabs(); drawBoard();
 }
+// a set's name stays with it wherever it moves (Excel sheet tabs); a new one gets the first free "Set n"
+function newName() { let n = 1; while (D.sets.some(x => x.name === `Set ${n}`)) n++; return `Set ${n}`; }
+// its position in the running order, as a small circled number
+const pos = x => `<span class="pos">${D.sets.indexOf(x) + 1}</span>`;
 function addSet() {
-  change(`Added Set ${D.sets.length + 1}`, () => { const id = "s" + (D.nextId++); D.sets.push({ id, len: 30 * 60, slots: Array(8).fill(null) }); V.right = id; });
+  change(`Added a set`, () => { const id = "s" + (D.nextId++); D.sets.push({ id, name: newName(), len: 30 * 60, slots: Array(8).fill(null) }); V.right = id; });
   requestAnimationFrame(() => { $("#tabs").scrollLeft = 1e6; });
 }
 const SEL = { col: null, ticks: new Set() };          // select mode: one column at a time
@@ -262,7 +270,7 @@ addEventListener("resize", size);
 function colShell(key, name, status, warn) {
   const c = document.createElement("section"); c.className = "col" + (SEL.col === key ? " sel" : ""); c.dataset.key = key;
   if (key === "stage") c.dataset.stage = 1; else c.dataset.set = key;
-  c.innerHTML = `<div class="ch"><span class="nm"><b>${name}</b><span class="st${warn ? " warn" : ""}">${status}</span></span><button class="more" aria-label="${name} menu">⋯</button></div><div class="cb"></div>`;
+  c.innerHTML = `<div class="ch"><span class="nm"><b>${key === "stage" ? "" : pos(setOf(key))}${name}</b><span class="st${warn ? " warn" : ""}">${status}</span></span><button class="more" aria-label="${name} menu">⋯</button></div><div class="cb"></div>`;
   c.querySelector(".more").onclick = e => { if (!guard()) openMenu(e.currentTarget, key === "stage" ? stageMenu() : setMenu(setOf(key))); };
   return c;
 }
@@ -283,8 +291,8 @@ function stageCol() {
   return c;
 }
 function setCol(x) {
-  const n = numOf(x.id), secs = secsOf(x), over = secs > x.len + RANGE;
-  const c = colShell(x.id, `Set ${n}`, `${filled(x)}/${x.slots.length} · ${mss(secs)} of ${mss(x.len)}${over ? " ⚠" : ""}`, over), body = c.querySelector(".cb");
+  const secs = secsOf(x), over = secs > x.len + RANGE;
+  const c = colShell(x.id, x.name, `${filled(x)}/${x.slots.length} · ${mss(secs)} of ${mss(x.len)}${over ? " ⚠" : ""}`, over), body = c.querySelector(".cb");
   x.slots.forEach((sid, i) => {
     if (sid == null) body.appendChild(rowEl("slot e" + (SEL.col === x.id && SEL.ticks.has("e" + i) ? " ticked" : ""), `<i>${i + 1}</i><span class="t">Empty slot</span>`, { i, kind: "empty" }));
     else body.appendChild(rowEl("slot" + (SEL.col === x.id && SEL.ticks.has(sid) ? " ticked" : ""), `<i>${i + 1}</i><span class="t"><b>${SONGS[sid].t}</b></span><small>${mss(SONGS[sid].len)}</small>`, { sid, i, kind: "slotted" }));
@@ -319,13 +327,14 @@ function setMenu(x) {
   return [
     { label: "Add or remove songs…", run: () => openPicker(x) },
     { label: "Select slots", run: () => startSel(x.id) },
-    { label: "Add an empty slot", run: () => change(`Set ${k + 1}: slot added`, () => x.slots.push(null)) },
+    { label: "Rename…", run: () => renameSet(x) },
+    { label: "Add an empty slot", run: () => change(`${x.name}: slot added`, () => x.slots.push(null)) },
     "-",
-    { label: "Move left", off: k === 0, run: () => change(`Set ${k + 1} is now Set ${k}`, () => { D.sets.splice(k, 1); D.sets.splice(k - 1, 0, x); }) },
-    { label: "Move right", off: k === D.sets.length - 1, run: () => change(`Set ${k + 1} is now Set ${k + 2}`, () => { D.sets.splice(k, 1); D.sets.splice(k + 1, 0, x); }) },
+    { label: "Move left", off: k === 0, run: () => change(`${x.name} moved left (now ${k})`, () => { D.sets.splice(k, 1); D.sets.splice(k - 1, 0, x); }) },
+    { label: "Move right", off: k === D.sets.length - 1, run: () => change(`${x.name} moved right (now ${k + 2})`, () => { D.sets.splice(k, 1); D.sets.splice(k + 1, 0, x); }) },
     { label: "Length and slots… (Setup)", run: () => openSetup(x.id) },
     "-",
-    { label: "Delete set", tone: "bad", run: () => change(`Set ${k + 1} deleted`, () => D.sets.splice(k, 1)) },
+    { label: "Delete set", tone: "bad", run: () => change(`${x.name} deleted`, () => D.sets.splice(k, 1)) },
   ];
 }
 function stageMenu() {
@@ -350,15 +359,15 @@ function selBar(key) {
   const btn = (t, run, off, cls) => { const b = document.createElement("button"); b.textContent = t; b.disabled = !!off; if (cls) b.className = cls; b.onclick = e => run(e.currentTarget); bar.appendChild(b); };
   bar.innerHTML = `<span class="n">${n} selected</span>`;
   const songsT = [...SEL.ticks].filter(t => typeof t === "number");
-  const setPick = (b, verb, fn) => openMenu(b, [{ head: verb }, ...D.sets.map((x, k) => ({ label: `Set ${k + 1}`, run: () => fn(x, k) }))]);
+  const setPick = (b, verb, fn) => openMenu(b, [{ head: verb }, ...D.sets.map((x, k) => ({ label: `${x.name}`, run: () => fn(x, k) }))]);
   if (key === "stage") {
     btn("All", () => { D.pool.forEach(s => SEL.ticks.add(s)); draw(); });
-    btn("Place in…", b => setPick(b, "Place in", (x, k) => change(`${n} placed in Set ${k + 1}`, () => songsT.forEach(s => toSetEnd(s, x)))), !n);
+    btn("Place in…", b => setPick(b, "Place in", (x, k) => change(`${n} placed in ${x.name}`, () => songsT.forEach(s => toSetEnd(s, x)))), !n);
     btn("Out of show", () => change(`${n} out of the show`, () => songsT.forEach(s => { unslot(s); D.pool.splice(D.pool.indexOf(s), 1); })), !n);
   } else {
     const x = setOf(key);
     btn("All", () => { x.slots.forEach((s, i) => SEL.ticks.add(s == null ? "e" + i : s)); draw(); });
-    btn("Move to…", b => setPick(b, "Move to", (y, k) => change(`${songsT.length} moved to Set ${k + 1}`, () => songsT.forEach(s => toSetEnd(s, y)))), !songsT.length);
+    btn("Move to…", b => setPick(b, "Move to", (y, k) => change(`${songsT.length} moved to ${y.name}`, () => songsT.forEach(s => toSetEnd(s, y)))), !songsT.length);
     btn("To staging", () => change(`${songsT.length} back to staging`, () => songsT.forEach(unslot)), !songsT.length);
     btn("Remove slots", () => change(`${n} slots removed`, () => { const ids = new Set([...SEL.ticks].map(t => typeof t === "number" ? x.slots.indexOf(t) : +t.slice(1))); x.slots = x.slots.filter((s, i) => !ids.has(i)); }), !n);
   }
@@ -374,6 +383,11 @@ document.querySelectorAll("dialog").forEach(d => {
 });
 addEventListener("popstate", () => document.querySelectorAll("dialog[open]").forEach(d => d.close()));
 
+/* Rename: a small dialog; the name travels with the set */
+function renameSet(x) { const d = $("#rename"); $("#rnq").value = x.name; d.dataset.id = x.id; openDlg(d); setTimeout(() => $("#rnq").select(), 50); }
+$("#rnok").onclick = () => { const x = setOf($("#rename").dataset.id), v = $("#rnq").value.trim(); history.back(); if (x && v && v !== x.name) change(`Renamed to ${v}`, () => x.name = v); };
+$("#rnq").addEventListener("keydown", e => { if (e.key === "Enter") $("#rnok").click(); });
+
 /* Setup */
 let hiSet = null;
 function openSetup(id) { hiSet = id || null; drawSetup(); openDlg($("#setup")); if (id) requestAnimationFrame(() => { const r = $(`#setrows tr[data-id="${id}"]`); r && r.scrollIntoView({ block: "center" }); }); }
@@ -382,15 +396,15 @@ function drawSetup() {
   const tb = $("#setrows"); tb.innerHTML = "";
   D.sets.forEach((x, k) => {
     const tr = document.createElement("tr"); tr.dataset.id = x.id; if (x.id === hiSet) tr.className = "hi";
-    tr.innerHTML = `<td><b>Set ${k + 1}</b></td><td><span class="step"><button data-a="len-">−</button><b>${mss(x.len)}</b><button data-a="len+">+</button></span></td>
-      <td><span class="step"><button data-a="sl-">−</button><b>${x.slots.length}</b><button data-a="sl+">+</button></span></td><td><button data-a="del" aria-label="Delete Set ${k + 1}" style="border:0;background:none;color:var(--bad);font-size:20px;padding:4px 8px">×</button></td>`;
+    tr.innerHTML = `<td><b>${pos(x)}${x.name}</b></td><td><span class="step"><button data-a="len-">−</button><b>${mss(x.len)}</b><button data-a="len+">+</button></span></td>
+      <td><span class="step"><button data-a="sl-">−</button><b>${x.slots.length}</b><button data-a="sl+">+</button></span></td><td><button data-a="del" aria-label="Delete ${x.name}" style="border:0;background:none;color:var(--bad);font-size:20px;padding:4px 8px">×</button></td>`;
     tr.querySelectorAll("button").forEach(b => b.onclick = () => {
       const a = b.dataset.a;
-      if (a === "len-") change(`Set ${k + 1}: ${mss(x.len - 60)}`, () => x.len = Math.max(300, x.len - 60));
-      if (a === "len+") change(`Set ${k + 1}: ${mss(x.len + 60)}`, () => x.len += 60);
-      if (a === "sl+") change(`Set ${k + 1}: ${x.slots.length + 1} slots`, () => x.slots.push(null));
-      if (a === "sl-") { if (x.slots[x.slots.length - 1] != null) pill("The last slot has a song: move it first"); else change(`Set ${k + 1}: ${x.slots.length - 1} slots`, () => x.slots.pop()); }
-      if (a === "del") change(`Set ${k + 1} deleted`, () => D.sets.splice(k, 1));
+      if (a === "len-") change(`${x.name}: ${mss(x.len - 60)}`, () => x.len = Math.max(300, x.len - 60));
+      if (a === "len+") change(`${x.name}: ${mss(x.len + 60)}`, () => x.len += 60);
+      if (a === "sl+") change(`${x.name}: ${x.slots.length + 1} slots`, () => x.slots.push(null));
+      if (a === "sl-") { if (x.slots[x.slots.length - 1] != null) pill("The last slot has a song: move it first"); else change(`${x.name}: ${x.slots.length - 1} slots`, () => x.slots.pop()); }
+      if (a === "del") change(`${x.name} deleted`, () => D.sets.splice(k, 1));
     });
     tb.appendChild(tr);
   });
@@ -403,7 +417,7 @@ const words = q => q.toLowerCase().split(",").map(s => s.trim()).filter(Boolean)
 const hit = (s, ws) => !ws.length || ws.some(w => s.t.toLowerCase().includes(w));
 function openPicker(x) {
   PK = { mode: "set", x, ticked: x.slots.filter(s => s != null), was: new Set(x.slots.filter(s => s != null)) };
-  $("#pktitle").textContent = `Set ${numOf(x.id)}: add or remove`; $("#pksearch").value = ""; drawPicker(); openDlg($("#picker"));
+  $("#pktitle").textContent = `${setOf(x.id).name}: add or remove`; $("#pksearch").value = ""; drawPicker(); openDlg($("#picker"));
 }
 function openAdder() {
   PK = { mode: "pool", ticked: [] };
@@ -440,7 +454,7 @@ $("#pksave").onclick = () => {
   const p = PK; history.back();
   if (p.mode === "pool") { if (p.ticked.length) change(`${p.ticked.length} added to the show`, () => D.pool.push(...p.ticked)); return; }
   const x = p.x, keep = new Set(p.ticked);
-  change(`Set ${numOf(x.id)} updated`, () => {
+  change(`${setOf(x.id).name} updated`, () => {
     x.slots = x.slots.map(s => s != null && !keep.has(s) ? null : s);       // unticked: slot left empty, song stays in staging
     p.ticked.filter(s => !p.was.has(s)).forEach(s => toSetEnd(s, x));
   });
@@ -467,7 +481,7 @@ function findMenu(sid) {
   const add = () => { if (!D.pool.includes(sid)) D.pool.push(sid); };
   if (inShow) items.push({ label: "Show it", run: () => { history.back(); reveal(sid); } });
   else items.push({ label: "Add to the show (Staging)", run: () => { change(`${t}: added`, add); drawFinder(); } });
-  D.sets.forEach((x, k) => { if (!w || w.x !== x) items.push({ label: `${inShow ? (w ? "Move to" : "Place in") : "Add to"} Set ${k + 1}`, run: () => { change(`${t} → Set ${k + 1}`, () => { add(); toSetEnd(sid, x); }); drawFinder(); } }); });
+  D.sets.forEach((x, k) => { if (!w || w.x !== x) items.push({ label: `${inShow ? (w ? "Move to" : "Place in") : "Add to"} ${x.name}`, run: () => { change(`${t} → ${x.name}`, () => { add(); toSetEnd(sid, x); }); drawFinder(); } }); });
   if (w) items.push({ label: "Back to staging", run: () => { change(`${t}: back to staging`, () => unslot(sid)); drawFinder(); } });
   return items;
 }
@@ -483,7 +497,7 @@ let stageSet = 0;
 $("#stagebtn").onclick = () => { drawStage(); openDlg($("#stagev")); };
 function drawStage() {
   const t = $("#stabs"); t.innerHTML = "";
-  D.sets.forEach((x, k) => { const b = document.createElement("button"); b.textContent = `Set ${k + 1}`; b.className = k === stageSet ? "on" : ""; b.onclick = () => { stageSet = k; drawStage(); }; t.appendChild(b); });
+  D.sets.forEach((x, k) => { const b = document.createElement("button"); b.innerHTML = `${pos(x)}${x.name}`; b.className = k === stageSet ? "on" : ""; b.onclick = () => { stageSet = k; drawStage(); }; t.appendChild(b); });
   const x = D.sets[stageSet]; $("#slist").innerHTML = x ? x.slots.map((s, i) => s == null ? "" : `<div class="srow"><i>${i + 1}</i><b>${SONGS[s].t}</b></div>`).join("") : "";
 }
 
@@ -493,7 +507,7 @@ function drawStage() {
    after any gesture the next click is eaten · in select mode a tap ticks and nothing else happens. */
 const SWIPE = { staged: { label: "Out of show", run: sid => change(`${SONGS[sid].t}: out of the show`, () => { unslot(sid); D.pool.splice(D.pool.indexOf(sid), 1); }) },
   slotted: { label: "To staging", run: sid => { const l = label(sid); change(`${SONGS[sid].t}: back to staging (${l} empty)`, () => unslot(sid)); } },
-  empty: { label: "Remove slot", run: (sid, x, i) => change(`Set ${numOf(x.id)}: slot #${i + 1} removed`, () => x.slots.splice(i, 1)) } };
+  empty: { label: "Remove slot", run: (sid, x, i) => change(`${setOf(x.id).name}: slot #${i + 1} removed`, () => x.slots.splice(i, 1)) } };
 let G = null, dropAt = 0, ghost = $("#ghost"), raf = 0, aim = null;
 const guard = () => Date.now() - dropAt < 400;
 document.addEventListener("click", e => { if (guard() && e.target.closest("#board, #tabs")) { e.stopPropagation(); e.preventDefault(); } }, true);
@@ -540,7 +554,7 @@ function tap(g) {
     const t = info.kind === "empty" ? "e" + info.i : info.sid;
     SEL.ticks.has(t) ? SEL.ticks.delete(t) : SEL.ticks.add(t); drawBoard(); return;
   }
-  if (info.kind === "empty") openMenu(g.r, [{ head: `Set ${numOf(info.x.id)}, slot #${info.i + 1}` },
+  if (info.kind === "empty") openMenu(g.r, [{ head: `${setOf(info.x.id).name}, slot #${info.i + 1}` },
     { label: "Fill from staging…", run: () => openPicker(info.x) },
     { label: "Remove slot", run: () => SWIPE.empty.run(null, info.x, info.i) }]);
 }
@@ -590,7 +604,7 @@ function drop() {
   if (!a) return;
   if (a.stage) return change(`${SONGS[sid].t}: back to staging`, () => unslot(sid));
   const w = where(sid);
-  if (a.j == null && a.i == null && w && w.x === a.x) return pill(`Already in Set ${numOf(a.x.id)}`);
+  if (a.j == null && a.i == null && w && w.x === a.x) return pill(`Already in ${setOf(a.x.id).name}`);
   change("", () => { if (a.j != null) toSlot(sid, a.x, a.j); else if (a.i != null) insertAt(sid, a.x, a.i); else toSetEnd(sid, a.x); });
   $("#pilltext").textContent = `${SONGS[sid].t} → ${label(sid)}`;
   document.querySelectorAll(`[data-set="${a.x.id}"], [data-key="${a.x.id}"]`).forEach(e => e.classList.add("flash"));
@@ -599,7 +613,7 @@ function drop() {
    On the left = pinned there; if it was showing on the other side, the two swap. Same hold time and slop as songs. */
 const HEAD = "#tabs .tab[data-key], #board .ch";
 let H = null, haim = null;
-const nameOf = k => k === "stage" ? "Staging" : `Set ${numOf(k)}`;
+const nameOf = k => k === "stage" ? "Staging" : `${setOf(k).name}`;
 function hBegin(el, x, y) {
   const key = el.dataset.key || el.closest(".col").dataset.key;
   H = { el, key, x0: x, y0: y, phase: "wait", t: setTimeout(() => { if (!H) return; H.phase = "lift"; el.classList.add("lifted");
