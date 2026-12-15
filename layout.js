@@ -21,6 +21,19 @@
      index now and its index after the move, only if it changes.
    Layout.lift(sel): the gestures.js o.item selector for the cards of the layout at sel: a closed card lifts whole,
      an open one by its header (a card doesn't resize under the finger).
+   SPLIT (Dec 15, the worktable; decided in lab/worktable.html). Tabs on top, two columns under them. The left column stays
+   put; the right one shows whichever tab was tapped. Hold a tab (or a column's header) and drop it on a column to put it
+   there; if it was showing on the other side, the two swap. A tap on a column's header closes it and the next tab in
+   order that isn't already showing takes its place; nothing left = the other column takes the whole width. Which tab
+   shows on which side is VIEW state, remembered per scope ("split.<scope>"); the panes and their order are the page's.
+   Precedent: what the user sees, Excel's sheet tabs and a split-screen editor; how it's built, VS Code's editor groups
+   (drag a tab into the other group) on a two-track CSS grid.
+   Layout.split(container, { scope, panes() → [{ key, label, lead (a node before the label), small, warn }], render(key, side) → node (the column),
+       first:{ left, right } (when nothing is remembered), add:{ label, title, run } (a "+" tab at the end),
+       onPinnedTap(key) (a tap on the left one's tab) }) → { sides(), show(side, key), close(side), redraw(), dragFor(), lift }
+     dragFor() → { aim, clear, drop } for gestures.js, for the items in lift (the tabs and the columns' headers): a drop on
+     a column puts that pane there. The column's node from render() gets data-side; a tab gets data-pane="<key>".
+
    Not yet: the desktop grip that resizes an open card in row-height snaps (parked until the set builder is used on desktop). */
 (function(){
 "use strict";
@@ -30,7 +43,16 @@ css.textContent = `
 .lay{display:grid;gap:10px;align-items:start;grid-auto-flow:row;grid-template-columns:repeat(var(--lay-p,1),minmax(0,1fr));position:relative}
 @media(min-width:700px){.lay{grid-template-columns:repeat(var(--lay-d,1),minmax(0,1fr))}}
 .lay>.open,.lay>.lay-wide{grid-column:1/-1}
-.laymark{position:absolute;z-index:5;background:var(--acc,#1f6f6b);border-radius:2px;pointer-events:none}`;
+.laymark{position:absolute;z-index:5;background:var(--acc,#1f6f6b);border-radius:2px;pointer-events:none}
+.lay-split{display:flex;flex-direction:column;min-height:0;min-width:0}
+.laytabs{flex:none;min-width:0;max-width:100%;box-sizing:border-box;display:flex;gap:4px;align-items:flex-end;height:44px;padding:0 4px;overflow-x:auto;scrollbar-width:none;border-bottom:1px solid var(--line,#d9dfdb)}.laytabs::-webkit-scrollbar{display:none}
+.laytab{flex:none;height:34px;padding:0 12px;border:1px solid var(--line,#d9dfdb);border-bottom:0;border-radius:10px 10px 0 0;background:var(--bg,#f4f5f2);color:inherit;font:inherit;font-size:15px;white-space:nowrap;cursor:pointer;-webkit-user-select:none;user-select:none}
+.laytab small{color:var(--mut,#5d6a64);font-size:12px;margin-left:6px}.laytab.warn small{color:var(--warn,#a86a12);font-weight:600}
+.laytab.on{height:42px;background:var(--hd,var(--soft,#e3efed));color:var(--hdink,inherit);font-weight:600;border-color:var(--hd,var(--soft,#e3efed))}.laytab.on small{color:inherit}
+.laytab.pin{background:var(--s,#fff);border-color:var(--acc,#1f6f6b);color:var(--acc,#1f6f6b);font-weight:600}.laytab.pin::before{content:"◧ ";font-weight:400}
+.laytab.add{font-size:20px;color:var(--acc,#1f6f6b)}.laytab.aim{box-shadow:inset 0 0 0 2px var(--acc,#1f6f6b);background:var(--soft,#e3efed)}
+.laycols{flex:1;min-height:0;display:grid;grid-template-columns:repeat(var(--lay-n,2),minmax(0,1fr));gap:6px;padding-top:6px}
+.laycols>*{min-height:0;min-width:0}.laycols>.lay-aim{box-shadow:0 0 0 3px var(--acc,#1f6f6b);border-radius:10px}`;
 let styled = false;
 const lift = sel => `${sel}>:not(.open):not(.laymark),${sel}>.open>.boxh`;
 
@@ -65,5 +87,52 @@ function dragFor(box, o){ const mark = document.createElement("div"); mark.class
     drop(row, t){ const me = cardOf(box, row); mark.remove(); if (!me || !t) return; const from = cards(box).indexOf(me);
       if (from !== t.index) o.onMove(from, t.index, me); } }; }
 
-window.Layout = { mount, dragFor, lift, PROFILES };
+// ---- split
+function split(box, o){ if (!styled){ document.head.append(css); styled = true; }
+  const KEY = "split." + o.scope, get = () => { try { return JSON.parse(localStorage.getItem(KEY) || "null"); } catch { return null; } };
+  const put = v => { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch {} };
+  let V = get() || { ...(o.first || {}) };
+  box.classList.add("lay-split"); box.replaceChildren();
+  const tabs = document.createElement("div"); tabs.className = "laytabs"; const cols = document.createElement("div"); cols.className = "laycols"; box.append(tabs, cols);
+  const keys = () => o.panes().map(p => p.key);
+  // each side shows something that exists; the two never show the same; an empty left takes the right's
+  function fix(){ const k = keys();
+    if (!k.includes(V.left)) V.left = k.find(x => x !== V.right) ?? null;
+    if (V.right != null && (!k.includes(V.right) || V.right === V.left)) V.right = k.find(x => x !== V.left) ?? null;
+    if (V.left == null && V.right != null){ V.left = V.right; V.right = null; } }
+  function drawTabs(){ const sl = tabs.scrollLeft; tabs.replaceChildren();
+    for (const p of o.panes()){ const b = document.createElement("button"); b.type = "button"; b.dataset.pane = p.key;
+      b.className = "laytab" + (V.right === p.key ? " on" : V.left === p.key ? " pin" : "") + (p.warn ? " warn" : "");
+      if (p.lead) b.append(p.lead); b.append(p.label);   // lead: a node from the page (e.g. Box.mark); engines don't call each other
+      if (p.small != null && p.small !== ""){ const sm = document.createElement("small"); sm.textContent = p.small; b.append(sm); }
+      b.addEventListener("click", () => { if (p.key === V.left){ o.onPinnedTap && o.onPinnedTap(p.key); return; } show("right", p.key); });
+      tabs.append(b); }
+    if (o.add){ const a = document.createElement("button"); a.type = "button"; a.className = "laytab add"; a.textContent = o.add.label || "+"; a.setAttribute("aria-label", o.add.title || "Add"); a.addEventListener("click", o.add.run); tabs.append(a); }
+    tabs.scrollLeft = sl; }
+  function drawCols(){ const keep = {}; for (const c of cols.children) if (c.dataset.key){ const s = c.querySelector("[data-scroll], .boxb"); if (s) keep[c.dataset.key] = s.scrollTop; }
+    cols.replaceChildren(); let n = 0;
+    for (const side of ["left", "right"]){ const k = V[side]; if (k == null) continue; const node = o.render(k, side); node.dataset.side = side; node.dataset.key = k; cols.append(node); n++;
+      const s = node.querySelector("[data-scroll], .boxb"); if (s && keep[k]) s.scrollTop = keep[k]; }
+    cols.style.setProperty("--lay-n", Math.max(1, n)); }
+  function redraw(){ fix(); put(V); drawTabs(); drawCols(); }
+  function show(side, key){ const other = side === "left" ? "right" : "left"; if (V[side] === key) return;
+    if (V[other] === key) V[other] = V[side]; V[side] = key; redraw(); }
+  function close(side){ const other = side === "left" ? "right" : "left", k = keys(), i = k.indexOf(V[side]); let next = null;
+    for (let d = 1; d < k.length; d++){ const c = k[(i + d) % k.length]; if (c !== V[other]){ next = c; break; } }
+    if (next != null) V[side] = next; else V[side] = null; redraw(); return next; }
+  // tabs and headers dropped on a column
+  function dragFor(){ let aimed = null;
+    const keyOf = row => row.dataset.pane || (row.closest("[data-side]") || {}).dataset?.key;
+    const clear = () => { if (aimed) aimed.classList.remove("lay-aim"); aimed = null; };
+    return {
+      aim(row, x, y){ const t = document.elementFromPoint(x, y), c = t && t.closest(".laycols > [data-side]"); clear();
+        if (!c || !cols.contains(c) || c.dataset.key === keyOf(row)) return null; aimed = c; c.classList.add("lay-aim"); return { side:c.dataset.side }; },
+      clear,
+      drop(row, t){ clear(); if (t) show(t.side, keyOf(row)); } }; }
+  const sel = box.id ? "#" + box.id : null;
+  redraw();
+  return { sides:() => ({ left:V.left, right:V.right }), show, close, redraw, dragFor, tabs, cols,
+    lift:sel ? `${sel} .laytab[data-pane], ${sel} .laycols > [data-side] > .boxh` : null }; }
+
+window.Layout = { mount, dragFor, lift, split, PROFILES };
 })();

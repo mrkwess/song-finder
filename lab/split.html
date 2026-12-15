@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Split test</title><style>
+:root{--bg:#f4f5f2;--s:#fff;--ink:#1d2421;--mut:#5d6a64;--line:#d9dfdb;--acc:#1f6f6b;--soft:#e3efed;--hd:#d7e9e6;--hdink:#16524f;--bad:#b24a3b;--warn:#a86a12}
+@media(prefers-color-scheme:dark){:root{--bg:#141917;--s:#1c2320;--ink:#e6ece9;--mut:#9aa8a1;--line:#2e3833;--acc:#5fb3ad;--soft:#1f3331;--hd:#24423f;--hdink:#bfe3df;--bad:#e58a7b;--warn:#e0a84a;color-scheme:dark}}
+html,body{height:100%;margin:0;overflow:hidden}
+body{background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,sans-serif;display:flex;flex-direction:column;height:100dvh}
+header{flex:none;padding:8px 12px 0}h1{font-size:18px;margin:0}.mut{color:var(--mut);font-size:13px;margin:0}
+.card{background:var(--s);border:1px solid var(--line);border-radius:10px}
+#wt{flex:1;min-height:0;padding:0 6px 6px}
+.row{padding:10px 2px;border-top:1px solid var(--line);font-size:14px;background:var(--s)}.row:first-child{border-top:0}
+.row.before{box-shadow:inset 0 3px 0 var(--acc)}.box,.box *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.ghost{position:fixed;left:0;top:0;z-index:50;pointer-events:none;box-shadow:0 10px 28px rgba(0,0,0,.28);opacity:.96;margin:0}.lifted{opacity:.3}
+#log{flex:none;max-height:90px;overflow:auto;background:var(--s);border-top:1px solid var(--line);font:12px/1.4 ui-monospace,monospace;padding:4px 10px}
+</style></head><body>
+<header><h1>Split test</h1><p class="mut">layout.js split with box.js columns and gestures.js. Tap a tab: it shows on the right. Hold a tab or a column's header, drop it on a column. Tap a header: it closes. Hold a song and drag it (near a column's top or bottom edge, the list scrolls).</p></header>
+<div id="wt"></div><div id="log"></div>
+<script src="../box.js"></script><script src="../gestures.js"></script><script src="../layout.js"></script>
+<script>
+"use strict";
+const $ = id => document.getElementById(id), log = t => { const p = document.createElement("div"); p.textContent = t; $("log").prepend(p); };
+// the page's content (in the set builder, the sheet): panes in order, each a list of songs
+window.P = [{ key:"stage", label:"Staging", songs:Array.from({ length:30 }, (_, i) => "Song " + (i + 1)) },
+  { key:"a", label:"Opener", songs:["Alison", "Angie", "Jolene"] }, { key:"b", label:"Set 2", songs:["Creep"] }, { key:"c", label:"Set 3", songs:[] }];
+const pane = k => P.find(p => p.key === k);
+window.H = Layout.split($("wt"), { scope:"labsplit", first:{ left:"stage", right:"a" },
+  panes:() => P.map((p, i) => ({ key:p.key, label:p.label, lead:p.key === "stage" ? null : Box.mark(i), small:p.songs.length })),
+  add:{ title:"Add a set", run:() => { const k = "s" + P.length; P.push({ key:k, label:"Set " + P.length, songs:[] }); H.show("right", k); log("added " + k); } },
+  onPinnedTap:k => log("pinned tap " + k),
+  render:(k, side) => { const p = pane(k);
+    return Box.make({ scope:"labsplit", id:k, profile:"column", mark:k === "stage" ? null : P.indexOf(p), name:p.label, status:p.songs.length + " songs", menu:[{ label:"Rename", run:() => log("rename " + k) }],
+      onHeader:() => log("closed " + k + " → " + H.close(side)),
+      body:() => p.songs.length ? p.songs.map((s, i) => { const r = document.createElement("div"); r.className = "row"; r.textContent = s; Object.assign(r.dataset, { song:s, pane:k, i }); return r; }) : Object.assign(document.createElement("p"), { className:"mut", textContent:"Drop songs here" }) }); } });
+// tabs and headers: hold, then drop on a column
+Gestures.attach({ profile:"construct", gestures:{ swipeLeft:null }, item:H.lift, holdOn:".boxt, .laytab", pan:"x", actions:{}, drag:H.dragFor() });
+// songs: hold, then drop before a song, on a column or on a tab; the column under the finger edge-scrolls
+let mk = null; const clr = () => { if (mk){ mk.classList.remove("before", "aim"); mk = null; } };
+Gestures.attach({ profile:"construct", gestures:{ swipeLeft:null }, item:"#wt .laycols .row[data-song]", scrollIn:true, actions:{},
+  drag:{ aim(row, x, y){ clr(); const t = document.elementFromPoint(x, y); if (!t) return null;
+      const r = t.closest(".laycols .row[data-song]"); if (r && r !== row){ mk = r; r.classList.add("before"); return { pane:r.dataset.pane, i:+r.dataset.i }; }
+      const tab = t.closest(".laytab[data-pane]"); if (tab){ mk = tab; tab.classList.add("aim"); return { pane:tab.dataset.pane }; }
+      const c = t.closest(".laycols > [data-side]"); if (c && c.dataset.key !== row.dataset.pane) return { pane:c.dataset.key };
+      return null; },
+    clear:clr,
+    drop(row, t){ clr(); const from = pane(row.dataset.pane), s = row.dataset.song, to = pane(t.pane); from.songs.splice(+row.dataset.i, 1);
+      let i = t.i == null ? to.songs.length : t.i; if (from === to && t.i != null && t.i > +row.dataset.i) i--; to.songs.splice(i, 0, s); log(`moved ${s} → ${t.pane} #${i + 1}`); H.redraw(); } } });
+</script></body></html>

@@ -30,11 +30,11 @@ Layering order is always: profile, then page tweaks, then stored overrides (`ges
 | | gestures.js | box.js | filter.js | layout.js |
 |---|---|---|---|---|
 | Engine | yes | yes | yes (`compile`, `parse`, `mount`…) | yes (`mount`, `dragFor`, `lift`) |
-| Profile | `construct` (`explore` planned for album swipe) | `row`, `tile` (a closed card on a grid), `sheet` (pinned to the bottom of a phone screen) | none, correctly: what varies is data (the field list), not behaviour | `stack`, `grid` (both used on the show page) |
+| Profile | `construct` (`explore` planned for album swipe); options `pan:"x"` (tab strips) and `scrollIn` (edge-scroll the box under the finger) since Dec 15 | `row`, `tile` (a closed card on a grid), `sheet` (pinned to the bottom of a phone screen), `column` (fills its height, body scrolls, header tap → the page; Dec 15) | none, correctly: what varies is data (the field list), not behaviour | `stack`, `grid` (both used on the show page); `split` (tabs + two columns, Dec 15: `Layout.split`, remembers which tab sits on each side per scope) |
 | Page tweaks | `gestures` (incl. `swipeUp` / `swipeDown`), `actions`, `drag`, `kind`, `holdOn`, `edges` | `name`, `status`, `warn`, `menu`, `body`, `lead`, `tile` | `fields`, `find`, `resolve` | groups, columns, what a tile shows |
 | Stored | `o.store` overrides (hook only; nothing writes it) | open/closed per scope, a sheet's height; reset = `setAll` | none in the engine; the page stores the query (content) and "Show as text" via `o.text` | nothing. **Not order:** the page hands order in and gets moves back (decided Dec 14) |
-| Test page | `lab/gestures.html` | `lab/box.html` (`?sheet` for the sheet) | **none** | `lab/layout.html` |
-| Tests | `gestures_engine.py`, `sb_gestures_show.py`, `sb_gestures_home.py` | `box_engine.py`, `sb_boxes.py`, `sb_sheet.py` | **none** | `layout_engine.py`, `sb_boxes.py` |
+| Test page | `lab/gestures.html` | `lab/box.html` (`?sheet`, `?column`) | **none** | `lab/layout.html`, `lab/split.html` |
+| Tests | `gestures_engine.py`, `sb_gestures_show.py`, `sb_gestures_home.py`, `layout_split.py` | `box_engine.py`, `sb_boxes.py`, `sb_sheet.py` | **none** | `layout_engine.py`, `layout_split.py`, `sb_boxes.py` |
 
 Gaps, left until that code changes (tests are rebuilt when code is about to change, not hoarded): `filter.js` has no test page or tests; Song finder still draws its own filter builder instead of `Filter.mount`.
 
