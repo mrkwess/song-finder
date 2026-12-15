@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1f6f6b">
+<title>Mockup: the worktable (Tabs)</title>
+<!--
+  MOCKUP ONLY (Dec 15). Standalone: no shared module is loaded or changed, nothing is sent to the sheet.
+  The Tabs layout from lab/arrange.html, alone, with the app's behaviour so it can be judged by feel:
+    Tabs on top (Excel-style): a tap opens / closes that column; "+" adds a set. Open columns share the width; past three
+    the board scrolls sideways. The page never scrolls; only columns do.
+    Inside columns: hold 350 ms then move = drag (into a slot, between slots, onto a tab or another column, back to Staging);
+    swipe left = remove (set song -> staging, slot left empty; empty slot -> gone; staged song -> out of the show);
+    tap an empty slot = Fill from staging / Remove slot. Undo after every change.
+    Menus: each column's ⋯, the show's ⋯. Select mode with its bar inside the column.
+    Setup (ⓘ, or a tap on the status line): show fields and the sets table (length, slots). Set once, kept off the worktable.
+    Stage: the plain set tabs and one list, for comparison.
+  State is kept on this device (localStorage "mock.worktable"); show ⋯ -> Reset mockup puts it back.
+-->
+<style>
+:root{--hd:#d7e9e6;--hdink:#16524f;--bg:#f4f5f2;--s:#fff;--ink:#1d2421;--mut:#5d6a64;--line:#d9dfdb;--acc:#1f6f6b;--soft:#e3efed;--bad:#b24a3b;--warn:#a86a12;--warnbg:#fbf0dc}
+@media(prefers-color-scheme:dark){:root{--hd:#24423f;--hdink:#bfe3df;--bg:#141917;--s:#1c2320;--ink:#e6ece9;--mut:#9aa8a1;--line:#2e3833;--acc:#5fb3ad;--soft:#1f3331;--bad:#e58a7b;--warn:#e0a84a;--warnbg:#3a2f1c;color-scheme:dark}}
+@media(prefers-color-scheme:dark){button.main{color:#0b2422}}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none}
+body{background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,sans-serif;-webkit-user-select:none;user-select:none;display:flex;flex-direction:column;height:100dvh}
+button{font:inherit;font-size:15px;padding:8px 14px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);cursor:pointer}
+button.main{background:var(--acc);color:#fff;border:0;font-weight:600}
+button:disabled{opacity:.45}
+.mut{color:var(--mut);font-size:13px}
+
+/* top: show header and its status line */
+#top{flex:none;display:flex;align-items:center;gap:6px;padding:8px 8px 2px}
+#top h1{flex:1;min-width:0;font-size:20px;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#top .ic{width:38px;height:38px;padding:0;border:0;background:none;font-size:22px;color:var(--mut);border-radius:50%}
+#top .back{border:0;background:none;padding:6px 4px;color:var(--acc)}
+#stat{flex:none;padding:0 12px 6px;font-size:14px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#stat .bad{color:var(--bad);font-weight:600}
+
+/* tabs */
+#tabs{flex:none;height:44px;display:flex;gap:4px;padding:0 6px;overflow-x:auto;scrollbar-width:none;align-items:flex-end;border-bottom:1px solid var(--line)}
+#tabs::-webkit-scrollbar{display:none}
+.tab{flex:none;height:34px;padding:0 12px;border:1px solid var(--line);border-bottom:0;border-radius:10px 10px 0 0;background:var(--bg);color:var(--ink);font-size:15px;white-space:nowrap;transition:height .1s}
+.tab small{color:var(--mut);font-size:12px;margin-left:6px}
+.tab.on{height:42px;background:var(--hd);color:var(--hdink);font-weight:600;border-color:var(--hd)}.tab.on small{color:var(--hdink)}
+.tab.warn small{color:var(--warn);font-weight:600}
+.tab.add{font-size:20px;padding:0 14px;color:var(--acc)}
+.tab.aim{background:var(--soft);box-shadow:0 0 0 2px var(--acc) inset}.flash{animation:fl .6s}@keyframes fl{from{background:var(--acc)}}
+
+/* the board */
+#board{flex:1;min-height:0;display:flex;gap:6px;padding:6px;overflow-x:auto;overflow-y:hidden;overscroll-behavior:contain}
+#board .empty{margin:auto;text-align:center;color:var(--mut);padding:20px}
+.col{flex:none;display:flex;flex-direction:column;min-height:0;background:var(--s);border:1px solid var(--line);border-radius:10px;overflow:hidden;position:relative}
+.col.aim{box-shadow:0 0 0 3px var(--acc) inset;background:var(--soft)}
+.ch{flex:none;background:var(--hd);color:var(--hdink);padding:8px 4px 6px 10px;display:flex;align-items:flex-start;gap:4px}
+.ch .nm{flex:1;min-width:0}.ch b{font-size:16px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ch .st{font-size:12px;opacity:.85;display:block}.ch .st.warn{color:var(--warn);opacity:1;font-weight:600}
+.ch .more{flex:none;width:36px;height:32px;padding:0;border:0;background:none;color:var(--hdink);font-size:20px;line-height:1;border-radius:8px}
+.cb{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:2px 6px 10px}
+.selbar{flex:none;display:flex;flex-wrap:wrap;gap:4px;padding:6px;border-top:1px solid var(--line);background:var(--bg)}
+.selbar button{font-size:13px;padding:5px 8px}.selbar .n{width:100%;font-size:12px;color:var(--mut)}
+
+/* rows (songs and slots) */
+.row{position:relative;display:flex;gap:6px;align-items:center;padding:8px 2px;border-top:1px solid var(--line);font-size:14px;touch-action:pan-y;background:var(--s);transition:transform .18s}
+.row:first-child{border-top:0}.row.sw{transition:none}
+.row i{flex:none;width:18px;color:var(--mut);font-style:normal;text-align:right;font-size:12px}
+.row .t{flex:1;min-width:0}.row .t b{font-weight:600;display:block;overflow-wrap:anywhere}.row .t small{display:block;color:var(--mut);font-size:12px}
+.row>small{color:var(--mut);font-size:12px}
+.row.e .t{color:var(--mut);font-style:italic}.row.e{background:repeating-linear-gradient(-45deg,transparent 0 6px,var(--bg) 6px 7px)}
+.row.inset .t b{opacity:.6;font-weight:500}
+.row.held{background:var(--soft);opacity:.5}
+.row.before{box-shadow:inset 0 3px 0 var(--acc)}.row.after{box-shadow:inset 0 -3px 0 var(--acc)}.row.on{box-shadow:inset 0 0 0 2px var(--acc);background:var(--soft)}
+.under{position:absolute;inset:0;display:flex;align-items:center;justify-content:flex-end;padding-right:12px;color:#fff;font-size:13px;font-weight:600;background:var(--bad);z-index:-1}
+.rowwrap{position:relative;z-index:0;overflow:hidden}
+.tick{display:none;flex:none;width:20px;height:20px;border-radius:50%;border:2px solid var(--mut)}
+.col.sel .tick{display:block}.col.sel .row.ticked .tick{background:var(--acc);border-color:var(--acc);box-shadow:inset 0 0 0 3px var(--s)}
+.col.sel .row{cursor:pointer}
+.addslot{display:block;width:100%;margin-top:6px;font-size:13px;padding:6px;border-style:dashed;color:var(--mut)}
+
+/* menus: one at a time, a clear backdrop catches the outside tap */
+#veil{position:fixed;inset:0;z-index:300;display:none}
+.menu{position:fixed;z-index:301;min-width:190px;max-width:260px;background:var(--s);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.25);padding:4px 0;display:none}
+.menu button{display:block;width:100%;text-align:left;border:0;border-radius:0;background:none;padding:11px 16px;font-size:15px}
+.menu button.bad{color:var(--bad)}.menu hr{border:0;border-top:1px solid var(--line);margin:4px 0}.menu .h{padding:6px 16px 2px;font-size:12px;color:var(--mut)}
+
+/* drag */
+#ghost{position:fixed;z-index:200;pointer-events:none;background:var(--s);border:2px solid var(--acc);border-radius:10px;padding:8px 12px;font-weight:600;box-shadow:0 10px 30px rgba(0,0,0,.3);transform:translate(-50%,-120%);white-space:nowrap;display:none;font-size:15px}
+
+/* undo pill */
+#pill{position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:150;background:var(--ink);color:var(--bg);border-radius:22px;display:none;align-items:center;gap:6px;padding:4px 4px 4px 16px;font-size:14px;box-shadow:0 6px 20px rgba(0,0,0,.25);max-width:94vw;white-space:nowrap}
+#pill.on{display:flex}#pill span{overflow:hidden;text-overflow:ellipsis}#pill button{border:0;background:none;color:var(--acc);filter:brightness(1.6);font-weight:700;padding:8px 12px}
+
+/* full-screen dialogs */
+dialog.full{width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;border:0;border-radius:0;padding:0;background:var(--s);color:var(--ink)}
+dialog.full[open]{display:flex;flex-direction:column}
+.dh{flex:none;display:flex;align-items:center;gap:8px;padding:10px 10px 10px 16px;border-bottom:1px solid var(--line)}
+.dh h2{flex:1;margin:0;font-size:19px}.dh .x{width:44px;height:44px;border:0;background:none;font-size:28px;color:var(--mut);padding:0}
+.dbody{flex:1;min-height:0;overflow-y:auto;padding:12px 16px}
+.dfoot{flex:none;padding:10px 16px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--line);display:flex;gap:8px;align-items:center}
+.dfoot .count{flex:1;font-size:14px}.count .over{color:var(--warn);font-weight:600}
+.search{width:100%;font:inherit;padding:9px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);margin-bottom:8px;-webkit-user-select:text;user-select:text}
+.pick{display:flex;align-items:center;gap:10px;padding:10px 2px;border-top:1px solid var(--line);cursor:pointer}
+.pick:first-child{border-top:0}.pick .t{flex:1;min-width:0}.pick small{display:block;color:var(--mut);font-size:12px}
+.pick .box{flex:none;width:22px;height:22px;border-radius:6px;border:2px solid var(--mut)}.pick.on .box{background:var(--acc);border-color:var(--acc);box-shadow:inset 0 0 0 3px var(--s)}
+.over-tag{font-size:11px;font-weight:700;color:var(--warn);border:1px solid var(--warn);border-radius:6px;padding:0 5px}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:8px 16px;font-size:16px;margin-bottom:18px}.kv span{color:var(--mut)}
+table.sets{width:100%;border-collapse:collapse;font-size:15px}table.sets th{text-align:left;font-size:12px;color:var(--mut);font-weight:500;padding:4px}
+table.sets td{padding:6px 4px;border-top:1px solid var(--line)}table.sets tr.hi td{background:var(--soft)}
+.step{display:inline-flex;align-items:center;gap:2px}.step button{width:34px;height:34px;padding:0;font-size:18px}.step b{min-width:46px;text-align:center;font-variant-numeric:tabular-nums}
+h3{font-size:14px;color:var(--mut);font-weight:600;margin:18px 0 6px;text-transform:uppercase;letter-spacing:.04em}
+/* stage */
+#stagev .stabs{display:flex;gap:6px;padding:8px 12px;border-bottom:1px solid var(--line)}
+#stagev .stabs button.on{background:var(--acc);color:#fff;border-color:var(--acc);font-weight:600}
+#stagev .srow{display:flex;gap:10px;padding:12px 4px;border-top:1px solid var(--line);font-size:18px}#stagev .srow i{width:24px;color:var(--mut);font-style:normal;text-align:right}
+</style></head><body>
+
+<div id="top"><button class="back" id="shows">‹ Shows</button><h1 id="name">Friday at the Rainbow</h1>
+  <button class="ic" id="info" aria-label="Setup">ⓘ</button><button class="ic" id="showmore" aria-label="Show menu">⋯</button><button class="main" id="stagebtn">Stage</button></div>
+<div id="stat"></div>
+<div id="tabs"></div>
+<div id="board"></div>
+
+<div id="veil"></div><div class="menu" id="menu"></div>
+<div id="ghost"></div>
+<div id="pill"><span id="pilltext"></span><button id="undo">Undo</button></div>
+
+<dialog class="full" id="setup"><div class="dh"><h2>Setup</h2><button class="x" data-close aria-label="Close">×</button></div>
+  <div class="dbody">
+    <h3>Show</h3>
+    <div class="kv"><span>Name</span><b>Friday at the Rainbow</b><span>Date</span><b>Fri 18 Dec</b><span>Start</span><b>21:00</b><span>Length</span><b>105:00</b><span>Rehearsal</span><b>—</b><span>Venue</span><b>The Rainbow</b></div>
+    <h3>Sets</h3>
+    <table class="sets"><thead><tr><th>Set</th><th>Length</th><th>Slots</th><th></th></tr></thead><tbody id="setrows"></tbody></table>
+    <button id="addset2" style="margin-top:10px">＋ Add a set</button>
+    <p class="mut">Set once; not part of building sets. A slot is 4:00 plus the gap when it's empty. Fewer slots only drops empty ones from the end.</p>
+  </div></dialog>
+
+<dialog class="full" id="picker"><div class="dh"><h2 id="pktitle"></h2><button class="x" data-close aria-label="Close">×</button></div>
+  <div class="dbody"><input class="search" id="pksearch" placeholder="Search (commas for several)" autocomplete="off"><div id="pklist"></div></div>
+  <div class="dfoot"><span class="count" id="pkcount"></span><button data-close>Cancel</button><button class="main" id="pksave">Save</button></div></dialog>
+
+<dialog class="full" id="stagev"><div class="dh"><h2>Stage</h2><button class="x" data-close aria-label="Close">×</button></div>
+  <div class="stabs" id="stabs"></div><div class="dbody" id="slist"></div></dialog>
+
+<script>
+"use strict";
+const $ = s => document.querySelector(s);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const mss = s => Math.floor(s / 60) + ":" + String(Math.round(s) % 60).padStart(2, "0");
+const KEY = "mock.worktable";
+
+/* ---------- fake master list and show ---------- */
+const TITLES = ["(I Can't Get No) Satisfaction","Michelle","Superstition","Valerie","Uptown Funk","Brown Eyed Girl","Mustang Sally","Shout","Get Lucky","September","Proud Mary","Rolling in the Deep","Signed, Sealed, Delivered","Sweet Caroline","Twist and Shout","Hold On, I'm Comin'","Respect","Use Somebody","Mr. Brightside","Crazy in Love","Treasure","Locked Out of Heaven","Kiss","I Feel Good",
+  "Ain't No Mountain High Enough","Higher Love","Easy","Long Train Runnin'","Dancing in the Street","I Want You Back","Le Freak","Billie Jean","Let's Stay Together","Brick House","Play That Funky Music","Shake Your Body"];
+const SONGS = TITLES.map((t, i) => ({ id: i, t, len: 180 + (i * 37) % 120 }));
+const SLOT = 240, GAP = 30, RANGE = 180;            // an empty slot counts 4:00 + the gap; a set may run 3:00 over
+function fresh() {
+  const pad = (a, n) => a.concat(Array(n - a.length).fill(null));
+  return { pool: SONGS.slice(0, 24).map(s => s.id), nextId: 4,
+    sets: [{ id: "a", len: 35 * 60, slots: pad([10, 13, 2, 5], 10) }, { id: "b", len: 35 * 60, slots: pad([11, 14, null, 3], 10) }, { id: "c", len: 30 * 60, slots: pad([12], 8) }] };
+}
+let D, V;                                          // D = the show (content); V = the view (open columns), kept apart
+try { const s = JSON.parse(localStorage.getItem(KEY) || "null"); D = s && s.D; V = s && s.V; } catch (e) {}
+if (!D) D = fresh(); if (!V) V = { open: { stage: true, a: true } };
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ D, V })); } catch (e) {} };
+const setOf = id => D.sets.find(x => x.id === id);
+const numOf = id => D.sets.findIndex(x => x.id === id) + 1;
+const where = sid => { for (const x of D.sets) { const i = x.slots.indexOf(sid); if (i >= 0) return { x, i }; } return null; };
+const secsOf = x => x.slots.reduce((a, s) => a + (s == null ? 0 : SONGS[s].len), 0);
+const filled = x => x.slots.filter(s => s != null).length;
+
+/* ---------- undo: every change snapshots the show first ---------- */
+const hist = [];
+function change(label, fn) {
+  hist.push(JSON.stringify(D)); if (hist.length > 50) hist.shift();
+  fn(); SEL.ticks = new Set(); save(); draw(); pill(label);
+}
+let pt = 0;
+function pill(label) { $("#pilltext").textContent = label; $("#pill").classList.add("on"); clearTimeout(pt); pt = setTimeout(() => $("#pill").classList.remove("on"), 5000); }
+$("#undo").onclick = () => { if (!hist.length) return; D = JSON.parse(hist.pop()); save(); draw(); $("#pill").classList.remove("on"); };
+
+/* ---------- moves (the pool rule: staging = every song in the show; set songs stay in staging, marked) ---------- */
+function unslot(sid) { const w = where(sid); if (w) w.x.slots[w.i] = null; }          // leaves the slot empty
+function firstEmpty(x) { const i = x.slots.indexOf(null); return i; }
+function toSetEnd(sid, x) {                          // first empty slot, else a new slot at the end
+  unslot(sid); const i = firstEmpty(x); if (i >= 0) x.slots[i] = sid; else x.slots.push(sid);
+}
+function toSlot(sid, x, j) {                         // onto an empty slot j
+  unslot(sid); x.slots[j] = sid;
+}
+function insertAt(sid, x, i) {                       // between slots: insert at i; pushes down into the nearest empty slot below, else the set grows
+  const w = where(sid);
+  if (w && w.x === x) { x.slots.splice(w.i, 1); if (i > w.i) i--; x.slots.splice(i, 0, sid); return; }
+  unslot(sid); x.slots.splice(i, 0, sid);
+  const k = x.slots.indexOf(null, i + 1); if (k >= 0) x.slots.splice(k, 1);
+}
+const label = sid => { const w = where(sid); return w ? `Set ${numOf(w.x.id)}, #${w.i + 1}` : "Staging"; };
+
+/* ---------- drawing ---------- */
+function draw() { drawStat(); drawTabs(); drawBoard(); if ($("#setup").open) drawSetup(); }
+function drawStat() {
+  const music = D.sets.reduce((a, x) => a + secsOf(x), 0), plan = D.sets.reduce((a, x) => a + x.len, 0), show = 105 * 60;
+  const breaks = D.sets.length - 1, brk = breaks > 0 ? (show - plan) / breaks : 0;
+  $("#stat").innerHTML = `<b>${mss(music)}</b> <span class="mut">of ${mss(plan)} planned · show ${mss(show)}</span>${brk < 0 ? ` <span class="bad">· ${breaks} breaks of −${mss(-brk)}</span>` : ""}`;
+}
+function tabEl(key, text, small, cls) {
+  const b = document.createElement("button"); b.className = "tab" + (V.open[key] ? " on" : "") + (cls ? " " + cls : "");
+  b.innerHTML = `${text}${small != null ? `<small>${small}</small>` : ""}`;
+  if (key === "stage") b.dataset.stage = 1; else b.dataset.set = key;
+  b.onclick = () => { if (guard()) return; V.open[key] = !V.open[key]; save(); drawTabs(); drawBoard(); };
+  return b;
+}
+function drawTabs() {
+  const t = $("#tabs"), sl = t.scrollLeft; t.innerHTML = "";
+  t.appendChild(tabEl("stage", "Staging", D.pool.filter(s => !where(s)).length));
+  D.sets.forEach((x, k) => t.appendChild(tabEl(x.id, `Set ${k + 1}`, `${filled(x)}/${x.slots.length}`, secsOf(x) > x.len + RANGE ? "warn" : "")));
+  const add = document.createElement("button"); add.className = "tab add"; add.textContent = "+"; add.setAttribute("aria-label", "Add a set");
+  add.onclick = () => { if (!guard()) addSet(); }; t.appendChild(add);
+  t.scrollLeft = sl;
+}
+function addSet() {
+  change(`Added Set ${D.sets.length + 1}`, () => { const id = "s" + (D.nextId++); D.sets.push({ id, len: 30 * 60, slots: Array(8).fill(null) }); V.open[id] = true; });
+  requestAnimationFrame(() => { $("#board").scrollLeft = 1e6; $("#tabs").scrollLeft = 1e6; });
+}
+const SEL = { col: null, ticks: new Set() };          // select mode: one column at a time
+function drawBoard() {
+  const b = $("#board"), keep = {}; b.querySelectorAll(".col").forEach(c => keep[c.dataset.key] = c.querySelector(".cb").scrollTop);
+  const sl = b.scrollLeft; b.innerHTML = "";
+  const keys = ["stage", ...D.sets.map(x => x.id)].filter(k => V.open[k]);
+  if (!keys.length) { b.innerHTML = `<div class="empty">Tap a tab to open it.</div>`; return; }
+  for (const k of keys) b.appendChild(k === "stage" ? stageCol() : setCol(setOf(k)));
+  size(); b.scrollLeft = sl;
+  b.querySelectorAll(".col").forEach(c => { if (keep[c.dataset.key]) c.querySelector(".cb").scrollTop = keep[c.dataset.key]; });
+}
+function size() {
+  const b = $("#board"), cols = [...b.querySelectorAll(".col")], gap = 6, W = b.clientWidth - 12, MIN = 140;
+  const w = Math.max(MIN, Math.floor((W - gap * (cols.length - 1)) / cols.length));
+  cols.forEach(c => c.style.width = w + "px");
+}
+addEventListener("resize", size);
+function colShell(key, name, status, warn) {
+  const c = document.createElement("section"); c.className = "col" + (SEL.col === key ? " sel" : ""); c.dataset.key = key;
+  if (key === "stage") c.dataset.stage = 1; else c.dataset.set = key;
+  c.innerHTML = `<div class="ch"><span class="nm"><b>${name}</b><span class="st${warn ? " warn" : ""}">${status}</span></span><button class="more" aria-label="${name} menu">⋯</button></div><div class="cb"></div>`;
+  c.querySelector(".more").onclick = e => { if (!guard()) openMenu(e.currentTarget, key === "stage" ? stageMenu() : setMenu(setOf(key))); };
+  return c;
+}
+function rowEl(cls, inner, data) {
+  const r = document.createElement("div"); r.className = "row " + cls; r.innerHTML = `<span class="tick"></span>${inner}`;
+  Object.assign(r.dataset, data); return r;
+}
+function stageCol() {
+  const open = D.pool.filter(s => !where(s)).length;
+  const c = colShell("stage", "Staging", `${D.pool.length} · ${open} not in a set`), body = c.querySelector(".cb");
+  if (!D.pool.length) body.innerHTML = `<p class="mut">No songs yet. ⋯ → Add songs.</p>`;
+  D.pool.forEach(sid => {
+    const s = SONGS[sid], w = where(sid);
+    const r = rowEl("song" + (w ? " inset" : "") + (SEL.ticks.has(sid) && SEL.col === "stage" ? " ticked" : ""), `<span class="t"><b>${s.t}</b><small>${mss(s.len)}${w ? " · " + label(sid) : ""}</small></span>`, { sid, kind: "staged" });
+    body.appendChild(r);
+  });
+  if (SEL.col === "stage") c.appendChild(selBar("stage"));
+  return c;
+}
+function setCol(x) {
+  const n = numOf(x.id), secs = secsOf(x), over = secs > x.len + RANGE;
+  const c = colShell(x.id, `Set ${n}`, `${filled(x)}/${x.slots.length} · ${mss(secs)} of ${mss(x.len)}${over ? " ⚠" : ""}`, over), body = c.querySelector(".cb");
+  x.slots.forEach((sid, i) => {
+    if (sid == null) body.appendChild(rowEl("slot e" + (SEL.col === x.id && SEL.ticks.has("e" + i) ? " ticked" : ""), `<i>${i + 1}</i><span class="t">Empty slot</span>`, { i, kind: "empty" }));
+    else body.appendChild(rowEl("slot" + (SEL.col === x.id && SEL.ticks.has(sid) ? " ticked" : ""), `<i>${i + 1}</i><span class="t"><b>${SONGS[sid].t}</b></span><small>${mss(SONGS[sid].len)}</small>`, { sid, i, kind: "slotted" }));
+  });
+  if (SEL.col === x.id) c.appendChild(selBar(x.id));
+  return c;
+}
+
+/* ---------- menus ---------- */
+const veil = $("#veil"), menu = $("#menu");
+function openMenu(btn, items) {
+  closeMenu(); menu.innerHTML = "";
+  for (const it of items) {
+    if (it === "-") { menu.appendChild(document.createElement("hr")); continue; }
+    if (it.head) { const h = document.createElement("div"); h.className = "h"; h.textContent = it.head; menu.appendChild(h); continue; }
+    const b = document.createElement("button"); b.textContent = it.label; if (it.tone) b.className = it.tone; b.disabled = !!it.off;
+    b.onclick = () => { closeMenu(); it.run(); }; menu.appendChild(b);
+  }
+  veil.style.display = menu.style.display = "block";
+  const r = btn.getBoundingClientRect(), mw = menu.offsetWidth, mh = menu.offsetHeight;
+  menu.style.left = clamp(r.right - mw, 6, innerWidth - mw - 6) + "px";
+  menu.style.top = (r.bottom + mh + 6 < innerHeight ? r.bottom + 2 : Math.max(6, r.top - mh - 2)) + "px";
+}
+function closeMenu() { veil.style.display = menu.style.display = "none"; }
+veil.addEventListener("pointerdown", e => { e.preventDefault(); closeMenu(); });       // an outside tap only closes the menu
+addEventListener("keydown", e => { if (e.key === "Escape" && menu.style.display === "block") closeMenu(); });
+const soon = what => () => pill(`${what}: not in the mockup`);
+function setMenu(x) {
+  const k = D.sets.indexOf(x);
+  return [
+    { label: "Add or remove songs…", run: () => openPicker(x) },
+    { label: "Select slots", run: () => startSel(x.id) },
+    { label: "Add an empty slot", run: () => change(`Set ${k + 1}: slot added`, () => x.slots.push(null)) },
+    "-",
+    { label: "Move left", off: k === 0, run: () => change(`Set ${k + 1} is now Set ${k}`, () => { D.sets.splice(k, 1); D.sets.splice(k - 1, 0, x); }) },
+    { label: "Move right", off: k === D.sets.length - 1, run: () => change(`Set ${k + 1} is now Set ${k + 2}`, () => { D.sets.splice(k, 1); D.sets.splice(k + 1, 0, x); }) },
+    { label: "Close this column", run: () => { V.open[x.id] = false; save(); draw(); } },
+    { label: "Length and slots… (Setup)", run: () => openSetup(x.id) },
+    "-",
+    { label: "Delete set", tone: "bad", run: () => change(`Set ${k + 1} deleted`, () => D.sets.splice(k, 1)) },
+  ];
+}
+function stageMenu() {
+  return [
+    { label: "Add songs from the master list…", run: openAdder },
+    { label: "Select songs", run: () => startSel("stage") },
+    { label: "Close this column", run: () => { V.open.stage = false; save(); draw(); } },
+  ];
+}
+$("#showmore").onclick = e => openMenu(e.currentTarget, [
+  { label: "Open all columns", run: () => { V.open = { stage: true }; D.sets.forEach(x => V.open[x.id] = true); save(); draw(); } },
+  { label: "Close all but Staging", run: () => { V.open = { stage: true }; save(); draw(); } },
+  "-",
+  { label: "Rename", run: soon("Rename") }, { label: "Copy this show", run: soon("Copy") }, { label: "Save as template", run: soon("Save as template") },
+  "-",
+  { label: "Reset mockup", run: () => { hist.length = 0; D = fresh(); V = { open: { stage: true, a: true } }; SEL.col = null; save(); draw(); pill("Mockup reset"); } },
+  { label: "Delete show", tone: "bad", run: soon("Delete show") },
+]);
+$("#shows").onclick = soon("Shows list");
+
+/* ---------- select mode (per column; its bar sits inside the column) ---------- */
+function startSel(key) { SEL.col = key; SEL.ticks = new Set(); V.open[key] = true; save(); draw(); }
+function endSel() { SEL.col = null; SEL.ticks = new Set(); draw(); }
+function selBar(key) {
+  const bar = document.createElement("div"); bar.className = "selbar"; const n = SEL.ticks.size;
+  const btn = (t, run, off, cls) => { const b = document.createElement("button"); b.textContent = t; b.disabled = !!off; if (cls) b.className = cls; b.onclick = e => run(e.currentTarget); bar.appendChild(b); };
+  bar.innerHTML = `<span class="n">${n} selected</span>`;
+  const songsT = [...SEL.ticks].filter(t => typeof t === "number");
+  const setPick = (b, verb, fn) => openMenu(b, [{ head: verb }, ...D.sets.map((x, k) => ({ label: `Set ${k + 1}`, run: () => fn(x, k) }))]);
+  if (key === "stage") {
+    btn("All", () => { D.pool.forEach(s => SEL.ticks.add(s)); draw(); });
+    btn("Place in…", b => setPick(b, "Place in", (x, k) => change(`${n} placed in Set ${k + 1}`, () => songsT.forEach(s => toSetEnd(s, x)))), !n);
+    btn("Out of show", () => change(`${n} out of the show`, () => songsT.forEach(s => { unslot(s); D.pool.splice(D.pool.indexOf(s), 1); })), !n);
+  } else {
+    const x = setOf(key);
+    btn("All", () => { x.slots.forEach((s, i) => SEL.ticks.add(s == null ? "e" + i : s)); draw(); });
+    btn("Move to…", b => setPick(b, "Move to", (y, k) => change(`${songsT.length} moved to Set ${k + 1}`, () => songsT.forEach(s => toSetEnd(s, y)))), !songsT.length);
+    btn("To staging", () => change(`${songsT.length} back to staging`, () => songsT.forEach(unslot)), !songsT.length);
+    btn("Remove slots", () => change(`${n} slots removed`, () => { const ids = new Set([...SEL.ticks].map(t => typeof t === "number" ? x.slots.indexOf(t) : +t.slice(1))); x.slots = x.slots.filter((s, i) => !ids.has(i)); }), !n);
+  }
+  btn("Done", endSel, false, "main");
+  return bar;
+}
+
+/* ---------- dialogs: full screen, close on ×, Back, Esc ---------- */
+function openDlg(d) { if (!d.open) { d.showModal(); history.pushState({ dlg: d.id }, ""); } }
+document.querySelectorAll("dialog").forEach(d => {
+  d.querySelectorAll("[data-close]").forEach(b => b.onclick = () => history.back());
+  d.addEventListener("cancel", e => { e.preventDefault(); history.back(); });
+});
+addEventListener("popstate", () => document.querySelectorAll("dialog[open]").forEach(d => d.close()));
+
+/* Setup */
+let hiSet = null;
+function openSetup(id) { hiSet = id || null; drawSetup(); openDlg($("#setup")); if (id) requestAnimationFrame(() => { const r = $(`#setrows tr[data-id="${id}"]`); r && r.scrollIntoView({ block: "center" }); }); }
+$("#info").onclick = () => openSetup(); $("#stat").onclick = () => openSetup();
+function drawSetup() {
+  const tb = $("#setrows"); tb.innerHTML = "";
+  D.sets.forEach((x, k) => {
+    const tr = document.createElement("tr"); tr.dataset.id = x.id; if (x.id === hiSet) tr.className = "hi";
+    tr.innerHTML = `<td><b>Set ${k + 1}</b></td><td><span class="step"><button data-a="len-">−</button><b>${mss(x.len)}</b><button data-a="len+">+</button></span></td>
+      <td><span class="step"><button data-a="sl-">−</button><b>${x.slots.length}</b><button data-a="sl+">+</button></span></td><td><button data-a="del" aria-label="Delete Set ${k + 1}" style="border:0;background:none;color:var(--bad);font-size:20px;padding:4px 8px">×</button></td>`;
+    tr.querySelectorAll("button").forEach(b => b.onclick = () => {
+      const a = b.dataset.a;
+      if (a === "len-") change(`Set ${k + 1}: ${mss(x.len - 60)}`, () => x.len = Math.max(300, x.len - 60));
+      if (a === "len+") change(`Set ${k + 1}: ${mss(x.len + 60)}`, () => x.len += 60);
+      if (a === "sl+") change(`Set ${k + 1}: ${x.slots.length + 1} slots`, () => x.slots.push(null));
+      if (a === "sl-") { if (x.slots[x.slots.length - 1] != null) pill("The last slot has a song: move it first"); else change(`Set ${k + 1}: ${x.slots.length - 1} slots`, () => x.slots.pop()); }
+      if (a === "del") change(`Set ${k + 1} deleted`, () => D.sets.splice(k, 1));
+    });
+    tb.appendChild(tr);
+  });
+}
+$("#addset2").onclick = () => addSet();
+
+/* The tick list: Add or remove (a set), Add songs (staging). Countdown line above Save. */
+let PK = null;
+const words = q => q.toLowerCase().split(",").map(s => s.trim()).filter(Boolean);
+const hit = (s, ws) => !ws.length || ws.some(w => s.t.toLowerCase().includes(w));
+function openPicker(x) {
+  PK = { mode: "set", x, ticked: x.slots.filter(s => s != null), was: new Set(x.slots.filter(s => s != null)) };
+  $("#pktitle").textContent = `Set ${numOf(x.id)}: add or remove`; $("#pksearch").value = ""; drawPicker(); openDlg($("#picker"));
+}
+function openAdder() {
+  PK = { mode: "pool", ticked: [] };
+  $("#pktitle").textContent = "Add songs to the show"; $("#pksearch").value = ""; drawPicker(); openDlg($("#picker"));
+}
+function drawPicker() {
+  const l = $("#pklist"), ws = words($("#pksearch").value); l.innerHTML = "";
+  const src = PK.mode === "set" ? D.pool : SONGS.map(s => s.id).filter(id => !D.pool.includes(id));
+  // which ticked songs would spill past the empty slots (tick order) -> Over
+  let over = new Set();
+  if (PK.mode === "set") {
+    const kept = PK.ticked.filter(s => PK.was.has(s)).length, room = PK.x.slots.length - kept;
+    PK.ticked.filter(s => !PK.was.has(s)).forEach((s, i) => { if (i >= room) over.add(s); });
+  }
+  src.forEach(sid => {
+    const s = SONGS[sid]; if (!hit(s, ws)) return;
+    const on = PK.ticked.includes(sid), w = where(sid), elsewhere = PK.mode === "set" && w && w.x !== PK.x;
+    const r = document.createElement("div"); r.className = "pick" + (on ? " on" : ""); r.dataset.sid = sid;
+    r.innerHTML = `<span class="box"></span><span class="t"><b>${s.t}</b><small>${mss(s.len)}${elsewhere ? " · " + label(sid) + " (ticking moves it)" : ""}</small></span>${over.has(sid) ? `<span class="over-tag">Over</span>` : ""}`;
+    r.onclick = () => { const i = PK.ticked.indexOf(sid); if (i >= 0) PK.ticked.splice(i, 1); else PK.ticked.push(sid); drawPicker(); };
+    l.appendChild(r);
+  });
+  if (!l.children.length) l.innerHTML = `<p class="mut">${src.length ? "No match." : "Every song in the master list is already in the show."}</p>`;
+  const c = $("#pkcount");
+  if (PK.mode === "pool") { c.textContent = `${PK.ticked.length} to add`; return; }
+  const x = PK.x, secs = PK.ticked.reduce((a, s) => a + SONGS[s].len, 0), n = PK.ticked.length, slots = x.slots.length;
+  const ds = n - slots, dt = secs - x.len;
+  if (ds === 0 && Math.abs(dt) <= RANGE) c.textContent = "Slots full · on time";
+  else if (ds <= 0) c.innerHTML = `${ds < 0 ? "−" + -ds + " songs" : "Slots full"} · ${dt < 0 ? "−" + mss(-dt) : `<span class="over">+${mss(dt)}</span>`}`;
+  else c.innerHTML = `<span class="over">+${ds} songs · ${dt < 0 ? "−" + mss(-dt) : "+" + mss(dt)}</span>`;
+}
+$("#pksearch").addEventListener("input", drawPicker);
+$("#pksave").onclick = () => {
+  const p = PK; history.back();
+  if (p.mode === "pool") { if (p.ticked.length) change(`${p.ticked.length} added to the show`, () => D.pool.push(...p.ticked)); return; }
+  const x = p.x, keep = new Set(p.ticked);
+  change(`Set ${numOf(x.id)} updated`, () => {
+    x.slots = x.slots.map(s => s != null && !keep.has(s) ? null : s);       // unticked: slot left empty, song stays in staging
+    p.ticked.filter(s => !p.was.has(s)).forEach(s => toSetEnd(s, x));
+  });
+};
+
+/* Stage: plain set tabs, one list */
+let stageSet = 0;
+$("#stagebtn").onclick = () => { drawStage(); openDlg($("#stagev")); };
+function drawStage() {
+  const t = $("#stabs"); t.innerHTML = "";
+  D.sets.forEach((x, k) => { const b = document.createElement("button"); b.textContent = `Set ${k + 1}`; b.className = k === stageSet ? "on" : ""; b.onclick = () => { stageSet = k; drawStage(); }; t.appendChild(b); });
+  const x = D.sets[stageSet]; $("#slist").innerHTML = x ? x.slots.map((s, i) => s == null ? "" : `<div class="srow"><i>${i + 1}</i><b>${SONGS[s].t}</b></div>`).join("") : "";
+}
+
+/* ---------- gestures in the columns (the app's construct profile) ----------
+   hold 350 ms, 10 px slop, then move = drag · sideways past the slop = swipe left (not from the 24 px screen edges);
+   completes past 40% of the row or on a flick (300 px/s past 10%) · a vertical move = the column scrolls ·
+   after any gesture the next click is eaten · in select mode a tap ticks and nothing else happens. */
+const SWIPE = { staged: { label: "Out of show", run: sid => change(`${SONGS[sid].t}: out of the show`, () => { unslot(sid); D.pool.splice(D.pool.indexOf(sid), 1); }) },
+  slotted: { label: "To staging", run: sid => { const l = label(sid); change(`${SONGS[sid].t}: back to staging (${l} empty)`, () => unslot(sid)); } },
+  empty: { label: "Remove slot", run: (sid, x, i) => change(`Set ${numOf(x.id)}: slot #${i + 1} removed`, () => x.slots.splice(i, 1)) } };
+let G = null, dropAt = 0, ghost = $("#ghost"), raf = 0, aim = null;
+const guard = () => Date.now() - dropAt < 400;
+document.addEventListener("click", e => { if (guard() && e.target.closest("#board, #tabs")) { e.stopPropagation(); e.preventDefault(); } }, true);
+function rowInfo(r) { const c = r.closest(".col"); return { col: c, key: c.dataset.key, x: setOf(c.dataset.key), kind: r.dataset.kind, sid: r.dataset.sid != null ? +r.dataset.sid : null, i: +r.dataset.i }; }
+function begin(r, x, y, touch) {
+  G = { r, x0: x, y0: y, t0: performance.now(), touch, phase: "wait", info: rowInfo(r) };
+  if (SEL.col) return;                                   // select mode: taps only
+  if (G.info.kind !== "empty") G.ht = setTimeout(() => lift(x, y), 350);
+}
+function move(x, y, e) {
+  if (!G) return;
+  const dx = x - G.x0, dy = y - G.y0;
+  if (G.phase === "drag") { e && e.cancelable && e.preventDefault(); follow(x, y); return; }
+  if (G.phase === "swipe") { e && e.cancelable && e.preventDefault(); G.dx = Math.min(0, dx); G.r.style.transform = `translateX(${G.dx}px)`; return; }
+  if (G.phase !== "wait" || Math.hypot(dx, dy) < 10) return;
+  clearTimeout(G.ht);
+  if (!SEL.col && G.touch && Math.abs(dx) > Math.abs(dy) && dx < 0 && G.x0 > 24 && G.x0 < innerWidth - 24) {
+    G.phase = "swipe"; G.r.classList.add("sw");
+    const wrap = document.createElement("div"); wrap.className = "rowwrap"; G.r.before(wrap); wrap.appendChild(G.r);
+    const u = document.createElement("div"); u.className = "under"; u.textContent = SWIPE[G.info.kind].label; wrap.prepend(u);
+    e && e.cancelable && e.preventDefault(); move(x, y, e);
+  } else G.phase = "scroll";
+}
+function end(x, y) {
+  if (!G) return; const g = G; G = null; clearTimeout(g.ht);
+  if (g.phase === "drag") return drop();
+  if (g.phase === "swipe") {
+    dropAt = Date.now();
+    const w = g.r.offsetWidth, dist = -(g.dx || 0), v = dist / Math.max(1, performance.now() - g.t0) * 1000;
+    g.r.classList.remove("sw");
+    if (dist > w * .4 || (v > 300 && dist > w * .1)) {
+      g.r.style.transform = `translateX(${-w}px)`;
+      setTimeout(() => SWIPE[g.info.kind].run(g.info.sid, g.info.x, g.info.i), 160);
+    } else { g.r.style.transform = ""; setTimeout(() => { const wr = g.r.parentElement; if (wr && wr.classList.contains("rowwrap")) { wr.before(g.r); wr.remove(); } }, 200); }
+    return;
+  }
+  if (g.phase === "wait") tap(g);
+}
+function tap(g) {
+  if (guard()) return;
+  const { info } = g;
+  if (SEL.col) {
+    if (info.key !== SEL.col) return;
+    const t = info.kind === "empty" ? "e" + info.i : info.sid;
+    SEL.ticks.has(t) ? SEL.ticks.delete(t) : SEL.ticks.add(t); drawBoard(); return;
+  }
+  if (info.kind === "empty") openMenu(g.r, [{ head: `Set ${numOf(info.x.id)}, slot #${info.i + 1}` },
+    { label: "Fill from staging…", run: () => openPicker(info.x) },
+    { label: "Remove slot", run: () => SWIPE.empty.run(null, info.x, info.i) }]);
+}
+function lift(x, y) {
+  if (!G) return; G.phase = "drag"; DR = G;
+  G.r.classList.add("held"); ghost.textContent = SONGS[G.info.sid].t; ghost.style.display = "block";
+  try { navigator.vibrate && navigator.vibrate(15); } catch (e) {}
+  follow(x, y); raf = requestAnimationFrame(edge);
+}
+let last = { x: 0, y: 0 }, DR = null;
+function clearAim() { if (aim) aim.el.classList.remove("aim", "before", "after", "on"); aim = null; }
+function target(x, y) {
+  const t = document.elementFromPoint(x, y); if (!t || !DR) return null;
+  const fromSet = DR.info.kind === "slotted";
+  const row = t.closest(".col[data-set] .row");
+  if (row) {
+    const c = row.closest(".col"), xs = setOf(c.dataset.key), i = +row.dataset.i;
+    if (row.dataset.kind === "empty") return { el: row, x: xs, j: i, cls: "on" };
+    const r = row.getBoundingClientRect(), after = y > r.top + r.height / 2;
+    return { el: row, x: xs, i: i + (after ? 1 : 0), cls: after ? "after" : "before" };
+  }
+  const set = t.closest(".col[data-set], .tab[data-set]");
+  if (set) return { el: set, x: setOf(set.dataset.set || set.dataset.key), cls: "aim" };
+  const stg = fromSet && t.closest(".col[data-stage], .tab[data-stage]");
+  if (stg) return { el: stg, stage: true, cls: "aim" };
+  return null;
+}
+function follow(x, y) {
+  last = { x, y }; ghost.style.left = x + "px"; ghost.style.top = y + "px";
+  const a = target(x, y);
+  if (aim && a && aim.el === a.el && aim.cls === a.cls) { aim = a; return; }
+  clearAim(); aim = a; if (aim) aim.el.classList.add(aim.cls);
+}
+function edge() {
+  if (!DR) return;
+  const { x, y } = last, t = document.elementFromPoint(x, y), cb = t && t.closest(".cb");
+  if (cb && cb.scrollHeight > cb.clientHeight + 2) {
+    const r = cb.getBoundingClientRect(), zone = 44, d = y < r.top + zone ? -1 : y > r.bottom - zone ? 1 : 0;
+    if (d) { cb.scrollBy(0, d * Math.ceil(10 * (1 - Math.max(0, d < 0 ? y - r.top : r.bottom - y) / zone)) + d); follow(x, y); }
+  }
+  const b = $("#board"), br = b.getBoundingClientRect(), zone = 30;
+  if (y > br.top && y < br.bottom) { const d = x < br.left + zone ? -1 : x > br.right - zone ? 1 : 0; if (d) { b.scrollBy(d * 9, 0); follow(x, y); } }
+  raf = requestAnimationFrame(edge);
+}
+function drop() {
+  cancelAnimationFrame(raf); ghost.style.display = "none"; dropAt = Date.now();
+  document.querySelectorAll(".held").forEach(r => r.classList.remove("held"));
+  const sid = DR.info.sid, a = aim; clearAim(); DR = null;
+  if (!a) return;
+  if (a.stage) return change(`${SONGS[sid].t}: back to staging`, () => unslot(sid));
+  const w = where(sid);
+  if (a.j == null && a.i == null && w && w.x === a.x) return pill(`Already in Set ${numOf(a.x.id)}`);
+  change("", () => { if (a.j != null) toSlot(sid, a.x, a.j); else if (a.i != null) insertAt(sid, a.x, a.i); else toSetEnd(sid, a.x); });
+  $("#pilltext").textContent = `${SONGS[sid].t} → ${label(sid)}`;
+  document.querySelectorAll(`[data-set="${a.x.id}"], [data-key="${a.x.id}"]`).forEach(e => e.classList.add("flash"));
+}
+// touch: a blocking touchmove listener from the start, so the phone's Chrome waits for us (the app's 8050b52 lesson)
+const ROW = "#board .row[data-kind]";
+document.addEventListener("touchstart", e => { const r = e.target.closest(ROW); if (!r || e.touches.length > 1) { G = null; return; } begin(r, e.touches[0].clientX, e.touches[0].clientY, true); }, { passive: true });
+document.addEventListener("touchmove", e => { if (G) move(e.touches[0].clientX, e.touches[0].clientY, e); }, { passive: false });
+document.addEventListener("touchend", e => { if (G) { const t = e.changedTouches[0]; end(t.clientX, t.clientY); } });
+document.addEventListener("touchcancel", () => { if (G && G.phase === "drag") drop(); if (G) clearTimeout(G.ht); G = null; });
+document.addEventListener("contextmenu", e => { if (e.target.closest(ROW)) e.preventDefault(); });
+// mouse, for a desktop look (hold and drag; tap)
+let touchAt = 0; document.addEventListener("touchstart", () => touchAt = Date.now(), { passive: true, capture: true });
+document.addEventListener("mousedown", e => { if (Date.now() - touchAt < 1000 || e.button) return; const r = e.target.closest(ROW); if (r) begin(r, e.clientX, e.clientY, false); });
+document.addEventListener("mousemove", e => { if (Date.now() - touchAt < 1000) return; if (G) move(e.clientX, e.clientY, e); });
+document.addEventListener("mouseup", e => { if (Date.now() - touchAt < 1000) return; if (G) end(e.clientX, e.clientY); });
+
+draw();
+</script>
+</body></html>
