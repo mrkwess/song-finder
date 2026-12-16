@@ -91,7 +91,10 @@ button.sm.on{background:var(--soft);border-color:var(--acc);color:var(--acc);fon
 .ghost{position:fixed;left:0;top:0;z-index:50;pointer-events:none;background:var(--s);border:1px solid var(--acc);border-radius:8px;box-shadow:0 10px 28px rgba(0,0,0,.28);opacity:.96;margin:0}
 .lifted{opacity:.3}.dropline{height:3px;background:var(--acc);border-radius:2px;margin:-1px 0}
 .dropfill{outline:2px dashed var(--acc);outline-offset:-2px;background:var(--soft)}.drop{min-height:6px;border-radius:8px;position:relative}.drop.dropon{outline:2px dashed var(--acc);background:var(--soft)}.droptip{margin:6px 0;font-size:13px}
-.setnums{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin:8px 0 2px}.setnums label{display:inline-flex;gap:6px;align-items:center;margin:0;font-size:14px;color:var(--mut)}
+.setnums{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin:8px 0 2px}.setnums label,.setnums .pk{display:inline-flex;gap:6px;align-items:center;margin:0;font-size:14px;color:var(--mut)}
+/* behind ?wt: pickers are columns side by side, caption above, unit below (Dec 16). Captions are plain text in a .pk, not <label>s (tidier; the roller acts on press, so a label never pressed it) */
+body.wtapp .setnums{align-items:flex-start;gap:8px 10px}body.wtapp .setnums .pk{flex-direction:column;gap:2px;font-size:13px}body.wtapp .setnums .pk.sep{border-left:1px solid var(--line);padding-left:10px}
+body.wtapp .setnums .pk>.unit{font-size:12px}.frac{display:flex;align-items:center;gap:4px}.frac>.slash{font-size:22px;color:var(--mut)}.frac.na .roller:last-child{opacity:.35;pointer-events:none}
 .roller .rb{background:var(--bg);color:var(--ink);border:1px solid var(--line)}.roller .rv{color:var(--ink);font-size:16px}.roller .rin{background:var(--bg);color:var(--ink);border:1px solid var(--acc);border-radius:6px}
 .setgrid{margin-top:4px}
 .box.sheet.dropon{box-shadow:0 -6px 22px rgba(0,0,0,.18),inset 0 0 0 2px var(--acc)}
@@ -130,12 +133,12 @@ body.wt{height:100dvh;overflow:hidden;display:flex;flex-direction:column}body.wt
 <dialog id="dlg" autofocus tabindex="-1"></dialog>
 <!-- ?v= is the release number, the same as the cache name in sw.js (setbuilder-vNN): a new number means new file addresses,
      so no cache can serve an old copy. Bump both on every change (lab/tests/sw_fresh.py checks they match). -->
-<script src="../filter.js?v=43"></script>
-<script src="../gestures.js?v=43"></script>
-<script src="../roller.js?v=43"></script>
-<script src="../box.js?v=43"></script>
-<script src="../layout.js?v=43"></script>
-<script src="../icons.js?v=43"></script>
+<script src="../filter.js?v=44"></script>
+<script src="../gestures.js?v=44"></script>
+<script src="../roller.js?v=44"></script>
+<script src="../box.js?v=44"></script>
+<script src="../layout.js?v=44"></script>
+<script src="../icons.js?v=44"></script>
 <script>
 "use strict";
 /* ======================================================================================================
@@ -534,7 +537,7 @@ function newShow(stage){
     check.className = "fitline " + (brk < 0 ? "over" : brk < 5 && nb ? "under" : "mut");
     check.textContent = `${plural(S.length, "set")} = ${music} min of music · ${S.map(x => Math.floor(x["Target (min)"] * 60 / slotTime(30))).join(" + ")} slots at 4:00 a song · ` +
       (brk < 0 ? `${-brk * (nb || 1)} min more than the show` : nb ? `${plural(nb, "break")} of ${mmss(brk * 60)}` : `${brk} min to spare`); };
-  const showRoll = () => roll(st.show, { min:0, max:600, step:5, label:"Show length in minutes", onChange:v => { st.show = v; st.auto = false; paintCheck(); } });
+  const showRoll = () => roll(st.show, { min:0, max:600, step:5, label:"Show length in minutes", onChange:v => { st.show = v; st.auto = false; paintCheck(); }, ...(WT() ? HMM : {}) });
   let showBox = el("span", null, showRoll());
   const reShow = () => { if (st.auto){ st.show = autoShow(shapeOf()); showBox.replaceChildren(showRoll()); } paintCheck(); };
   const opt = (key, title, hint) => { const r = el("div", { class:"row tap" + (st.pick === key ? " picked" : ""), onclick:() => { st.pick = key; paint(); } }, el("div", { class:"t" }, el("b", null, title), el("small", null, hint)));
@@ -546,10 +549,13 @@ function newShow(stage){
           el("div", { class:"t" }, el("b", null, t.Name || "(unnamed template)"), el("small", null, T.map(x => num(x["Target (min)"], 0) + " min").join(" + ") || "no sets")),
           el("button", { type:"button", class:"sm", "aria-label":"Delete template " + t.Name, onclick:e => { e.stopPropagation(); if (confirm(`Delete the template "${t.Name}"? Shows made from it keep their sets.`)){ dropShowRows(t["Show ID"]); closeDlg(); newShow(stage); } } }, "✕")); }))) : null,
     st.pick ? null : el("div", { class:"setnums", style:"margin-top:10px" },
-      el("label", null, roll(st.sets, { min:1, max:6, label:"Number of sets", onChange:v => { st.sets = v; reShow(); } }), "sets of"),
-      el("label", null, roll(st.len, { min:5, max:240, label:"Minutes per set", onChange:v => { st.len = v; reShow(); } }), "min"),
-      el("label", null, "±", roll(st.flex, { min:0, max:30, label:"Range in minutes, 0 means strict", onChange:v => { st.flex = v; reShow(); } }), "min")),
-    el("div", { class:"setnums" }, el("label", null, "Show length", showBox, "min")), check,
+      ...(WT() ? [el("span", { class:"pk" }, "Sets", roll(st.sets, { min:1, max:6, label:"Number of sets", onChange:v => { st.sets = v; reShow(); } }), el("span", { class:"unit" }, " ")),
+        el("span", { class:"pk sep" }, "Length", roll(st.len, { min:5, max:240, label:"Minutes per set", onChange:v => { st.len = v; reShow(); } }), el("span", { class:"unit" }, "min")),
+        el("span", { class:"pk" }, "±", roll(st.flex, { min:0, max:30, label:"Range in minutes, 0 means strict", onChange:v => { st.flex = v; reShow(); } }), el("span", { class:"unit" }, "min"))]
+      : [el("span", { class:"pk" }, roll(st.sets, { min:1, max:6, label:"Number of sets", onChange:v => { st.sets = v; reShow(); } }), "sets of"),
+        el("span", { class:"pk" }, roll(st.len, { min:5, max:240, label:"Minutes per set", onChange:v => { st.len = v; reShow(); } }), "min"),
+        el("span", { class:"pk" }, "±", roll(st.flex, { min:0, max:30, label:"Range in minutes, 0 means strict", onChange:v => { st.flex = v; reShow(); } }), "min")])),
+    el("div", { class:"setnums" }, WT() ? el("span", { class:"pk" }, "Show", showBox, el("span", { class:"unit" }, "h:mm")) : el("span", { class:"pk" }, "Show length", showBox, "min")), check,
     st.pick ? null : el("label", { class:"fline ftoggle", style:"margin-top:8px" }, el("input", { type:"checkbox", checked:st.save, onchange:e => { st.save = e.target.checked; paint(); } }), "Also save this shape as a template"),
     st.save && !st.pick ? el("input", { value:st.tname, placeholder:"Template name, e.g. Pub night: 3 × 45", "aria-label":"Template name", oninput:e => { st.tname = e.target.value; } }) : null].filter(Boolean));
     paintCheck(); }
@@ -651,16 +657,35 @@ function song(app){
     change({ action:"upsert", tab:"Details", key:["Entry ID"], rows:[row] }, "det:" + s.key); reindex(); };
   let energy = d.Energy || ""; const eseg = el("span", { class:"seg" }); const paintE = () => { eseg.replaceChildren(...[1, 2, 3, 4, 5].map(n => el("button", { type:"button", class:String(n) === String(energy) ? "on" : "", onclick:() => { energy = String(energy) === String(n) ? "" : String(n); paintE(); save(); } }, n))); }; paintE();
   // tap tempo: tap along; it averages the last few taps and resets after a 3.5-second pause (20 bpm is 3 s a beat; Dec 16, Yes: slow tempos never registered at 2 s); a tempo shows from the 2nd tap
-  let taps = []; const tapb = el("button", { type:"button", onclick:() => { const t = performance.now(); if (taps.length && t - taps.at(-1) > 3500) taps = []; taps.push(t); taps = taps.slice(-8);
-    if (taps.length >= 2){ const iv = (taps.at(-1) - taps[0]) / (taps.length - 1); f.Tempo.value = Math.round(60000 / iv); tapb.textContent = "Tap (" + f.Tempo.value + ")"; save(); } else tapb.textContent = "Tap…"; } }, "Tap");
+  let taps = [], tempoPick = null; const tapb = el("button", { type:"button", onclick:() => { const t = performance.now(); if (taps.length && t - taps.at(-1) > 3500) taps = []; taps.push(t); taps = taps.slice(-8);
+    if (taps.length >= 2){ const iv = (taps.at(-1) - taps[0]) / (taps.length - 1), bpm = Math.round(60000 / iv);
+      if (tempoPick){ tempoPick.set(bpm); tapb.textContent = "Tap " + "•".repeat(Math.min(taps.length, 4)); return; }   // the wheel follows and saves once the taps stop
+      f.Tempo.value = bpm; tapb.textContent = "Tap (" + f.Tempo.value + ")"; save(); } else tapb.textContent = tempoPick ? "Tap •" : "Tap…"; } }, "Tap");
+  /* Tempo and Meter as pickers (Dec 16, behind ?wt). Tempo: unset until touched, the roll starts at 90. Meter: beats (1–32, or N/A below 1)
+     over a note value (1–64); no text box left for the phone to autofill. Text in the sheet that isn't a meter is shown, never overwritten unasked. */
+  let pickRow = null;
+  if (WT()){ f.Tempo = el("input", { type:"hidden", value:d.Tempo || "" }); f.Meter = el("input", { type:"hidden", value:d.Meter || "" });
+    const tv = parseFloat(d.Tempo);
+    tempoPick = roll(isFinite(tv) ? Math.round(tv) : null, { start:90, min:20, max:300, label:"Tempo in beats per minute", onChange:v => { f.Tempo.value = String(v); save(); } });
+    const mt = String(d.Meter || "").trim(), mm = mt.match(/^(\d+)\s*\/\s*(\d+)$/), na = /^n\/?a$/i.test(mt), NOTES = [1, 2, 4, 8, 16, 32, 64];
+    const ok = na || (mm && NOTES.includes(+mm[2])), beats = ["N/A", ...Array.from({ length:Math.max(32, mm ? +mm[1] : 0) }, (_, i) => i + 1)];
+    const frac = el("div", { class:"frac" + (na ? " na" : ""), "data-meter":"" });
+    const write = () => { const tp = topP.value(); f.Meter.value = tp === "N/A" ? "N/A" : `${tp}/${botP.value() ?? 4}`; frac.classList.toggle("na", tp === "N/A"); odd && odd.remove(); save(); };
+    const topP = roll(ok ? (na ? "N/A" : +mm[1]) : null, { values:beats, start:4, label:"Meter: beats per bar", onChange:() => { if (botP.value() == null) botP.set(4); write(); } });
+    const botP = roll(ok && !na ? +mm[2] : null, { values:NOTES, start:4, label:"Meter: note value", onChange:() => { if (topP.value() == null) topP.set(4); write(); } });
+    frac.append(topP, el("span", { class:"slash" }, "/"), botP);
+    const odd = mt && !ok ? el("p", { class:"hint", "data-oddmeter":"" }, `In your sheet: “${mt}”. Pick a meter to replace it.`) : null;
+    pickRow = el("div", null, el("div", { class:"setnums" }, el("div", { class:"pk", "data-pick":"tempo" }, "Tempo", tempoPick, el("span", { class:"mut unit" }, "bpm"), tapb),
+      el("div", { class:"pk sep", "data-pick":"meter" }, "Meter", frac)), odd); }
   const meas = MEAS.get(s.key);
   const fld = (label, node, hint) => el("div", null, el("label", null, label), node, hint ? el("p", { class:"hint" }, hint) : null);
   const ta = (k, ph) => (f[k] = el("textarea", { placeholder:ph }, d[k] || ""));
   app.append(el("div", { class:"top" }, back(view.from && view.from.v === "show" ? (WT() ? "Work Bench" : "Show") : WT() ? "Song List" : "Songs", view.from || { v:"library" }), el("h1", null, s.title)),
     el("div", { class:"card" }, s.writers ? el("p", { class:"mut", style:"margin:0 0 10px" }, s.writers) : null,
-      el("div", { class:"grid" }, fld("Key(s)", inp("Key", { placeholder:"E, or C / G" })),
+      pickRow ? el("div", { class:"grid" }, fld("Key(s)", inp("Key", { placeholder:"E, or C / G" })), fld("Feel", inp("Feel", { list:"feels", placeholder:"straight" }))) : null, pickRow,
+      el("div", { class:"grid" }, ...(pickRow ? [] : [fld("Key(s)", inp("Key", { placeholder:"E, or C / G" })),
         fld("Tempo (bpm)", el("div", { class:"top", style:"flex-wrap:nowrap" }, inp("Tempo", { inputmode:"numeric" }), tapb)),
-        fld("Meter", inp("Meter", { list:"meters", placeholder:"4/4" })), fld("Feel", inp("Feel", { list:"feels", placeholder:"straight" })),
+        fld("Meter", inp("Meter", { list:"meters", placeholder:"4/4" })), fld("Feel", inp("Feel", { list:"feels", placeholder:"straight" }))]),
         fld("Duration (m:ss)", inp("Duration", { placeholder:"4:10" }), meas ? "Measured: " + mmss(meas.s) + ` over ${meas.n} run${meas.n === 1 ? "" : "s"} (${meas.from}), changeover included` : null)),
       el("div", { style:"margin-top:10px" }, el("label", null, "Energy (1 calm – 5 all-out)"), eseg)),
     el("datalist", { id:"meters" }, ["4/4", "3/4", "6/8", "12/8", "2/4", "5/4", "2/2"].map(x => el("option", { value:x }))),
@@ -688,11 +713,14 @@ function normalizeSets(id){ const S = setsOf(id); if ([...S].sort((a, b) => +a.S
 // The show's own fields (set once; they live in Setup)
 function showFields(id){ const sh = showOf(id), gap = num(sh["Gap (sec)"], 30);
   const upd = (k, v) => { const n = { ...showOf(id), [k]:v }; saveShow(n); reindex(); render(); };
+  const lenPick = ["Show length (min)", (x = {}) => roll(num(sh["Length (min)"], 0), { min:0, max:600, step:5, label:"Show length in minutes", onChange:v => upd("Length (min)", String(v)), ...x })];
+  const gapPick = ["Gap between songs (sec)", () => roll(gap, { min:0, max:300, step:5, label:"Gap between songs in seconds", onChange:v => { saveShow({ ...showOf(id), "Gap (sec)":String(v) }); editIndex(id, (S, L) => S.forEach(st => refitEmpty(id, L, +st.Set, num(st["Target (min)"], 0), v))); } })];
   const fi = (label, k, props) => el("div", null, el("label", null, label), el("input", { value:sh[k] || "", ...props, onchange:e => upd(k, e.target.value.trim()) }));
   return [el("div", { class:"grid", style:"margin-top:6px" }, fi("Name", "Name"), el("div", null, el("label", null, "Type"), el("select", { onchange:e => upd("Type", e.target.value) },
       ["show", "rehearsal"].map(t => el("option", { value:t, selected:(sh.Type || "show") === t }, t)))),
-      fi("Date", "Date", { type:"date" }), fi("Start", "Start", { type:"time" }), el("div", null, el("label", null, "Show length (min)"), roll(num(sh["Length (min)"], 0), { min:0, max:600, step:5, label:"Show length in minutes", onChange:v => upd("Length (min)", String(v)) })),
-      el("div", null, el("label", null, "Gap between songs (sec)"), roll(gap, { min:0, max:300, step:5, label:"Gap between songs in seconds", onChange:v => { saveShow({ ...showOf(id), "Gap (sec)":String(v) }); editIndex(id, (S, L) => S.forEach(st => refitEmpty(id, L, +st.Set, num(st["Target (min)"], 0), v))); } }))),
+      fi("Date", "Date", { type:"date" }), fi("Start", "Start", { type:"time" }), ...(WT() ? [] : [lenPick, gapPick].map(([cap, r]) => el("div", null, el("label", null, cap), r())))),
+    WT() ? el("div", { class:"setnums" }, el("span", { class:"pk" }, "Show", lenPick[1](HMM), el("span", { class:"mut unit" }, "h:mm")),
+      el("span", { class:"pk" }, "Gap", gapPick[1](), el("span", { class:"mut unit" }, "sec"))) : null,
     el("div", { style:"margin-top:10px" }, el("label", null, "Context: the room, the energy, anything that shapes this show"), el("textarea", { style:"min-height:60px;font:inherit", onchange:e => upd("Context", e.target.value.trim()) }, sh.Context || "")),
     el("p", { class:"hint" }, "Song times: measured from your Next taps when there are 2 or more runs (changeover included); otherwise typed duration plus the gap; otherwise a 4:00 guess. An empty slot counts as 4:00 until a song fills it.")];
 }
@@ -707,9 +735,9 @@ function setupDlg(id, hi){ const d = $("dlg"), keep = d.open && d.querySelector(
     return el("div", { class:"setrow" + (hi === no ? " hi" : ""), "data-setrow":no },
       el("div", { class:"top", style:"margin:0" }, el("b", { style:"flex:1" }, Box.mark(no), setName(id, no)), el("span", { class:"mut" }, `${list.filter(x => x["Entry ID"]).length}/${list.length} filled`),
         el("button", { type:"button", class:"sm", "aria-label":`Delete Set ${no}`, style:"color:var(--bad);border:0;background:none;font-size:20px;padding:2px 6px", onclick:() => { deleteSets(id, [no]); again(); } }, "×")),
-      el("div", { class:"setnums" }, el("label", null, "Length", setLenRoll(id, no, num(st["Target (min)"], 0), gap, again), el("span", { class:"mut" }, "min")),
-        el("label", null, "±", setFlexRoll(id, no, num(st["Flex (min)"], 0), again), el("span", { class:"mut" }, "min")),
-        el("label", null, "Slots", setSlotsRoll(id, no, list.length, again)))); };
+      el("div", { class:"setnums" }, el("span", { class:"pk" }, "Length", setLenRoll(id, no, num(st["Target (min)"], 0), gap, again), el("span", { class:"mut unit" }, "min")),
+        el("span", { class:"pk" }, "±", setFlexRoll(id, no, num(st["Flex (min)"], 0), again), el("span", { class:"mut unit" }, "min")),
+        el("span", { class:"pk sep" }, "Slots", setSlotsRoll(id, no, list.length, again)))); };
   const box = el("div", { class:"setup full" }, el("h2", { style:"margin:0 40px 6px 0" }, "Setup"),
     el("h3", null, "Show"), ...showFields(id),
     el("h3", null, "Sets"),
@@ -943,8 +971,10 @@ function fitCount(id, no, target, gap, L){ const rows = (L || slotsOf(id)).filte
   const used = rows.reduce((a, x) => a + songTime(x["Entry ID"], gap).s, 0); return rows.length + Math.max(0, Math.floor((target * 60 - used) / slotTime(gap))); }
 // a set with no songs yet re-fits its slots to its length; a set with songs is left alone (it gets a Fit suggestion instead)
 function refitEmpty(id, L, no, target, gap){ if (!L.some(x => +x.Set === no && x["Entry ID"])) resizeSlots(id, L, no, fitCount(id, no, target, gap, L)); }
-// a number roller in the set builder's style
-const roll = (value, o) => Roller.make({ value, ...o });
+// a number roller in the set builder's style; behind ?wt every picker is the column wheel (Dec 16, Yes: "everywhere there's a picker")
+const roll = (value, o) => Roller.make({ value, ...(WT() ? { layout:"column" } : {}), ...o });
+// a length in minutes shown as h:mm (show lengths behind ?wt); typing "3:10" or "190" both work
+const HMM = { width:3, format:m => `${Math.floor(m / 60)}:${String(m % 60).padStart(2, "0")}`, parse:t => { const [h, m] = String(t).split(":"); const n = m == null ? +h : +h * 60 + +m; return isFinite(n) ? n : null; } };
 function slotRow(id, no, s, i, n, gap){
   const sg = BYKEY.get(s["Entry ID"]), tgt = [s["Tempo target"], s["Energy target"] ? "E" + s["Energy target"] : ""].filter(Boolean).join(" ");
   const move = d => editIndex(id, (S, L) => { const mine = L.filter(x => +x.Set === no).sort((a, b) => a.Pos - b.Pos); const j = i + d; if (j < 0 || j >= mine.length) return;
