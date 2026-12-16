@@ -102,6 +102,8 @@ button.sm.on{background:var(--soft);border-color:var(--acc);color:var(--acc);fon
 .boxpick{width:28px;height:28px;margin:0 2px 0 8px;padding:0;border:2px solid var(--mut);border-radius:6px;background:var(--s);color:#fff;font-weight:700;flex:none}.boxpick[aria-pressed=true]{background:var(--acc);border-color:var(--acc)}
 [data-setbox]>.boxh{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}.boxh.dropon{background:var(--soft);box-shadow:inset 0 0 0 2px var(--acc);border-radius:10px}
 .showstat{display:flex;gap:12px;flex-wrap:wrap;align-items:baseline;font-size:14px;color:var(--mut);margin:-8px 2px 0}.showstat b{color:var(--ink)}
+body.wtapp .apps{display:none}.door{display:flex;align-items:baseline;gap:8px;cursor:pointer;background:var(--s,#fff);border:1px solid var(--line,#d9dfdb);border-radius:12px;padding:12px 14px;margin:12px 0}.door b{font-size:17px}.door .chev{font-size:24px;line-height:1;color:var(--mut);align-self:center}
+.wtname{flex:1;min-width:0;display:flex;flex-direction:column}.wtname small{font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);line-height:1.2}.wtname h1{flex:none}
 .top h1[title=Rename]{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .top button.info{border:0;background:none;font-size:21px;padding:2px;margin:0 -4px;color:var(--mut);flex:none}
 .setup{overflow-y:auto}.setup h3{font-size:13px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em;margin:16px 0 4px}
@@ -121,11 +123,11 @@ body.wt{height:100dvh;overflow:hidden;display:flex;flex-direction:column}body.wt
 <dialog id="dlg" autofocus tabindex="-1"></dialog>
 <!-- ?v= is the release number, the same as the cache name in sw.js (setbuilder-vNN): a new number means new file addresses,
      so no cache can serve an old copy. Bump both on every change (lab/tests/sw_fresh.py checks they match). -->
-<script src="../filter.js?v=28"></script>
-<script src="../gestures.js?v=28"></script>
-<script src="../roller.js?v=28"></script>
-<script src="../box.js?v=28"></script>
-<script src="../layout.js?v=28"></script>
+<script src="../filter.js?v=29"></script>
+<script src="../gestures.js?v=29"></script>
+<script src="../roller.js?v=29"></script>
+<script src="../box.js?v=29"></script>
+<script src="../layout.js?v=29"></script>
 <script>
 "use strict";
 /* ======================================================================================================
@@ -441,12 +443,34 @@ addEventListener("popstate", e => {
   if (DLG.backing){ DLG.backing = false; const q = DLG.queue; DLG.queue = []; for (const st of q) try { history.pushState(st, ""); } catch {} return; }
   const d = $("dlg"); if (d.open){ DLG.hist = false; if (!requestClose(true)){ DLG.hist = true; try { history.pushState({ ...view, dlg:1 }, ""); } catch {} } return; }
   view = e.state && !e.state.dlg ? e.state : e.state ? (({ dlg, ...v }) => v)(e.state) : { v:"home" }; lss("sb.view", view); render(); });
-function render(){ document.body.classList.toggle("stage", view.v === "stage"); if (view.v !== "show") document.body.classList.remove("wt"); const app = $("app"); app.replaceChildren(); document.documentElement.style.setProperty("--sheet-space", "0px");
+function render(){ document.body.classList.toggle("stage", view.v === "stage"); document.body.classList.toggle("wtapp", WT()); if (view.v !== "show") document.body.classList.remove("wt"); const app = $("app"); app.replaceChildren(); document.documentElement.style.setProperty("--sheet-space", "0px");
   try { ({ home, library, song, show, stage }[view.v] || home)(app); } catch (e){ console.error(e); app.append(el("div", { class:"card" }, "Something went wrong drawing this page: " + e.message + " ", el("button", { onclick:() => go({ v:"home" }) }, "Back to shows"))); }
   setWake(view.v === "stage"); if (view.v !== "show") paintSel(); }
 const back = (label, v) => el("button", { type:"button", onclick:() => go(v) }, "‹ " + label);
 
+function showRow(s){ const id = s["Show ID"], n = slotsOf(id).filter(x => +x.Set > 0 && x["Entry ID"]).length, st = poolOf(id).length, bad = setsOf(id).some(x => setIssues(id, +x.Set).warn.length);
+  return el("div", { class:"row tap" + (HSEL.on && HSEL.ids.has(id) ? " picked" : ""), "data-show":id, onclick:() => { if (!HSEL.on) return go({ v:"show", id });
+      HSEL.ids.has(id) ? HSEL.ids.delete(id) : HSEL.ids.add(id); render(); } }, el("div", { class:"t" }, el("b", null, s.Name || "(unnamed)", bad ? el("span", { class:"warnmark", title:"A set needs attention" }, " ⚠") : null),
+      el("small", null, [s.Type === "rehearsal" ? "Rehearsal" : "Show", s.Date, s.Start, s["Length (min)"] ? s["Length (min)"] + " min" : "", `${setsOf(id).length} set${setsOf(id).length === 1 ? "" : "s"}, ${n} placed, ${st} in staging`].filter(Boolean).join(" · "))),
+      HSEL.on ? null : el("button", { type:"button", class:"sm", onclick:e => { e.stopPropagation(); go({ v:"stage", id }); } }, "Stage")); }
+/* Set Builder home (Dec 15 evening, behind ?wt): the page names the app; Shows is a box (closed = its count; open = New show,
+   Select and the shows, the actions on its contents inside it, notion 59); Song List is a door to the master list with its count.
+   Precedent: a phone's Files / Music library home (groups with counts, rows with ›); built from box.js and a plain row. */
+function homeWT(app){
+  app.append(el("div", { class:"top" }, el("h1", null, "Set Builder")));
+  const list = realShows().sort((a, b) => String(b.Date).localeCompare(String(a.Date)));
+  if (view.v !== HSEL.v){ HSEL.on = false; HSEL.ids.clear(); } HSEL.v = view.v;
+  const shows = Box.make({ scope:"home", id:"shows", name:"Shows", open:true, status:plural(list.length, "show"), attrs:{ "data-homebox":"shows" },
+    body:() => el("div", { class:"swipezone" }, el("div", { class:"top", style:"margin:0 0 6px" }, el("button", { type:"button", class:"sm main", onclick:() => newShow() }, "＋ New show"),
+        list.length ? el("button", { type:"button", class:"sm" + (HSEL.on ? " on" : ""), onclick:() => { HSEL.on = !HSEL.on; HSEL.ids.clear(); render(); } }, HSEL.on ? "Done selecting" : "Select") : null),
+      list.length ? list.map(showRow) : el("p", { class:"mut" }, "No shows yet. Tap ＋ New show.")) });
+  // a door, drawn like a box's header (same family as Shows) but it opens a page instead of folding
+  const door = el("div", { class:"door tap", role:"button", tabindex:"0", "data-door":"songs", onclick:() => go({ v:"library" }), onkeydown:e => { if (e.key === "Enter") go({ v:"library" }); } },
+    el("b", null, "Song List"), el("span", { class:"mut" }, plural(SONGS.length, "song")), el("span", { style:"flex:1" }), el("span", { class:"chev", "aria-hidden":"true" }, "›"));
+  app.append(shows, door, el("p", { class:"hint" }, "Everything here works with no signal; changes go to your sheet when there is one."));
+}
 function home(app){
+  if (WT()) return homeWT(app);
   app.append(el("div", { class:"top" }, el("h1", null, "Set builder"), el("button", { type:"button", onclick:() => go({ v:"library" }) }, "Songs"),
     el("button", { type:"button", class:"main", onclick:() => newShow() }, "＋ New show")));
   const list = realShows().sort((a, b) => String(b.Date).localeCompare(String(a.Date)));
@@ -454,12 +478,7 @@ function home(app){
   const c = el("div", { class:"card swipezone" }, el("div", { class:"top" }, el("h2", { style:"flex:1;margin:0" }, "Shows"),
     list.length ? el("button", { type:"button", class:"sm" + (HSEL.on ? " on" : ""), onclick:() => { HSEL.on = !HSEL.on; HSEL.ids.clear(); render(); } }, HSEL.on ? "Done selecting" : "Select") : null));
   if (!list.length) c.append(el("p", { class:"mut" }, "No shows yet. Tap ＋ New show. Songs come from your master list: keep them in Song finder, then give them a key, tempo and energy under Songs."));
-  for (const s of list){ const id = s["Show ID"], n = slotsOf(id).filter(x => +x.Set > 0 && x["Entry ID"]).length, st = poolOf(id).length, bad = setsOf(id).some(x => setIssues(id, +x.Set).warn.length);
-    c.append(el("div", { class:"row tap" + (HSEL.on && HSEL.ids.has(id) ? " picked" : ""), "data-show":id, onclick:() => { if (!HSEL.on) return go({ v:"show", id });
-      HSEL.ids.has(id) ? HSEL.ids.delete(id) : HSEL.ids.add(id); render(); } }, el("div", { class:"t" }, el("b", null, s.Name || "(unnamed)", bad ? el("span", { class:"warnmark", title:"A set needs attention" }, " ⚠") : null),
-      el("small", null, [s.Type === "rehearsal" ? "Rehearsal" : "Show", s.Date, s.Start, s["Length (min)"] ? s["Length (min)"] + " min" : "", `${setsOf(id).length} set${setsOf(id).length === 1 ? "" : "s"}, ${n} placed, ${st} in staging`].filter(Boolean).join(" · "))),
-      HSEL.on ? null : el("button", { type:"button", class:"sm", onclick:e => { e.stopPropagation(); go({ v:"stage", id }); } }, "Stage")));
-  }
+  for (const s of list) c.append(showRow(s));
   app.append(c, el("p", { class:"hint" }, `${SONGS.length} song${SONGS.length === 1 ? "" : "s"} in your master list. Everything here works with no signal; changes go to your sheet when there is one.`));
 }
 /* New show: start from a template or a custom shape ("2 sets of 45 min"), plus the show's length. Each set's slots come
@@ -526,7 +545,10 @@ function saveAsTemplate(id){ const sh = showOf(id), t = el("input", { value:(sh.
     el("p", { class:"top", style:"margin:12px 0 0" }, el("button", { class:"main", type:"submit" }, "Save template")))); t.focus(); t.select(); }
 
 function library(app){
-  app.append(el("div", { class:"top" }, back("Shows", { v:"home" }), el("h1", null, "Songs"), el("button", { type:"button", onclick:addByHand }, "Add by hand")));
+  if (WT()) app.append(el("div", { class:"top" }, back("Set Builder", { v:"home" }), el("h1", null, "Song List"),
+    // both ways to grow the library in one place: Song Finder (a separate page; Back returns here) and Add by hand
+    el("button", { type:"button", class:"main", "aria-label":"Add songs", "aria-haspopup":"menu", onclick:e => Box.menu(e.currentTarget, [{ label:"Find in Song Finder", run:() => { location.href = "../"; } }, { label:"Add by hand", run:addByHand }]) }, "＋")));
+  else app.append(el("div", { class:"top" }, back("Shows", { v:"home" }), el("h1", null, "Songs"), el("button", { type:"button", onclick:addByHand }, "Add by hand")));
   const q = el("input", { type:"search", placeholder:"Title, writer, key… add a comma to narrow, like “horses, E”", value:view.q || "", autocomplete:"off" });
   const box = el("div", { class:"card" }); let n = 0, res = [];
   // Select mode: tap rows to tick them. Ticks survive filtering and sorting; "All" means every match, not just the rows on screen.
@@ -714,7 +736,8 @@ function show(app){
   const len = num(sh["Length (min)"], 0) * 60, tot = sets.map(s => setTotals(id, s.Set)), played = tot.reduce((a, t) => a + t.total, 0), nb = Math.max(0, sets.length - 1);
   const brk = nb ? (len - played) / nb : null;
   // header: the name is the rename button; ⋯ = actions on the whole show; its status line sits right under it (notion 59)
-  app.append(el("div", { class:"top" }, back("Shows", { v:"home" }), el("h1", { class:"tap", title:"Rename", onclick:() => renameShow(id), style:"border-radius:6px" }, sh.Name || "(unnamed)", el("span", { class:"mut", style:"font-size:15px;font-weight:400" }, " ✎")),
+  const nameH = el("h1", { class:"tap", title:"Rename", onclick:() => renameShow(id), style:"border-radius:6px" }, sh.Name || "(unnamed)", el("span", { class:"mut", style:"font-size:15px;font-weight:400" }, " ✎"));
+  app.append(el("div", { class:"top" }, ...(WT() ? [el("button", { type:"button", "aria-label":"Back to Set Builder", onclick:() => go({ v:"home" }) }, "‹"), el("div", { class:"wtname" }, el("small", null, "Work Bench"), nameH)] : [back("Shows", { v:"home" }), nameH]),
     el("button", { type:"button", class:"info", "aria-label":"Setup", title:"Setup", onclick:() => setupDlg(id) }, "ⓘ"),
     el("button", { type:"button", "aria-label":"Actions on this show", "aria-haspopup":"menu", onclick:e => Box.menu(e.currentTarget, showActions(id, scope)) }, "⋯"), el("button", { type:"button", class:"main", onclick:() => go({ v:"stage", id }) }, "Stage")));
   const when = sh.Date ? new Date(sh.Date + "T12:00").toLocaleDateString(undefined, { weekday:"short", day:"numeric", month:"short" }) : "";
