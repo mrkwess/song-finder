@@ -5,7 +5,8 @@ import http.server, threading, shutil, tempfile, os, sys
 from playwright.sync_api import sync_playwright
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 tmp = tempfile.mkdtemp(); shutil.copytree(os.path.join(ROOT, "setlist"), os.path.join(tmp, "setlist"))
-for f in ("filter.js", "gestures.js", "roller.js", "box.js", "layout.js"): shutil.copy(os.path.join(ROOT, f), tmp)
+for f in os.listdir(ROOT):   # every shared script, as the site serves them (a fixed list missed icons.js, Dec 15)
+    if f.endswith(".js"): shutil.copy(os.path.join(ROOT, f), tmp)
 class H(http.server.SimpleHTTPRequestHandler):
     def __init__(s, *a, **k): super().__init__(*a, directory=tmp, **k)
     def end_headers(s): s.send_header("Cache-Control", "max-age=600"); super().end_headers()   # what GitHub Pages sends

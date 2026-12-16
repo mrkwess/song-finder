@@ -116,6 +116,7 @@ body.wt{height:100dvh;overflow:hidden;display:flex;flex-direction:column}body.wt
 .wrow.empty .t b{font-weight:400;font-style:italic;color:var(--mut)}.wrow.inset .t b{opacity:.65;font-weight:500}.wrow.opt .t b::after{content:" (opt)";font-weight:400;color:var(--mut)}
 .wfit{font-size:12px;color:var(--mut);padding:6px 2px 4px;border-bottom:1px solid var(--line);margin-bottom:2px}.wfit .over{font-size:12px}
 .fitline{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:14px;margin:4px 0 2px}
+.sfrow{flex-wrap:nowrap}.sfrow input{flex:1;min-width:0}.fbtn:has(>.ico){font-size:20px;padding:8px 10px;line-height:1;display:inline-flex;align-items:center;gap:4px;flex:none}.icount{font-size:12px;font-weight:700}
 .fbtn.on{background:var(--soft);border-color:var(--acc);color:var(--acc);font-weight:600}
 .apps{display:flex;gap:16px;justify-content:flex-end;align-items:baseline;font-size:14px;max-width:760px;margin:0 auto -14px;padding:10px 14px 0}.apps a{color:var(--acc);padding:8px 0}.apps b{color:var(--mut);font-weight:600}
 </style></head><body><nav class="apps" aria-label="Switch app"><a href="../">Song finder</a><b aria-current="page">Set builder</b></nav><main id="app"></main>
@@ -123,11 +124,12 @@ body.wt{height:100dvh;overflow:hidden;display:flex;flex-direction:column}body.wt
 <dialog id="dlg" autofocus tabindex="-1"></dialog>
 <!-- ?v= is the release number, the same as the cache name in sw.js (setbuilder-vNN): a new number means new file addresses,
      so no cache can serve an old copy. Bump both on every change (lab/tests/sw_fresh.py checks they match). -->
-<script src="../filter.js?v=34"></script>
-<script src="../gestures.js?v=34"></script>
-<script src="../roller.js?v=34"></script>
-<script src="../box.js?v=34"></script>
-<script src="../layout.js?v=34"></script>
+<script src="../filter.js?v=35"></script>
+<script src="../gestures.js?v=35"></script>
+<script src="../roller.js?v=35"></script>
+<script src="../box.js?v=35"></script>
+<script src="../layout.js?v=35"></script>
+<script src="../icons.js?v=35"></script>
 <script>
 "use strict";
 /* ======================================================================================================
@@ -317,13 +319,25 @@ let FQ = (() => { const q = lsj("sb.filter", null); return q && Array.isArray(q.
 // Returns the controls to put on screen; redraw() is called whenever the results should change.
 function filterControls(redraw){
   const fb = el("button", { type:"button", class:"fbtn", "aria-expanded":String(FOPEN) }), box = el("div", { class:"fb", hidden:!FOPEN });
-  const paintBtn = () => { const n = Filter.count(FQ, FIELDS); fb.textContent = n ? `Filter (${n} rule${n === 1 ? "" : "s"})` : "Filter"; fb.classList.toggle("on", !!n || FOPEN); fb.setAttribute("aria-expanded", String(FOPEN)); };
+  const paintBtn = () => { const n = Filter.count(FQ, FIELDS);
+    if (WT()){ fb.replaceChildren(Icons.el("filter"), n ? el("span", { class:"icount" }, n) : ""); fb.setAttribute("aria-label", n ? `Filter, ${plural(n, "rule")}` : "Filter"); fb.title = "Filter"; }
+    else fb.textContent = n ? `Filter (${n} rule${n === 1 ? "" : "s"})` : "Filter";
+    fb.classList.toggle("on", !!n || FOPEN); fb.setAttribute("aria-expanded", String(FOPEN)); };
   const ui = Filter.mount(box, { fields:FIELDS, get:() => FQ, set:q => { FQ = q; lss("sb.filter", q); }, onChange:() => { paintBtn(); redraw(); },
     text:{ get:() => lsj("sb.ftext", false), set:v => lss("sb.ftext", v) } });
   fb.addEventListener("click", () => { FOPEN = !FOPEN; box.hidden = !FOPEN; paintBtn(); });
   const so = el("select", { "aria-label":"Sort", onchange:e => { lss("sb.sort", e.target.value); redraw(); } }, SORTS.map(([k, t]) => el("option", { value:k, selected:k === lsj("sb.sort", "az") }, t)));
   const gr = el("select", { "aria-label":"Group by", onchange:e => { lss("sb.group", e.target.value); redraw(); } }, GROUPS.map(([k, t]) => el("option", { value:k, selected:k === lsj("sb.group", "none") }, t)));
   paintBtn();
+  if (WT()){   // Work Bench flag: Sort is an icon; its menu holds the sorts and, under them, Group by (no common Group icon exists)
+    const sb = el("button", { type:"button", class:"fbtn", "aria-label":"Sort and group", title:"Sort and group", "aria-haspopup":"menu" }, Icons.el("sort"));
+    const paintSort = () => sb.classList.toggle("on", lsj("sb.group", "none") !== "none" || lsj("sb.sort", "az") !== "az");
+    const pick = (k, v) => () => { lss(k, v); paintSort(); redraw(); };
+    sb.addEventListener("click", () => { const so = lsj("sb.sort", "az"), g = lsj("sb.group", "none");
+      Box.menu(sb, [...SORTS.map(([k, t]) => ({ label:(k === so ? "✓ " : "\u2003") + t, run:pick("sb.sort", k) })),
+        ...GROUPS.map(([k, t], i) => ({ label:(k === g ? "✓ " : "\u2003") + (k === "none" ? "No groups" : "Group by " + t.toLowerCase()), sep:i === 0, run:pick("sb.group", k) }))]); });
+    paintSort();
+    return { node:el("div", null, el("div", { class:"fctl" }, fb, sb), box), ui, fb, sb, box }; }
   return { node:el("div", null, el("div", { class:"fctl" }, fb, el("label", null, "Group"), gr, el("label", null, "Sort"), so), box), ui };
 }
 /* Group by: headings, with the sort applied inside each group. A song with several writers (keys, feels, shows)
@@ -556,7 +570,7 @@ function library(app){
     // both ways to grow the library in one place: Song Finder (a separate page; Back returns here) and Add by hand
     el("button", { type:"button", class:"main", "aria-label":"Add songs", "aria-haspopup":"menu", onclick:e => Box.menu(e.currentTarget, [{ label:"Find in Song Finder", run:() => { location.href = "../?from=sb"; } }, { label:"Add by hand", run:addByHand }]) }, "＋")));
   else app.append(el("div", { class:"top" }, back("Shows", { v:"home" }), el("h1", null, "Songs"), el("button", { type:"button", onclick:addByHand }, "Add by hand")));
-  const q = el("input", { type:"search", placeholder:"Title, writer, key… add a comma to narrow, like “horses, E”", value:view.q || "", autocomplete:"off" });
+  const q = el("input", { type:"search", placeholder:WT() ? "Title, writer, key…" : "Title, writer, key… add a comma to narrow, like “horses, E”", value:view.q || "", autocomplete:"off" });
   const box = el("div", { class:"card" }); let n = 0, res = [];
   // Select mode: tap rows to tick them. Ticks survive filtering and sorting; "All" means every match, not just the rows on screen.
   const selb = el("button", { type:"button", onclick:() => { SEL.on = !SEL.on; if (!SEL.on) SEL.picked.clear(); draw(); } });
@@ -566,7 +580,9 @@ function library(app){
       el("button", { type:"button", class:"sm main", disabled:!m, onclick:() => stageIn(k) }, m ? `Stage ${m} in…` : "Stage in…"),
       el("button", { type:"button", class:"sm", disabled:!m, onclick:() => copyList(k) }, "Copy")); };
   const draw = async () => { const me = ++n; view.q = q.value; lss("sb.view", view); const r = await pickSongs(q.value, fc.ui); if (me !== n || !box.isConnected) return; res = SEL.res = r;
-    selb.textContent = SEL.on ? "Done" : "Select"; selb.classList.toggle("on", SEL.on);
+    if (WT()){ selb.replaceChildren(SEL.on ? "Done" : Icons.el("select")); selb.setAttribute("aria-label", SEL.on ? "Done selecting" : "Select"); selb.title = "Select"; selb.classList.add("fbtn"); }
+    else selb.textContent = SEL.on ? "Done" : "Select";
+    selb.classList.toggle("on", SEL.on);
     box.replaceChildren(el("p", { class:"mut", style:"margin:0 0 4px" }, `${res.length} of ${SONGS.length} songs in your master list` + (res.length > 300 ? " (first 300 shown)" : "")), ...[SEL.note ? el("p", { class:"ok", style:"margin:0 0 4px;font-size:14px" }, SEL.note) : null, SEL.on ? bar() : null].filter(Boolean));
     SEL.note = "";
     paintRows(box, res, (s, also) => { const on = SEL.picked.has(s.key);
@@ -577,7 +593,8 @@ function library(app){
   const fc = filterControls(draw);
   fc.node.firstChild.firstChild.after(selb);
   // while typing in the search box, the Filter / Group / Sort row steps aside so the results get the room above the keyboard
-  const top = el("div", { class:"card" }, q, el("div", { class:"gap8" }), fc.node);
+  // (Work Bench flag: search and the three icons share one line, so nothing needs to step aside)
+  const top = WT() ? el("div", { class:"card" }, el("div", { class:"fctl sfrow" }, q, fc.fb, selb, fc.sb), fc.box) : el("div", { class:"card" }, q, el("div", { class:"gap8" }), fc.node);
   q.addEventListener("focus", () => top.classList.add("typing")); q.addEventListener("blur", () => top.classList.remove("typing"));
   q.addEventListener("input", draw); app.append(top, box); draw(); if (!FOPEN && !SEL.on) searchFocus(q);
 }
