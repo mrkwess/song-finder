@@ -728,6 +728,20 @@ From the column picker (roller.js as a wheel), pickers everywhere behind `?wt`, 
 - **Test:** Every "note for later" is in 02 before the next step of other work.
 - **Pass if:** No idea exists only in a chat.
 
+## Notions from the token-budget session (Dec 16, evening)
+
+### 94. Session length is the cost; what a session reads is a multiplier
+- **Notion:** *(New.)* Every turn re-sends the whole chat, so anything read early is paid again on every later turn. Short sessions and small reads beat any single trim.
+- **Came from:** A 7-hour session with a ~30k-token brief and hundreds of tool calls used up Yes's allowance.
+- **Test:** Sessions end after 2–3 releases or one feature; the brief reads only 00 and `current.md`.
+- **Pass if:** No session runs past the mark without Claude saying so.
+
+### 95. A subagent starts with nothing: check its tools before delegating
+- **Notion:** *(New; kin to 37.)* Delegation fails when the helper can't reach what the job needs.
+- **Came from:** A Haiku agent asked to copy project docs had no Projects tool; the copy fell back to the main chat.
+- **Test:** Before delegating, name the tools the job needs and confirm the subagent has them.
+- **Pass if:** No delegated job comes back undone for a missing tool.
+
 ## Where to test next
 
 - **Household plan:** notions 1, 5, 9, 14, 34, 36, 41, 51, 52, 56, 58, 59
