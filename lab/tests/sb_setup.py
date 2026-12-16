@@ -19,7 +19,7 @@ t.ok(dlg_open(), "a tap on the show's status line opens Setup too")
 pg.keyboard.press("Escape"); pg.wait_for_timeout(200)
 # a set's ⋯ → Length and slots… opens Setup on that set's row
 pg.locator('[data-setbox="2"]').first.scroll_into_view_if_needed()
-pg.click('[data-setbox="2"] .boxm'); pg.wait_for_timeout(100); pg.click('.boxpop >> text="Length and slots… (Setup)"'); pg.wait_for_timeout(250)
+pg.click('[data-setbox="2"] .boxm'); pg.wait_for_timeout(100); pg.click('.boxpop >> text="Length and slots…"'); pg.wait_for_timeout(250)
 t.ok(dlg_open() and pg.locator("#dlg .setrow.hi[data-setrow='2']").count() == 1, "a set's ⋯ → Length and slots… opens Setup with that set marked")
 pg.click("#dlg button[aria-label='Delete Set 2']"); pg.wait_for_timeout(300)
 t.ok(len(sets()) == 1 and pg.locator("#dlg .setstab [data-setrow='2']").count() == 0, "× in the table deletes a set", len(sets()))

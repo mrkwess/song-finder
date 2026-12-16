@@ -123,11 +123,11 @@ body.wt{height:100dvh;overflow:hidden;display:flex;flex-direction:column}body.wt
 <dialog id="dlg" autofocus tabindex="-1"></dialog>
 <!-- ?v= is the release number, the same as the cache name in sw.js (setbuilder-vNN): a new number means new file addresses,
      so no cache can serve an old copy. Bump both on every change (lab/tests/sw_fresh.py checks they match). -->
-<script src="../filter.js?v=31"></script>
-<script src="../gestures.js?v=31"></script>
-<script src="../roller.js?v=31"></script>
-<script src="../box.js?v=31"></script>
-<script src="../layout.js?v=31"></script>
+<script src="../filter.js?v=32"></script>
+<script src="../gestures.js?v=32"></script>
+<script src="../roller.js?v=32"></script>
+<script src="../box.js?v=32"></script>
+<script src="../layout.js?v=32"></script>
 <script>
 "use strict";
 /* ======================================================================================================
@@ -713,7 +713,7 @@ function worktable(app, id, sets, tot, gap){ const scope = "show:" + id, host = 
       menu:() => [{ label:"Add or remove songs…", run:() => setPicker(id, no) }, { label:"Select slots", run:() => startSel(id, "set:" + no) },
         { label:"Add an empty slot", run:() => targetSlot(id, no, null) }, ...(fitLabel ? [{ label:fitLabel, run:() => setSlots(id, no, want, `${setName(id, no)}: fitted to ${want} slots`) }] : []),
         { label:"Move left", sep:true, run:() => k > 0 ? moveSets(id, [no], -1) : toast("Already first") }, { label:"Move right", run:() => k < sets.length - 1 ? moveSets(id, [no], 1) : toast("Already last") },
-        { label:"Rename…", run:() => renameSet(id, no) }, { label:"Length and slots… (Setup)", run:() => setupDlg(id, no) },
+        { label:"Rename…", run:() => renameSet(id, no) }, { label:"Length and slots…", run:() => setupDlg(id, no) },
         { label:"Delete set", tone:"bad", sep:true, run:() => deleteSets(id, [no]) }],
       body:() => [el("div", { class:"wfit" }, el("span", { class:cls }, txt), flex === 0 ? " · strict" : "", target && filled ? ` · ${fitLabel ? fitLabel.slice(5) : "slots fit"}` : ""),
         el("div", { class:"drop", "data-set":no }, list.map((x, i) => { const sg = BYKEY.get(x["Entry ID"]);
@@ -849,7 +849,7 @@ function setCard(id, st, t, gap){
     warn:{ n:iss.warn.length, label:`Set ${no}: ${plural(iss.warn.length, "thing")} to check`, run:() => issuesDlg(id, no) },
     lead:SSEL.on && SSEL.box === "sets" && SSEL.id === id ? el("button", { type:"button", class:"boxpick", "aria-label":`Select Set ${no}`, "aria-pressed":String(SSEL.keys.has("set:" + no)),
       onclick:() => { const k = "set:" + no; SSEL.keys.has(k) ? SSEL.keys.delete(k) : SSEL.keys.add(k); render(); } }, SSEL.keys.has("set:" + no) ? "✓" : "") : null,
-    menu:[{ label:"Select slots", run:() => startSel(id, "set:" + no) }, { label:"Rename…", run:() => renameSet(id, no) }, { label:"Length and slots… (Setup)", run:() => setupDlg(id, no) }, { label:"Delete set", tone:"bad", sep:true, run:delSet }], body:() => setBody(id, st, t, gap, list) });
+    menu:[{ label:"Select slots", run:() => startSel(id, "set:" + no) }, { label:"Rename…", run:() => renameSet(id, no) }, { label:"Length and slots…", run:() => setupDlg(id, no) }, { label:"Delete set", tone:"bad", sep:true, run:delSet }], body:() => setBody(id, st, t, gap, list) });
 }
 function setBody(id, st, t, gap, list){
   const no = +st.Set, target = num(st["Target (min)"], 0), flex = num(st["Flex (min)"], 0), [cls, txt] = verdict(t.total, target, flex);
