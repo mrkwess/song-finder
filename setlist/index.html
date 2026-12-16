@@ -135,12 +135,12 @@ body.wt{height:100dvh;overflow:hidden;display:flex;flex-direction:column}body.wt
 <dialog id="dlg" autofocus tabindex="-1"></dialog>
 <!-- ?v= is the release number, the same as the cache name in sw.js (setbuilder-vNN): a new number means new file addresses,
      so no cache can serve an old copy. Bump both on every change (lab/tests/sw_fresh.py checks they match). -->
-<script src="../filter.js?v=46"></script>
-<script src="../gestures.js?v=46"></script>
-<script src="../roller.js?v=46"></script>
-<script src="../box.js?v=46"></script>
-<script src="../layout.js?v=46"></script>
-<script src="../icons.js?v=46"></script>
+<script src="../filter.js?v=47"></script>
+<script src="../gestures.js?v=47"></script>
+<script src="../roller.js?v=47"></script>
+<script src="../box.js?v=47"></script>
+<script src="../layout.js?v=47"></script>
+<script src="../icons.js?v=47"></script>
 <script>
 "use strict";
 /* ======================================================================================================
@@ -688,7 +688,9 @@ function song(app){
   const fld = (label, node, hint) => el("div", null, el("label", null, label), node, hint ? el("p", { class:"hint" }, hint) : null);
   const ta = (k, ph) => (f[k] = el("textarea", { placeholder:ph }, d[k] || ""));
   app.append(el("div", { class:"top" }, back(view.from && view.from.v === "show" ? (WT() ? "Work Bench" : "Show") : WT() ? "Song List" : "Songs", view.from || { v:"library" }), el("h1", null, s.title)),
-    el("div", { class:"card" }, s.writers ? el("p", { class:"mut", style:"margin:0 0 10px" }, s.writers) : null,
+    // the shows this song is in, beside the writers, opening the same list as on Song List (Dec 16, Yes #2; behind ?wt)
+    el("div", { class:"card" }, WT() && usedBtn(s) ? el("p", { class:"mut", style:"margin:0 0 10px", "data-inshows":"" }, s.writers ? s.writers + " · " : "", usedBtn(s))
+      : s.writers ? el("p", { class:"mut", style:"margin:0 0 10px" }, s.writers) : null,
       pickRow ? el("div", { class:"grid" }, fld("Key(s)", inp("Key", { placeholder:"E, or C / G" })), fld("Feel", inp("Feel", { list:"feels", placeholder:"straight" }))) : null, pickRow,
       el("div", { class:"grid" }, ...(pickRow ? [] : [fld("Key(s)", inp("Key", { placeholder:"E, or C / G" })),
         fld("Tempo (bpm)", el("div", { class:"top", style:"flex-wrap:nowrap" }, inp("Tempo", { inputmode:"numeric" }), tapb)),
