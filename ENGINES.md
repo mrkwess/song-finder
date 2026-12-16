@@ -40,4 +40,4 @@ Gaps, left until that code changes (tests are rebuilt when code is about to chan
 
 ## Releases
 
-Pages that load these modules give them a release number (`../box.js?v=23`) equal to the number in their offline cache's name (`setbuilder-v23`), and bump both on every change: new addresses are the only thing no cache layer can serve stale (Dec 14; `lab/tests/sw_fresh.py` checks the two match). `roller.js` is a single widget, not a family: no profile, no slots needed.
+Pages that load these modules give them a release number (`../box.js?v=23`) equal to the number in their offline cache's name (`setbuilder-v23`), and bump both on every change: new addresses are the only thing no cache layer can serve stale (Dec 14; `lab/tests/sw_fresh.py` checks the two match). `icons.js` (Dec 15 evening) is a single widget too: inline SVG symbols from Lucide (ISC), `Icons.el(name)`, test page `lab/icons.html`; an icon goes in only where a known precedent exists. `roller.js` is a single widget, not a family: no profile, no slots needed.

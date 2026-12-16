@@ -1,0 +1,7 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>icons.js</title>
+<style>body{font:16px system-ui,sans-serif;margin:16px;color:#1d2a26}.row{display:flex;align-items:center;gap:12px;margin:8px 0;font-size:24px}.row small{font-size:14px;color:#5d6a64}button{font-size:20px;padding:8px 12px;border-radius:10px;border:1px solid #d9dfdb;background:#fff;color:#1f6f6b}</style></head><body>
+<h1 style="font-size:20px">icons.js: every icon, at text size and in a button</h1><div id="all"></div>
+<script src="../icons.js"></script>
+<script>for (const n of Icons.names){ const b = document.createElement("button"); b.setAttribute("aria-label", n); b.append(Icons.el(n));
+  const r = document.createElement("div"); r.className = "row"; r.dataset.name = n; r.append(Icons.el(n), b, Object.assign(document.createElement("small"), { textContent:n })); all.append(r); }</script>
+</body></html>
