@@ -102,7 +102,7 @@ button.sm.on{background:var(--soft);border-color:var(--acc);color:var(--acc);fon
 .boxpick{width:28px;height:28px;margin:0 2px 0 8px;padding:0;border:2px solid var(--mut);border-radius:6px;background:var(--s);color:#fff;font-weight:700;flex:none}.boxpick[aria-pressed=true]{background:var(--acc);border-color:var(--acc)}
 [data-setbox]>.boxh{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}.boxh.dropon{background:var(--soft);box-shadow:inset 0 0 0 2px var(--acc);border-radius:10px}
 .showstat{display:flex;gap:12px;flex-wrap:wrap;align-items:baseline;font-size:14px;color:var(--mut);margin:-8px 2px 0}.showstat b{color:var(--ink)}
-body.wtapp .apps{display:none}.door{display:flex;align-items:baseline;gap:8px;cursor:pointer;background:var(--s,#fff);border:1px solid var(--line,#d9dfdb);border-radius:12px;padding:12px 14px;margin:12px 0}.door b{font-size:17px}.door .chev{font-size:24px;line-height:1;color:var(--mut);align-self:center}
+body.wtapp .apps{display:none}.top .navb{font-size:22px;line-height:1;padding:6px 14px;flex:none}.door{display:flex;align-items:baseline;gap:8px;cursor:pointer;background:var(--s,#fff);border:1px solid var(--line,#d9dfdb);border-radius:12px;padding:12px 14px;margin:12px 0}.door b{font-size:17px}.door .chev{font-size:24px;line-height:1;color:var(--mut);align-self:center}
 .wtname{flex:1;min-width:0;display:flex;flex-direction:column}.wtname small{font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);line-height:1.2}.wtname h1{flex:none}
 .top h1[title=Rename]{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .top button.info{border:0;background:none;font-size:21px;padding:2px;margin:0 -4px;color:var(--mut);flex:none}
@@ -123,11 +123,11 @@ body.wt{height:100dvh;overflow:hidden;display:flex;flex-direction:column}body.wt
 <dialog id="dlg" autofocus tabindex="-1"></dialog>
 <!-- ?v= is the release number, the same as the cache name in sw.js (setbuilder-vNN): a new number means new file addresses,
      so no cache can serve an old copy. Bump both on every change (lab/tests/sw_fresh.py checks they match). -->
-<script src="../filter.js?v=29"></script>
-<script src="../gestures.js?v=29"></script>
-<script src="../roller.js?v=29"></script>
-<script src="../box.js?v=29"></script>
-<script src="../layout.js?v=29"></script>
+<script src="../filter.js?v=30"></script>
+<script src="../gestures.js?v=30"></script>
+<script src="../roller.js?v=30"></script>
+<script src="../box.js?v=30"></script>
+<script src="../layout.js?v=30"></script>
 <script>
 "use strict";
 /* ======================================================================================================
@@ -446,7 +446,8 @@ addEventListener("popstate", e => {
 function render(){ document.body.classList.toggle("stage", view.v === "stage"); document.body.classList.toggle("wtapp", WT()); if (view.v !== "show") document.body.classList.remove("wt"); const app = $("app"); app.replaceChildren(); document.documentElement.style.setProperty("--sheet-space", "0px");
   try { ({ home, library, song, show, stage }[view.v] || home)(app); } catch (e){ console.error(e); app.append(el("div", { class:"card" }, "Something went wrong drawing this page: " + e.message + " ", el("button", { onclick:() => go({ v:"home" }) }, "Back to shows"))); }
   setWake(view.v === "stage"); if (view.v !== "show") paintSel(); }
-const back = (label, v) => el("button", { type:"button", onclick:() => go(v) }, "‹ " + label);
+// Back: behind ?wt a symbol alone, its place named for screen readers (navigation by symbol, declutter: Yes, Dec 15 evening)
+const back = (label, v) => WT() ? el("button", { type:"button", class:"navb", "aria-label":"Back to " + label, onclick:() => go(v) }, "‹") : el("button", { type:"button", onclick:() => go(v) }, "‹ " + label);
 
 function showRow(s){ const id = s["Show ID"], n = slotsOf(id).filter(x => +x.Set > 0 && x["Entry ID"]).length, st = poolOf(id).length, bad = setsOf(id).some(x => setIssues(id, +x.Set).warn.length);
   return el("div", { class:"row tap" + (HSEL.on && HSEL.ids.has(id) ? " picked" : ""), "data-show":id, onclick:() => { if (!HSEL.on) return go({ v:"show", id });
@@ -547,7 +548,7 @@ function saveAsTemplate(id){ const sh = showOf(id), t = el("input", { value:(sh.
 function library(app){
   if (WT()) app.append(el("div", { class:"top" }, back("Set Builder", { v:"home" }), el("h1", null, "Song List"),
     // both ways to grow the library in one place: Song Finder (a separate page; Back returns here) and Add by hand
-    el("button", { type:"button", class:"main", "aria-label":"Add songs", "aria-haspopup":"menu", onclick:e => Box.menu(e.currentTarget, [{ label:"Find in Song Finder", run:() => { location.href = "../"; } }, { label:"Add by hand", run:addByHand }]) }, "＋")));
+    el("button", { type:"button", class:"main", "aria-label":"Add songs", "aria-haspopup":"menu", onclick:e => Box.menu(e.currentTarget, [{ label:"Find in Song Finder", run:() => { location.href = "../?from=sb"; } }, { label:"Add by hand", run:addByHand }]) }, "＋")));
   else app.append(el("div", { class:"top" }, back("Shows", { v:"home" }), el("h1", null, "Songs"), el("button", { type:"button", onclick:addByHand }, "Add by hand")));
   const q = el("input", { type:"search", placeholder:"Title, writer, key… add a comma to narrow, like “horses, E”", value:view.q || "", autocomplete:"off" });
   const box = el("div", { class:"card" }); let n = 0, res = [];
@@ -600,7 +601,7 @@ function addByHand(){ const t = el("input", { placeholder:"Title" }), w = el("in
     el("p", { class:"top", style:"margin:12px 0 0" }, el("button", { class:"main", type:"submit" }, "Add"), el("button", { type:"button", onclick:closeDlg }, "Cancel")))); t.focus(); }
 
 function song(app){
-  const s = BYKEY.get(view.key); if (!s){ app.append(back("Songs", { v:"library" }), el("p", null, "That song isn't in your master list any more.")); return; }
+  const s = BYKEY.get(view.key); if (!s){ app.append(back(WT() ? "Song List" : "Songs", { v:"library" }), el("p", null, "That song isn't in your master list any more.")); return; }
   const d = { ...s.d }, extra = Object.keys(d).filter(k => !DCOLS.includes(k) && k !== "Entry ID" && k !== "Title");
   const f = {}, inp = (k, props) => (f[k] = el("input", { value:d[k] || "", ...props }));
   const save = () => { const row = { "Entry ID":s.key, Title:s.title }; for (const k in f) row[k] = f[k].value.trim(); row.Energy = energy;
@@ -612,7 +613,7 @@ function song(app){
   const meas = MEAS.get(s.key);
   const fld = (label, node, hint) => el("div", null, el("label", null, label), node, hint ? el("p", { class:"hint" }, hint) : null);
   const ta = (k, ph) => (f[k] = el("textarea", { placeholder:ph }, d[k] || ""));
-  app.append(el("div", { class:"top" }, back(view.from && view.from.v === "show" ? "Show" : "Songs", view.from || { v:"library" }), el("h1", null, s.title)),
+  app.append(el("div", { class:"top" }, back(view.from && view.from.v === "show" ? (WT() ? "Work Bench" : "Show") : WT() ? "Song List" : "Songs", view.from || { v:"library" }), el("h1", null, s.title)),
     el("div", { class:"card" }, s.writers ? el("p", { class:"mut", style:"margin:0 0 10px" }, s.writers) : null,
       el("div", { class:"grid" }, fld("Key(s)", inp("Key", { placeholder:"E, or C / G" })),
         fld("Tempo (bpm)", el("div", { class:"top", style:"flex-wrap:nowrap" }, inp("Tempo", { inputmode:"numeric" }), tapb)),
@@ -737,7 +738,7 @@ function show(app){
   const brk = nb ? (len - played) / nb : null;
   // header: the name is the rename button; ⋯ = actions on the whole show; its status line sits right under it (notion 59)
   const nameH = el("h1", { class:"tap", title:"Rename", onclick:() => renameShow(id), style:"border-radius:6px" }, sh.Name || "(unnamed)", el("span", { class:"mut", style:"font-size:15px;font-weight:400" }, " ✎"));
-  app.append(el("div", { class:"top" }, ...(WT() ? [el("button", { type:"button", "aria-label":"Back to Set Builder", onclick:() => go({ v:"home" }) }, "‹"), el("div", { class:"wtname" }, el("small", null, "Work Bench"), nameH)] : [back("Shows", { v:"home" }), nameH]),
+  app.append(el("div", { class:"top" }, ...(WT() ? [back("Set Builder", { v:"home" }), el("div", { class:"wtname" }, el("small", null, "Work Bench"), nameH)] : [back("Shows", { v:"home" }), nameH]),
     el("button", { type:"button", class:"info", "aria-label":"Setup", title:"Setup", onclick:() => setupDlg(id) }, "ⓘ"),
     el("button", { type:"button", "aria-label":"Actions on this show", "aria-haspopup":"menu", onclick:e => Box.menu(e.currentTarget, showActions(id, scope)) }, "⋯"), el("button", { type:"button", class:"main", onclick:() => go({ v:"stage", id }) }, "Stage")));
   const when = sh.Date ? new Date(sh.Date + "T12:00").toLocaleDateString(undefined, { weekday:"short", day:"numeric", month:"short" }) : "";
@@ -1280,7 +1281,7 @@ function stage(app){
   const upd = () => { const now = Date.now(); clock.textContent = t0 && !ended ? "Set " + mmss((now - t0) / 1000) + (target ? " of " + mmss(target) : "") + (startedAt ? " · song " + mmss((now - startedAt) / 1000) : "") : ""; };
   clearInterval(tick); tick = setInterval(upd, 1000); upd();
   const act = (e) => { if (!run){ run = { id:uid("r-") }; lss("sb.run." + id, run); } logEv(id, run, e); reindex(); render(); };
-  app.append(el("div", { class:"top" }, el("button", { type:"button", onclick:() => { clearInterval(tick); go({ v:"show", id }); } }, "‹ Edit"), el("h1", { style:"font-size:18px" }, sh.Name),
+  app.append(el("div", { class:"top" }, el("button", { type:"button", ...(WT() ? { class:"navb", "aria-label":"Back to Work Bench" } : {}), onclick:() => { clearInterval(tick); go({ v:"show", id }); } }, WT() ? "‹" : "‹ Edit"), el("h1", { style:"font-size:18px" }, sh.Name),
     el("span", { class:"seg" }, sets.map(s => el("button", { type:"button", class:+s.Set === no ? "on" : "", onclick:() => go({ ...view, set:+s.Set }) }, Box.mark(s.Set), setName(view.id, s.Set))))));
   const box = el("div", { class:"card" });
   if (cur) box.append(el("div", { class:"stg-now" }, cur.title), el("div", { class:"stg-meta" }, [list[curIdx]["Key here"] || cur.d.Key, cur.d.Tempo ? cur.d.Tempo + " bpm" : "", cur.d.Meter, cur.d.Feel, list[curIdx].Note].filter(Boolean).join(" · ")),

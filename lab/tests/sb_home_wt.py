@@ -22,7 +22,8 @@ door = pg.locator('[data-door="songs"]')
 t.ok(door.count() == 1 and "Song List" in door.inner_text() and "6 songs" in door.inner_text(), "Song List is a door with the song count", door.inner_text() if door.count() else "")
 door.click(); pg.wait_for_timeout(300)
 t.ok(pg.evaluate("JSON.parse(localStorage.getItem('sb.view')).v") == "library" and pg.locator("main h1").first.inner_text() == "Song List"
-     and "Set Builder" in pg.locator("main .top button").first.inner_text(), "the door opens the master list as Song List, back says Set Builder")
+     and pg.locator("main .top button").first.inner_text().strip() == "‹" and pg.locator("main .top button").first.get_attribute("aria-label") == "Back to Set Builder",
+     "the door opens the master list as Song List; back is ‹ alone (named for screen readers)")
 pg.locator('button[aria-label="Add songs"]').click(); pg.wait_for_timeout(150)
 items = pg.evaluate("[...document.querySelectorAll('.boxpop button')].map(b => b.textContent)")
 t.ok(items == ["Find in Song Finder", "Add by hand"], "＋ holds both ways to grow the library", items)
@@ -34,10 +35,20 @@ pg.locator('[data-show="sh-a"] .t').click(); pg.wait_for_timeout(400)
 t.ok(pg.locator(".wtname small").inner_text().strip().lower() == "work bench" and "Pub night" in pg.locator(".wtname h1").inner_text(), "a show opens on the Work Bench, named over the show's name")
 pg.locator('button[aria-label="Back to Set Builder"]').click(); pg.wait_for_timeout(300)
 t.ok(pg.locator(box).count() == 1, "‹ on the Work Bench goes back to Set Builder")
-# Song Finder item leaves for the finder (last: it navigates away)
+# Stage: back is ‹ alone too
+pg.locator('[data-show="sh-a"] button >> text="Stage"').click(); pg.wait_for_timeout(300)
+t.ok(pg.locator('main .top button[aria-label="Back to Work Bench"]').inner_text().strip() == "‹", "Stage: back to the Work Bench is ‹ alone")
+pg.locator('main .top button[aria-label="Back to Work Bench"]').click(); pg.wait_for_timeout(300)
+pg.locator('button[aria-label="Back to Set Builder"]').click(); pg.wait_for_timeout(300)
+# Song Finder round trip: opened from Set Builder it shows ‹ (no app strip); ‹ returns to Song List
 pg.locator('[data-door="songs"]').click(); pg.wait_for_timeout(300)
-pg.locator('button[aria-label="Add songs"]').click(); pg.locator('.boxpop >> text="Find in Song Finder"').click(); pg.wait_for_timeout(500)
-t.ok(pg.evaluate("location.pathname") == "/", "Find in Song Finder opens Song Finder", pg.evaluate("location.pathname"))
+pg.locator('button[aria-label="Add songs"]').click(); pg.locator('.boxpop >> text="Find in Song Finder"').click(); pg.wait_for_timeout(600)
+t.ok(pg.evaluate("location.pathname + location.search") == "/?from=sb", "Find in Song Finder opens Song Finder, saying where from", pg.evaluate("location.pathname + location.search"))
+t.ok(pg.locator("#sbback").is_visible() and pg.locator("#sbback").inner_text().strip() == "‹" and not pg.locator("nav.apps").is_visible(), "Song Finder from Set Builder: ‹ back, no app-switch strip")
+pg.locator("#sbback").click(); pg.wait_for_timeout(600)
+t.ok(pg.evaluate("location.pathname + location.search") == "/setlist/?wt" and pg.locator("main h1").first.inner_text() == "Song List", "‹ returns to Song List on the Work Bench flag", pg.evaluate("location.pathname + location.search"))
+pg.goto("http://localhost:8765/"); pg.wait_for_timeout(600)
+t.ok(not pg.locator("#sbback").is_visible() and pg.locator("nav.apps").is_visible(), "Song Finder opened on its own: no ‹, the app strip as before")
 # without ?wt nothing changes
 pg.goto("http://localhost:8765/setlist/"); pg.evaluate("localStorage.setItem('sb.view', JSON.stringify({v:'home'}))"); pg.reload(); pg.wait_for_timeout(400)
 t.ok(pg.locator("main h1").first.inner_text() == "Set builder" and pg.locator("nav.apps").is_visible() and pg.locator("[data-homebox]").count() == 0 and pg.locator('main h2 >> text="Shows"').count() == 1,
