@@ -65,7 +65,7 @@ const css = el("style", null, `
 .boxm{width:44px;height:44px;border:0;border-radius:8px;background:none;color:var(--mut,#5d6a64);font-size:20px;padding:0;flex:none;cursor:pointer}
 .box.open>.boxh{position:sticky;top:var(--box-top,0px);z-index:4;background:var(--s,#fff);border-radius:10px 10px 0 0}.box .box.open>.boxh{top:calc(var(--box-top,0px) + 52px);z-index:3}.box>.boxh:has(>.boxpop){z-index:30}
 .box>.boxb{border-top:1px solid var(--line,#d9dfdb);padding:6px 12px 12px}.box:not(.open)>.boxb{display:none}
-.boxpop{position:absolute;right:6px;top:100%;z-index:40;min-width:200px;background:var(--s,#fff);border:1px solid var(--line,#d9dfdb);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.16);padding:6px;display:flex;flex-direction:column}
+.boxpop{position:fixed;z-index:1000;max-width:calc(100vw - 16px);overflow:auto;min-width:200px;background:var(--s,#fff);border:1px solid var(--line,#d9dfdb);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.16);padding:6px;display:flex;flex-direction:column}
 .boxpop button{text-align:left;min-height:44px;padding:0 12px;border:0;border-radius:6px;background:none;color:inherit;font:inherit;font-size:15px;cursor:pointer}
 .box.tile:not(.open)>.boxh{align-items:flex-start;position:relative}.box.tile:not(.open)>.boxh>.boxw,.box.tile:not(.open)>.boxh>.boxm{position:absolute;top:2px;right:4px}.box.tile:not(.open)>.boxh>.boxw:has(~.boxm){right:48px}.box.tile:not(.open)>.boxh:has(>.boxm,>.boxw) .boxt b{margin-right:42px}.box.tile:not(.open)>.boxh:has(>.boxw):has(>.boxm) .boxt b{margin-right:84px}.box.tile:not(.open) .boxt{flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;min-height:56px;padding:6px 8px}
 .box.tile:not(.open) .boxt .chev{display:none}.box.tile:not(.open) .boxt b{white-space:normal;overflow-wrap:anywhere}.box.tile:not(.open) .boxt .boxs{white-space:normal}
@@ -82,14 +82,29 @@ const CHEV = '<svg class="chev" viewBox="0 0 14 14" aria-hidden="true"><path d="
 
 // ---- the ⋯ menu: one open at a time; closes on a tap outside, Esc, or picking an item
 let pop = null;
-function closeMenu(){ if (!pop) return; pop.el.remove(); pop.btn.setAttribute("aria-expanded", "false"); pop = null;
+function closeMenu(){ if (!pop) return; pop.el.remove(); pop.btn.setAttribute("aria-expanded", "false"); pop.btn.removeAttribute("aria-controls"); pop = null;
+  removeEventListener("scroll", onScroll, true); removeEventListener("resize", closeMenu);
   document.removeEventListener("pointerdown", outside, true); document.removeEventListener("keydown", esc, true); }
 const outside = e => { if (pop && !pop.el.contains(e.target) && e.target !== pop.btn) closeMenu(); };
 const esc = e => { if (e.key === "Escape"){ e.stopPropagation(); closeMenu(); } };
+/* The menu floats in front of everything (Dec 15 evening): it lives on the page's body, placed from its ⋯ on screen and kept
+   inside the screen, so a box that clips its contents (a worktable column) can't cut it off. Precedent: Android's overflow menu,
+   iOS context menus; built as a fixed layer clamped to the viewport, below its button or above it when there's no room.
+   When the page or a box scrolls, it follows its ⋯; it closes once the ⋯ has left the screen, or on a resize. */
+const onScroll = e => { if (!pop || pop.el.contains(e.target)) return; const r = pop.btn.getBoundingClientRect();
+  if (r.bottom < 0 || r.top > innerHeight || !pop.btn.isConnected) closeMenu(); else place(pop.el, pop.btn); };
+let popN = 0;
+function place(m, btn){ const r = btn.getBoundingClientRect(), W = innerWidth, H = innerHeight, w = m.offsetWidth;
+  m.style.left = Math.max(8, Math.min(r.right - w, W - w - 8)) + "px";
+  const below = H - r.bottom - 8, above = r.top - 8, h = m.offsetHeight;
+  if (h <= below || below >= above){ m.style.top = (r.bottom + 4) + "px"; m.style.maxHeight = (below - 4) + "px"; }
+  else { m.style.maxHeight = (above - 4) + "px"; m.style.top = Math.max(8, r.top - 4 - Math.min(h, above - 4)) + "px"; } }
 function openMenu(btn, head, items){ const was = pop && pop.btn === btn; closeMenu(); if (was) return;
   const m = el("div", { class:"boxpop", role:"menu" }, items.map(it => el("button", { type:"button", role:"menuitem", class:[it.tone === "bad" ? "bad" : "", it.sep ? "sep" : ""].join(" ").trim() || null,
     onclick:() => { closeMenu(); it.run(); } }, it.label)));
-  head.append(m); btn.setAttribute("aria-expanded", "true"); pop = { el:m, btn };
+  m.id = "boxpop" + (++popN); document.body.append(m); place(m, btn);
+  btn.setAttribute("aria-expanded", "true"); btn.setAttribute("aria-controls", m.id); pop = { el:m, btn };
+  addEventListener("scroll", onScroll, true); addEventListener("resize", closeMenu);
   document.addEventListener("pointerdown", outside, true); document.addEventListener("keydown", esc, true); }
 
 const snapGet = (scope, id) => ((lsGet("boxsnap." + scope) || {})[id] === "full" ? "full" : "half");

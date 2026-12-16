@@ -58,6 +58,13 @@ pg.locator(f"{R} > .boxh .boxm").click(); pg.click('.boxpop >> text="Select song
 t.ok(pg.locator(f"{R} .selbar.inbox").count() == 1, "Staging ⋯ → Select songs: its bar is inside the column")
 pg.click(f'{R} .selbar >> text="Done"'); pg.wait_for_timeout(200)
 t.ok(pg.evaluate("Gestures && document.querySelector('#wt .laytab') && getComputedStyle(document.querySelector('#wt .laytab')).touchAction") == "pan-x", "tabs keep their sideways scroll (pan-x)")
+# menus float in front (box.js, Dec 15 evening): each column's ⋯ menu is whole on screen and its left edge is the menu, not what's under it
+for side in (L, R):
+    pg.locator(f"{side} > .boxh .boxm").click(); pg.wait_for_timeout(150)
+    seen = pg.evaluate("""() => { const m = document.querySelector('.boxpop'), r = m.getBoundingClientRect(), b = m.querySelector('button').getBoundingClientRect();
+      const hit = document.elementFromPoint(r.left + 6, b.top + b.height / 2); return { inside: r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight, hit: !!(hit && m.contains(hit)) }; }""")
+    t.ok(seen["inside"] and seen["hit"], f"{'left' if side == L else 'right'} column's menu: whole on screen and not clipped by its column", seen)
+    pg.keyboard.press("Escape"); pg.wait_for_timeout(100)
 t.ok(t.screen_ok(), "nothing reads undefined or NaN")
 # without ?wt the page is the old one
 pg.goto("http://localhost:8765/setlist/"); pg.wait_for_timeout(400)
