@@ -67,6 +67,14 @@ A fix ships with a test that fails on the commit before it (notion 50).
 - **Screenshots catch transitions mid-turn:** a chevron rotating 0.15 s looked wrong in a screenshot taken right after the tap. Wait for the transition, or read the computed style.
 - **Move to the middle, not the end:** an insert that clamps at the end of a list hides an off-by-one (the "move down" check passed with the adjustment removed until it dropped mid-list).
 
+- **Fails on the commit before, keeping the new test** (Dec 15): `git show HEAD:setlist/index.html > setlist/index.html`, run the new (untracked) test, then put the working copy back from a saved copy. `git stash -- <file>` stashes one file only.
+- **Check the thing's kind, not only its data** (notion 77): a new test also asserts the element is still what it should be (a tile box, a column). `sb_setnames.py` once passed while a stray `//` had stripped the set box of its profile.
+- **Scripted edits: comments on their own line** (notion 78): a `// …` added after code in a one-line object literal hides the rest of the line.
+- **Playwright clicks a box's centre:** if a label's box runs under a sibling button (padding reserved for it), the click lands on the button. Fix the hit box (margin), not the click (notion 79).
+- **A sideways strip in a flex column needs `min-width:0`:** without it the strip widens the whole layout, and `scrollIntoView` on a tab shifts everything sideways. To reach an off-screen tab, scroll it into view inside its strip first.
+- **Don't put `git stash` in a command that may go to the background:** the stash pops only when the command ends. Check `git status` before the next edit.
+- **Engine options are tested where they're used:** gestures.js `pan` and `scrollIn` in `layout_split.py`; break them there to see the FAIL.
+
 ## Not yet rebuilt
 
 From the 7 Dec 13 scripts lost with that chat: home Select → Delete n, and Fill from staging. Rebuild when that code next changes.
