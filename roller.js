@@ -7,6 +7,12 @@
      o.label                            for screen readers, e.g. "Set 1 length in minutes".
      o.format(v) → text, o.parse(text) → number   optional (e.g. m:ss); default plain numbers.
      o.width                            em width of the number (default 2.6).
+     o.layout                           "row" (default): − value +.  "column" (Dec 16, Yes): ˄ above, value, ˅ below, the arrows
+                                        as wide as the column, so pickers sit side by side (Android's number picker, the iPhone timer).
+     o.values                           optional list to pick from instead of a range (e.g. [1, 2, 4, 8, 16, 32, 64] or [1, …, "N/A"]);
+                                        steps move through the list; typing must match an item (numbers snap to the nearest).
+     o.value null + o.start             unset: shows o.blank ("—") and saves nothing until touched; the first arrow tap lands
+                                        on o.start, a roll starts from it (a tempo that starts at 90 without writing 90 on every song).
 
    How it's used (the conventions):
      − / +            tap for one step; hold to repeat, faster the longer you hold.
@@ -22,49 +28,67 @@ function style(){ if (styled) return; styled = true; const st = document.createE
   st.textContent = `.roller{display:inline-flex;align-items:center;gap:2px;vertical-align:middle}
 .roller .rb{width:34px;height:34px;padding:0;border-radius:8px;font-size:18px;line-height:1;touch-action:manipulation;-webkit-user-select:none;user-select:none}
 .roller .rv{display:inline-block;text-align:center;font-weight:600;font-variant-numeric:tabular-nums;padding:6px 4px;border-radius:6px;cursor:ns-resize;touch-action:none;-webkit-user-select:none;user-select:none}
+.roller.col{flex-direction:column;align-items:stretch;gap:2px}.roller.col .rb{width:auto;min-width:48px;height:40px;font-size:20px;display:flex;align-items:center;justify-content:center}
+.roller.col .rv{padding:4px}.roller .rv.unset{opacity:.55;font-weight:400}
 .roller .rv:focus-visible{outline:2px solid currentColor}.roller .rin{font:inherit;font-weight:600;text-align:center;padding:5px 4px}`;
   document.head.prepend(st); }
+// Lucide's chevron-up (ISC licence, as in icons.js), drawn here so the roller needs no other module
+const CHEV = '<svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m18 15-6-6-6 6"/></svg>';
 function make(o){ style();
-  const step = o.step || 1, min = o.min ?? -Infinity, max = o.max ?? Infinity, fmt = o.format || (v => String(v)), parse = o.parse || (t => { const n = parseFloat(t); return isFinite(n) ? n : null; });
-  let v = clamp(+o.value || 0), saved = v, idle = 0;
+  // v is a position: the number itself, or an index into o.values
+  const list = Array.isArray(o.values) ? o.values : null, col = o.layout === "column";
+  const step = list ? 1 : o.step || 1, min = list ? 0 : o.min ?? -Infinity, max = list ? list.length - 1 : o.max ?? Infinity;
+  const show = o.format || (x => String(x)), val = p => list ? list[p] : p, fmt = p => show(val(p));
+  const parse = list ? (t => { t = String(t).trim().toLowerCase(); let i = list.findIndex(x => String(show(x)).toLowerCase() === t); const n = parseFloat(t);
+      if (i < 0 && isFinite(n)){ let best = Infinity; list.forEach((x, j) => { if (typeof x === "number" && Math.abs(x - n) < best){ best = Math.abs(x - n); i = j; } }); }
+      return i < 0 ? null : i; })
+    : o.parse || (t => { const n = parseFloat(t); return isFinite(n) ? n : null; });
+  const pos = x => list ? Math.max(0, list.findIndex(y => y === x || String(y) === String(x))) : +x || 0;
+  let unset = o.value == null && o.start != null;
+  const start = clamp(pos(unset ? o.start : o.value ?? (list ? list[0] : 0)));
+  let v = start, saved = unset ? null : v, idle = 0;
   function clamp(x){ x = Math.round(x / step) * step; return Math.min(max, Math.max(min, +x.toFixed(6))); }
-  const box = document.createElement("span"); box.className = "roller";
-  const dn = btn("−", "Less"), up = btn("+", "More"), num = document.createElement("span");
+  const box = document.createElement("span"); box.className = "roller" + (col ? " col" : "");
+  const dn = btn(-1, "Less"), up = btn(1, "More"), num = document.createElement("span");
   num.className = "rv"; num.tabIndex = 0; num.setAttribute("role", "spinbutton"); num.setAttribute("aria-label", o.label || "");
-  num.style.minWidth = (o.width || 2.6) + "em"; box.append(dn, num, up);
-  const paint = () => { num.textContent = fmt(v); num.setAttribute("aria-valuenow", v); dn.disabled = v <= min; up.disabled = v >= max; };
-  const set = (x, now) => { const n = clamp(x); if (n !== v){ v = n; paint(); } clearTimeout(idle); if (now) commit(); else idle = setTimeout(commit, 700); };
-  const commit = () => { clearTimeout(idle); if (v !== saved){ saved = v; o.onChange && o.onChange(v); } };
+  num.style.minWidth = (o.width || 2.6) + "em"; col ? box.append(up, num, dn) : box.append(dn, num, up);
+  const paint = () => { num.classList.toggle("unset", unset); num.textContent = unset ? (o.blank ?? "—") : fmt(v);
+    unset ? num.removeAttribute("aria-valuenow") : num.setAttribute("aria-valuenow", v); num.setAttribute("aria-valuetext", unset ? "not set" : fmt(v));
+    dn.disabled = !unset && v <= min; up.disabled = !unset && v >= max; };
+  const set = (x, now) => { const n = clamp(x); if (n !== v || unset){ v = n; unset = false; paint(); } clearTimeout(idle); if (now) commit(); else idle = setTimeout(commit, 700); };
+  const commit = () => { clearTimeout(idle); if (!unset && v !== saved){ saved = v; o.onChange && o.onChange(val(v)); } };
+  const stepBy = d => set(unset ? start : v + d * step);
   paint();
 
   // − / +: one step per tap; holding repeats, speeding up
-  function btn(t, label){ const b = document.createElement("button"); b.type = "button"; b.className = "rb"; b.textContent = t; b.setAttribute("aria-label", label);
-    let timer = 0, n = 0; const dir = t === "+" ? 1 : -1;
-    const tick = () => { set(v + dir * step); n++; timer = setTimeout(tick, n < 4 ? 260 : n < 12 ? 110 : 55); };
+  function btn(dir, label){ const b = document.createElement("button"); b.type = "button"; b.className = "rb"; b.setAttribute("aria-label", label);
+    if (col){ b.innerHTML = CHEV; if (dir < 0) b.firstChild.style.transform = "rotate(180deg)"; } else b.textContent = dir > 0 ? "+" : "−";
+    let timer = 0, n = 0;
+    const tick = () => { stepBy(dir); n++; timer = setTimeout(tick, n < 4 ? 260 : n < 12 ? 110 : 55); };
     const stop = () => { if (!timer) return; clearTimeout(timer); timer = 0; clearTimeout(idle); idle = setTimeout(commit, 600); };   // a few quick taps save once
-    b.addEventListener("pointerdown", e => { if (e.button) return; e.preventDefault(); n = 0; set(v + dir * step); timer = setTimeout(tick, 420); });
+    b.addEventListener("pointerdown", e => { if (e.button) return; e.preventDefault(); n = 0; stepBy(dir); timer = setTimeout(tick, 420); });
     for (const ev of ["pointerup", "pointerleave", "pointercancel"]) b.addEventListener(ev, stop);
-    b.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " "){ e.preventDefault(); set(v + dir * step, true); } });
+    b.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " "){ e.preventDefault(); stepBy(dir); commit(); } });
     b.addEventListener("contextmenu", e => e.preventDefault());
     return b; }
 
   // drag on the number rolls it; a tap without moving opens typing
   let y0 = null, v0 = 0, moved = false;
-  num.addEventListener("pointerdown", e => { if (e.button) return; y0 = e.clientY; v0 = v; moved = false; num.setPointerCapture && num.setPointerCapture(e.pointerId); });
+  num.addEventListener("pointerdown", e => { if (e.button) return; y0 = e.clientY; v0 = unset ? start : v; moved = false; num.setPointerCapture && num.setPointerCapture(e.pointerId); });
   num.addEventListener("pointermove", e => { if (y0 == null) return; const d = Math.round((y0 - e.clientY) / 14); if (d) moved = true; if (moved){ e.preventDefault(); set(v0 + d * step); } });
   num.addEventListener("pointerup", () => { if (y0 == null) return; y0 = null; if (moved) commit(); else edit(); });
   num.addEventListener("pointercancel", () => { y0 = null; commit(); });
-  num.addEventListener("wheel", e => { e.preventDefault(); set(v + (e.deltaY < 0 ? step : -step)); }, { passive:false });
-  num.addEventListener("keydown", e => { if (e.key === "ArrowUp"){ e.preventDefault(); set(v + step); } else if (e.key === "ArrowDown"){ e.preventDefault(); set(v - step); } else if (e.key === "Enter"){ e.preventDefault(); edit(); } });
+  num.addEventListener("wheel", e => { e.preventDefault(); stepBy(e.deltaY < 0 ? 1 : -1); }, { passive:false });
+  num.addEventListener("keydown", e => { if (e.key === "ArrowUp"){ e.preventDefault(); stepBy(1); } else if (e.key === "ArrowDown"){ e.preventDefault(); stepBy(-1); } else if (e.key === "Enter"){ e.preventDefault(); edit(); } });
   num.addEventListener("blur", () => commit());
 
-  function edit(){ const t = document.createElement("input"); t.className = "rin"; t.value = fmt(v); t.inputMode = o.format ? "text" : "decimal"; t.setAttribute("aria-label", o.label || "");
+  function edit(){ const t = document.createElement("input"); t.className = "rin"; t.value = unset ? "" : fmt(v); t.inputMode = o.format || list ? "text" : "decimal"; t.setAttribute("aria-label", o.label || "");
     t.style.width = ((o.width || 2.6) + 1) + "em"; num.replaceWith(t); t.focus(); t.select();
     let done = false; const finish = keep => { if (done) return; done = true; if (keep){ const n = parse(t.value); if (n != null) set(n, true); } t.replaceWith(num); };
     t.addEventListener("keydown", e => { if (e.key === "Enter"){ e.preventDefault(); finish(true); } else if (e.key === "Escape"){ e.preventDefault(); finish(false); } });
     t.addEventListener("blur", () => finish(true)); }
 
-  box.value = () => v;
+  box.value = () => unset ? null : val(v);
   return box;
 }
 window.Roller = { make };
