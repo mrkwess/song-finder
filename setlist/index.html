@@ -116,6 +116,7 @@ body.wt{height:100dvh;overflow:hidden;display:flex;flex-direction:column}body.wt
 .wrow.empty .t b{font-weight:400;font-style:italic;color:var(--mut)}.wrow.inset .t b{opacity:.65;font-weight:500}.wrow.opt .t b::after{content:" (opt)";font-weight:400;color:var(--mut)}
 .wfit{font-size:12px;color:var(--mut);padding:6px 2px 4px;border-bottom:1px solid var(--line);margin-bottom:2px}.wfit .over{font-size:12px}
 .fitline{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:14px;margin:4px 0 2px}
+.playb{font-size:20px;line-height:1;display:inline-flex;align-items:center;justify-content:center;min-width:48px}.playb .ico{fill:currentColor}
 .sres{display:inline-flex;gap:6px}body.stage .sresb{filter:brightness(1.6)}.sresb{font-size:22px;line-height:1;padding:8px;border-radius:10px;background:rgba(255,255,255,.08);border:1px solid currentColor;display:inline-flex}
 .reslab{display:inline-flex;align-items:center;gap:2px}.reslab .ico{font-size:18px}.sfrow{flex-wrap:nowrap}.sfrow input{flex:1;min-width:0}.fbtn:has(>.ico){font-size:20px;padding:8px 10px;line-height:1;display:inline-flex;align-items:center;gap:4px;flex:none}.icount{font-size:12px;font-weight:700}
 .fbtn.on{background:var(--soft);border-color:var(--acc);color:var(--acc);font-weight:600}
@@ -125,12 +126,12 @@ body.wt{height:100dvh;overflow:hidden;display:flex;flex-direction:column}body.wt
 <dialog id="dlg" autofocus tabindex="-1"></dialog>
 <!-- ?v= is the release number, the same as the cache name in sw.js (setbuilder-vNN): a new number means new file addresses,
      so no cache can serve an old copy. Bump both on every change (lab/tests/sw_fresh.py checks they match). -->
-<script src="../filter.js?v=37"></script>
-<script src="../gestures.js?v=37"></script>
-<script src="../roller.js?v=37"></script>
-<script src="../box.js?v=37"></script>
-<script src="../layout.js?v=37"></script>
-<script src="../icons.js?v=37"></script>
+<script src="../filter.js?v=38"></script>
+<script src="../gestures.js?v=38"></script>
+<script src="../roller.js?v=38"></script>
+<script src="../box.js?v=38"></script>
+<script src="../layout.js?v=38"></script>
+<script src="../icons.js?v=38"></script>
 <script>
 "use strict";
 /* ======================================================================================================
@@ -483,7 +484,7 @@ function showRow(s){ const id = s["Show ID"], n = slotsOf(id).filter(x => +x.Set
   return el("div", { class:"row tap" + (HSEL.on && HSEL.ids.has(id) ? " picked" : ""), "data-show":id, onclick:() => { if (!HSEL.on) return go({ v:"show", id });
       HSEL.ids.has(id) ? HSEL.ids.delete(id) : HSEL.ids.add(id); render(); } }, el("div", { class:"t" }, el("b", null, s.Name || "(unnamed)", bad ? el("span", { class:"warnmark", title:"A set needs attention" }, " ⚠") : null),
       el("small", null, [s.Type === "rehearsal" ? "Rehearsal" : "Show", s.Date, s.Start, s["Length (min)"] ? s["Length (min)"] + " min" : "", `${setsOf(id).length} set${setsOf(id).length === 1 ? "" : "s"}, ${n} placed, ${st} in staging`].filter(Boolean).join(" · "))),
-      HSEL.on ? null : el("button", { type:"button", class:"sm", onclick:e => { e.stopPropagation(); go({ v:"stage", id }); } }, "Stage")); }
+      HSEL.on ? null : el("button", { type:"button", class:"sm" + (WT() ? " playb" : ""), ...(WT() ? { "aria-label":"Stage " + (s.Name || "the show"), title:"Stage" } : {}), onclick:e => { e.stopPropagation(); go({ v:"stage", id }); } }, WT() ? Icons.el("play") : "Stage")); }
 /* Set Builder home (Dec 15 evening, behind ?wt): the page names the app; Shows is a box (closed = its count; open = New show,
    Select and the shows, the actions on its contents inside it, notion 59); Song List is a door to the master list with its count.
    Precedent: a phone's Files / Music library home (groups with counts, rows with ›); built from box.js and a plain row. */
@@ -779,7 +780,7 @@ function show(app){
   const nameH = el("h1", { class:"tap", title:"Rename", onclick:() => renameShow(id), style:"border-radius:6px" }, sh.Name || "(unnamed)", el("span", { class:"mut", style:"font-size:15px;font-weight:400" }, " ✎"));
   app.append(el("div", { class:"top" }, ...(WT() ? [back("Set Builder", { v:"home" }), el("div", { class:"wtname" }, el("small", null, "Work Bench"), nameH)] : [back("Shows", { v:"home" }), nameH]),
     el("button", { type:"button", class:"info", "aria-label":"Setup", title:"Setup", onclick:() => setupDlg(id) }, "ⓘ"),
-    el("button", { type:"button", "aria-label":"Actions on this show", "aria-haspopup":"menu", onclick:e => Box.menu(e.currentTarget, showActions(id, scope)) }, "⋯"), el("button", { type:"button", class:"main", onclick:() => go({ v:"stage", id }) }, "Stage")));
+    el("button", { type:"button", "aria-label":"Actions on this show", "aria-haspopup":"menu", onclick:e => Box.menu(e.currentTarget, showActions(id, scope)) }, "⋯"), WT() ? el("button", { type:"button", class:"main playb", "aria-label":"Stage", title:"Stage", onclick:() => go({ v:"stage", id }) }, Icons.el("play")) : el("button", { type:"button", class:"main", onclick:() => go({ v:"stage", id }) }, "Stage")));
   const when = sh.Date ? new Date(sh.Date + "T12:00").toLocaleDateString(undefined, { weekday:"short", day:"numeric", month:"short" }) : "";
   // Work Bench: the status line says it in fewer words so it stays one line on a phone (details are in Setup, a tap away)
   if (WT()) app.append(el("div", { class:"showstat tap", title:"Setup", onclick:() => setupDlg(id) },
