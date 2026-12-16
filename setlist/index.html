@@ -128,12 +128,12 @@ body.wt{height:100dvh;overflow:hidden;display:flex;flex-direction:column}body.wt
 <dialog id="dlg" autofocus tabindex="-1"></dialog>
 <!-- ?v= is the release number, the same as the cache name in sw.js (setbuilder-vNN): a new number means new file addresses,
      so no cache can serve an old copy. Bump both on every change (lab/tests/sw_fresh.py checks they match). -->
-<script src="../filter.js?v=41"></script>
-<script src="../gestures.js?v=41"></script>
-<script src="../roller.js?v=41"></script>
-<script src="../box.js?v=41"></script>
-<script src="../layout.js?v=41"></script>
-<script src="../icons.js?v=41"></script>
+<script src="../filter.js?v=42"></script>
+<script src="../gestures.js?v=42"></script>
+<script src="../roller.js?v=42"></script>
+<script src="../box.js?v=42"></script>
+<script src="../layout.js?v=42"></script>
+<script src="../icons.js?v=42"></script>
 <script>
 "use strict";
 /* ======================================================================================================
@@ -648,9 +648,9 @@ function song(app){
   const save = () => { const row = { "Entry ID":s.key, Title:s.title }; for (const k in f) row[k] = f[k].value.trim(); row.Energy = energy;
     change({ action:"upsert", tab:"Details", key:["Entry ID"], rows:[row] }, "det:" + s.key); reindex(); };
   let energy = d.Energy || ""; const eseg = el("span", { class:"seg" }); const paintE = () => { eseg.replaceChildren(...[1, 2, 3, 4, 5].map(n => el("button", { type:"button", class:String(n) === String(energy) ? "on" : "", onclick:() => { energy = String(energy) === String(n) ? "" : String(n); paintE(); save(); } }, n))); }; paintE();
-  // tap tempo: tap along; it averages the last few taps and resets after a 2-second pause
-  let taps = []; const tapb = el("button", { type:"button", onclick:() => { const t = performance.now(); if (taps.length && t - taps.at(-1) > 2000) taps = []; taps.push(t); taps = taps.slice(-8);
-    if (taps.length >= 3){ const iv = (taps.at(-1) - taps[0]) / (taps.length - 1); f.Tempo.value = Math.round(60000 / iv); tapb.textContent = "Tap (" + f.Tempo.value + ")"; save(); } else tapb.textContent = "Tap…"; } }, "Tap");
+  // tap tempo: tap along; it averages the last few taps and resets after a 3.5-second pause (20 bpm is 3 s a beat; Dec 16, Yes: slow tempos never registered at 2 s); a tempo shows from the 2nd tap
+  let taps = []; const tapb = el("button", { type:"button", onclick:() => { const t = performance.now(); if (taps.length && t - taps.at(-1) > 3500) taps = []; taps.push(t); taps = taps.slice(-8);
+    if (taps.length >= 2){ const iv = (taps.at(-1) - taps[0]) / (taps.length - 1); f.Tempo.value = Math.round(60000 / iv); tapb.textContent = "Tap (" + f.Tempo.value + ")"; save(); } else tapb.textContent = "Tap…"; } }, "Tap");
   const meas = MEAS.get(s.key);
   const fld = (label, node, hint) => el("div", null, el("label", null, label), node, hint ? el("p", { class:"hint" }, hint) : null);
   const ta = (k, ph) => (f[k] = el("textarea", { placeholder:ph }, d[k] || ""));

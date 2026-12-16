@@ -28,7 +28,7 @@ button.tap{font:inherit;font-size:14px;padding:8px 10px;border-radius:8px;border
 </div>
 
 <div class="card" id="song"><h2>Song details</h2><div class="cols" id="sd"></div>
-  <p class="hint" style="margin-top:10px">Tempo starts its roll at 90 but saves nothing until you touch it (— = not set). Tap along 3+ times and the wheel follows; it saves when you stop. Meter: roll the top number below 1 for N/A (no fixed meter).</p></div>
+  <p class="hint" style="margin-top:10px">Tempo starts its roll at 90 but saves nothing until you touch it (— = not set). Tap along and the wheel follows from the 2nd tap (down to 20 bpm); it saves when you stop. Meter: roll the top number below 1 for N/A (no fixed meter).</p></div>
 
 <div class="card"><h2>Saved values</h2><div id="log">Change a picker…</div></div>
 
@@ -57,9 +57,9 @@ for (const [no, name, len, flex, slots] of [[1, "Opener", 45, 5, 11], [2, "Party
 // Song details: Tempo (unset, starts at 90) with Tap under it; Meter as a fraction
 const tempo = pk("Tempo", "bpm", { value:null, start:90, min:20, max:300, label:"Tempo in beats per minute" }, "tempo");
 const tap = document.createElement("button"); tap.className = "tap"; tap.type = "button"; tap.textContent = "Tap"; tempo.append(tap);
-let taps = []; tap.onclick = () => { const t = performance.now(); if (taps.length && t - taps.at(-1) > 2000) taps = []; taps.push(t); taps = taps.slice(-8);
-  // from the 3rd tap the picker follows live; it saves itself once the taps stop (the roller's own pause)
-  if (taps.length >= 3){ const bpm = Math.round(60000 / ((taps.at(-1) - taps[0]) / (taps.length - 1))); tempo.querySelector(".roller").set(bpm); tap.textContent = "Tap"; } else tap.textContent = "Tap " + "•".repeat(taps.length); };
+let taps = []; tap.onclick = () => { const t = performance.now(); if (taps.length && t - taps.at(-1) > 3500) taps = []; taps.push(t); taps = taps.slice(-8);
+  // from the 2nd tap the picker follows live (a gap over 3.5 s starts again: 20 bpm is 3 s a beat); it saves itself once the taps stop (the roller's own pause)
+  if (taps.length >= 2){ const bpm = Math.round(60000 / ((taps.at(-1) - taps[0]) / (taps.length - 1))); tempo.querySelector(".roller").set(bpm); tap.textContent = "Tap"; } else tap.textContent = "Tap " + "•".repeat(taps.length); };
 const meter = document.createElement("div"); meter.className = "pk"; meter.dataset.pk = "meter"; meter.innerHTML = "<b>Meter</b>";
 const frac = document.createElement("div"); frac.className = "frac";
 const nums = Array.from({ length:32 }, (_, i) => i + 1); nums.unshift("N/A");

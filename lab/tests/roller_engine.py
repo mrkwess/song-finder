@@ -69,10 +69,14 @@ pg.locator(f"{tp} .rv").click(); pg.wait_for_timeout(100)
 t.ok(pg.locator(f"{tp} .rin").input_value() == "", "typing into an unset Tempo starts empty")
 pg.keyboard.press("Escape"); pg.wait_for_timeout(100)
 t.ok(cur(tp) == "not set" and "Tempo" not in logtext(), "Esc leaves it unset, nothing saved")
-# Tap tempo drives the wheel from the 3rd tap and saves once the taps stop
+# Tap tempo drives the wheel from the 2nd tap and saves once the taps stop
 for _ in range(4): pg.locator('[data-pk="tempo"] button.tap').click(); pg.wait_for_timeout(500)
 settle()
 bpm = int(cur(tp)); t.ok(100 <= bpm <= 125 and f"Tempo (tempo): {bpm}" in logtext() and logtext().count("Tempo (tempo)") == 1, "four taps 0.5 s apart set the wheel to about 120 and save once", [bpm, logtext()[:80]])
+# slow: taps 2.4 s apart (25 bpm) still count (they reset at 2 s before Dec 16)
+pg.reload(); pg.wait_for_timeout(300)
+for _ in range(3): pg.locator('[data-pk="tempo"] button.tap').click(); pg.wait_for_timeout(2400)
+slow = cur(tp); t.ok(slow not in ("not set", None) and 22 <= int(slow) <= 26, "taps 2.4 s apart give about 25 bpm", slow)
 
 # Meter: two lists; N/A below 1; the bottom only powers of two; typing snaps or matches
 mtr = '[data-pk="meter"] .roller'
