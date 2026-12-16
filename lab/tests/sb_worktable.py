@@ -56,6 +56,11 @@ t.ok(sides() == ["set:1", "stage"] and "Set 2" in pg.locator(f"{L} > .boxh b").i
 # Select inside a column
 pg.locator(f"{R} > .boxh .boxm").click(); pg.click('.boxpop >> text="Select songs"'); pg.wait_for_timeout(250)
 t.ok(pg.locator(f"{R} .selbar.inbox").count() == 1, "Staging ⋯ → Select songs: its bar is inside the column")
+# a tapped row shows it's selected: the picked look, not only the class (Dec 16: rows were marked but looked the same)
+k0 = pg.locator(f"{R} [data-drag]").first.get_attribute("data-key"); tap(SONG(R, k0))
+look = pg.evaluate(f"""(() => {{ const rs = [...document.querySelectorAll('{R} [data-drag]')], p = rs.find(r => r.classList.contains('picked')), q = rs.find(r => !r.classList.contains('picked'));
+  return p && q ? [getComputedStyle(p).backgroundColor, getComputedStyle(q).backgroundColor, getComputedStyle(p).boxShadow] : null; }})()""")
+t.ok(look and look[0] != look[1] and "inset" in look[2], "a selected row is shaded with a bar; the others aren't", look)
 pg.click(f'{R} .selbar >> text="Done"'); pg.wait_for_timeout(200)
 t.ok(pg.evaluate("Gestures && document.querySelector('#wt .laytab') && getComputedStyle(document.querySelector('#wt .laytab')).touchAction") == "pan-x", "tabs keep their sideways scroll (pan-x)")
 # menus float in front (box.js, Dec 15 evening): each column's ⋯ menu is whole on screen and its left edge is the menu, not what's under it

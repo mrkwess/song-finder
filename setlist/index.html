@@ -113,6 +113,8 @@ body.wt{height:100dvh;overflow:hidden;display:flex;flex-direction:column}body.wt
 .laytab.dropon{background:var(--soft);box-shadow:inset 0 0 0 2px var(--acc)}body.wt main#app>.top,body.wt main#app>.showstat{flex:none}body.wt .showstat{flex-wrap:nowrap;white-space:nowrap;overflow:hidden;gap:10px}body.wt .showstat>:last-child{overflow:hidden;text-overflow:ellipsis;min-width:0}#wt{flex:1;min-height:0}
 .wrow{display:flex;gap:6px;align-items:center;padding:8px 2px;border-top:1px solid var(--line);font-size:14px;background:var(--s)}.drop>.wrow:first-child{border-top:0}
 .wrow .n{flex:none;width:18px;color:var(--mut);font-size:12px;text-align:right}.wrow .t{flex:1;min-width:0}.wrow .t b{display:block;font-weight:600;overflow-wrap:anywhere}.wrow .t small{display:block;color:var(--mut);font-size:12px}
+/* selected in Select: the app's picked look (it was only on .row / .slot, so Work Bench rows showed nothing; Dec 16, Yes) */
+.wrow.picked{background:var(--soft);box-shadow:inset 3px 0 0 var(--acc)}
 .wrow.empty .t b{font-weight:400;font-style:italic;color:var(--mut)}.wrow.inset .t b{opacity:.65;font-weight:500}.wrow.opt .t b::after{content:" (opt)";font-weight:400;color:var(--mut)}
 .wfit{font-size:12px;color:var(--mut);padding:6px 2px 4px;border-bottom:1px solid var(--line);margin-bottom:2px}.wfit .over{font-size:12px}
 .fitline{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:14px;margin:4px 0 2px}
@@ -128,12 +130,12 @@ body.wt{height:100dvh;overflow:hidden;display:flex;flex-direction:column}body.wt
 <dialog id="dlg" autofocus tabindex="-1"></dialog>
 <!-- ?v= is the release number, the same as the cache name in sw.js (setbuilder-vNN): a new number means new file addresses,
      so no cache can serve an old copy. Bump both on every change (lab/tests/sw_fresh.py checks they match). -->
-<script src="../filter.js?v=42"></script>
-<script src="../gestures.js?v=42"></script>
-<script src="../roller.js?v=42"></script>
-<script src="../box.js?v=42"></script>
-<script src="../layout.js?v=42"></script>
-<script src="../icons.js?v=42"></script>
+<script src="../filter.js?v=43"></script>
+<script src="../gestures.js?v=43"></script>
+<script src="../roller.js?v=43"></script>
+<script src="../box.js?v=43"></script>
+<script src="../layout.js?v=43"></script>
+<script src="../icons.js?v=43"></script>
 <script>
 "use strict";
 /* ======================================================================================================
