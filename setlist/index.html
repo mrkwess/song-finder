@@ -70,7 +70,7 @@ body.stage #status{background:#000;border-color:#222;color:#789}
 .fctl button.on{background:var(--soft);border-color:var(--acc);color:var(--acc);font-weight:600}
 /* undo, select bar, set check */
 .undo{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(max(58px, var(--sheet-bottom,0px) + var(--sheet-space,0px) + 12px) + env(safe-area-inset-bottom));z-index:40;background:var(--ink);color:var(--bg);border-radius:999px;padding:6px 6px 6px 16px;display:flex;gap:12px;align-items:center;font-size:14px;box-shadow:0 6px 20px rgba(0,0,0,.25);width:max-content;max-width:92vw}body.selecting .undo{bottom:calc(116px + env(safe-area-inset-bottom))}
-.undo[hidden],.sselbar[hidden]{display:none}.undo button{background:none;color:var(--bg);border-color:rgba(255,255,255,.4)}
+.undo[hidden],.sselbar[hidden],dialog[open]>.undo[hidden]{display:none}dialog[open]>.undo:not([hidden]){bottom:calc(16px + env(safe-area-inset-bottom));flex-direction:row;flex:none;width:max-content;max-width:calc(100vw - 32px)}dialog[open]>.undo>*{white-space:nowrap}.undo button{background:none;color:var(--bg);border-color:rgba(255,255,255,.4)}
 .sselbar{position:fixed;left:0;right:0;bottom:calc(46px + env(safe-area-inset-bottom));z-index:30;background:var(--s);border-top:2px solid var(--acc);padding:8px 14px;display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:14px}
 body.selecting main{padding-bottom:150px}body.selecting #app [data-drag][data-key]:not([data-key=""]){cursor:pointer}
 .row.picked,.slot.picked{background:var(--soft);box-shadow:inset 3px 0 0 var(--acc)}
@@ -123,11 +123,11 @@ body.wt{height:100dvh;overflow:hidden;display:flex;flex-direction:column}body.wt
 <dialog id="dlg" autofocus tabindex="-1"></dialog>
 <!-- ?v= is the release number, the same as the cache name in sw.js (setbuilder-vNN): a new number means new file addresses,
      so no cache can serve an old copy. Bump both on every change (lab/tests/sw_fresh.py checks they match). -->
-<script src="../filter.js?v=33"></script>
-<script src="../gestures.js?v=33"></script>
-<script src="../roller.js?v=33"></script>
-<script src="../box.js?v=33"></script>
-<script src="../layout.js?v=33"></script>
+<script src="../filter.js?v=34"></script>
+<script src="../gestures.js?v=34"></script>
+<script src="../roller.js?v=34"></script>
+<script src="../box.js?v=34"></script>
+<script src="../layout.js?v=34"></script>
 <script>
 "use strict";
 /* ======================================================================================================
@@ -383,15 +383,21 @@ function saveIndex(id, sets, slots){
 // fn edits copies of the show's sets and slots; msg (optional) offers an Undo for the change
 function editIndex(id, fn, msg){ const before = { sets:setsOf(id).map(s => ({ ...s })), slots:slotsOf(id).map(s => ({ ...s })) };
   const sets = setsOf(id).map(s => ({ ...s })), slots = slotsOf(id).map(s => ({ ...s })); if (fn(sets, slots) === false) return; saveIndex(id, sets, slots); reindex(); render(); if (msg) offerUndo(id, before, msg); }
-let UNDO = null, undoT = 0;
+let UNDO = null, undoT = 0, undoEl = null;
+const UNDOEL = () => undoEl || (undoEl = document.getElementById("undo"));   // kept: a dialog redraw takes the pill out of the page while it sits inside
 // a short notice in the same pill as Undo, with nothing to undo
-function toast(msg){ UNDO = null; clearTimeout(undoT); const b = $("undo"); b.hidden = false; b.replaceChildren(el("span", { style:"padding-right:10px" }, msg)); undoT = setTimeout(() => { b.hidden = true; }, 4000); }
+function toast(msg){ UNDO = null; clearTimeout(undoT); const b = UNDOEL(); b.hidden = false; b.replaceChildren(el("span", { style:"padding-right:10px" }, msg)); undoT = setTimeout(() => { b.hidden = true; }, 4000); }
 // Undo for a change to a show's sets and slots
 function offerUndo(id, before, msg){ offerRestore(msg, () => saveIndex(id, before.sets, before.slots)); }
 // Undo for anything: restore() puts things back the way they were
 function offerRestore(msg, restore){ UNDO = { msg, restore }; clearTimeout(undoT); undoT = setTimeout(() => { UNDO = null; paintUndo(); }, 9000); paintUndo(); }
-function paintUndo(){ const b = $("undo"); if (!UNDO){ b.hidden = true; return; } b.hidden = false;
-  b.replaceChildren(el("span", null, UNDO.msg), el("button", { type:"button", class:"sm", onclick:() => { const u = UNDO; UNDO = null; clearTimeout(undoT); u.restore(); reindex(); render(); paintUndo(); } }, "Undo")); }
+/* The pill lives where the person is (Dec 15 evening, from Yes: a set deleted in Setup had no Undo): while a dialog is open
+   (Setup is one) it moves inside it, since a modal dialog covers the page and makes everything under it untappable; back
+   on the page when the dialog closes. Undo then redraws an open Setup. Precedent: a snackbar shows over the screen in front. */
+function paintUndo(){ const b = UNDOEL(), d = $("dlg"), host = d.open ? d : document.body; if (b.parentElement !== host) host.append(b);
+  if (!UNDO){ b.hidden = true; return; } b.hidden = false;
+  b.replaceChildren(el("span", null, UNDO.msg), el("button", { type:"button", class:"sm", onclick:() => { const u = UNDO; UNDO = null; clearTimeout(undoT); u.restore(); reindex(); render(); paintUndo();
+    if (d.open && d.querySelector(".setup") && d._redraw) d._redraw(); } }, "Undo")); }
 
 const toStaging = (L, key) => { if (key && !L.some(y => +y.Set === 0 && y["Entry ID"] === key)) L.push({ Set:0, "Entry ID":key }); };
 /* The pool rule: a show's staging is every song for the show. A set picks from it, so a song in a set is in staging too.
@@ -653,6 +659,7 @@ function showFields(id){ const sh = showOf(id), gap = num(sh["Gap (sec)"], 30);
 function setupDlg(id, hi){ const d = $("dlg"), keep = d.open && d.querySelector(".setup") ? d.querySelector(".setup").scrollTop : 0;
   const sh = showOf(id); if (!sh) return; const gap = num(sh["Gap (sec)"], 30), sets = setsOf(id);
   const again = () => setTimeout(() => { if ($("dlg").open && $("dlg").querySelector(".setup")) setupDlg(id); }, 0);
+  setTimeout(() => { if ($("dlg").querySelector(".setup")) $("dlg")._redraw = () => setupDlg(id); }, 0);   // for Undo while Setup is open
   const row = st => { const no = +st.Set, list = slotsOf(id, no);
     // one block per set (a table didn't fit three rollers on a phone): name and × on top, its numbers under it
     return el("div", { class:"setrow" + (hi === no ? " hi" : ""), "data-setrow":no },
@@ -1324,7 +1331,8 @@ const searchFocus = box => { try { if (matchMedia("(pointer: fine)").matches) bo
 function dialog(node){ const d = $("dlg"); DLG.guard = null; DLG.onClose = null;
   d.classList.toggle("full", !!(node.classList && node.classList.contains("full")));   // a screen of its own (Setup), not a box over the page
   d.replaceChildren(el("button", { type:"button", class:"dlgx", "aria-label":"Close", onclick:() => requestClose() }, "×"), node);
-  if (!d.open){ d.showModal(); DLG.hist = true; pushHist({ ...view, dlg:1 }); } }
+  if (!d.open){ d.showModal(); DLG.hist = true; pushHist({ ...view, dlg:1 }); }
+  d._redraw = null; paintUndo(); }   // new content replaced the pill: put it back if there's something to undo
 // fromBack: the history entry is already gone. Returns false if the dialog stayed open to ask about unsaved changes.
 function requestClose(fromBack){ const save = DLG.guard && DLG.guard(); if (save){ askSave(save); return false; } closeDlg(fromBack); return true; }
 function askSave(save){ const d = $("dlg"); if (d.querySelector(".asksave")) return;
@@ -1334,6 +1342,7 @@ function askSave(save){ const d = $("dlg"); if (d.querySelector(".asksave")) ret
     el("button", { type:"button", class:"sm", onclick:() => bar.remove() }, "Keep editing"));
   d.lastChild.append(bar); bar.scrollIntoView({ block:"nearest" }); }
 $("dlg").addEventListener("cancel", e => { e.preventDefault(); requestClose(); });   // Esc
+$("dlg").addEventListener("close", () => paintUndo());   // the Undo pill goes back to the page
 $("dlg").addEventListener("click", e => { const d = e.currentTarget, r = d.getBoundingClientRect();   // a tap on the dimmed area outside
   if (e.target === d && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)) requestClose(); });
 // When the on-screen keyboard is up, dialogs fit the space above it. interactive-widget (in the viewport tag) does this

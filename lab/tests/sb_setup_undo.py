@@ -1,0 +1,25 @@
+# Undo inside Setup (Dec 15 evening, from Yes: a set deleted with Setup's × had no Undo; re-adding it gave it a new name).
+from harness import T, seed_db
+db = seed_db(); db["Sets"].append({"Show ID": "sh-a", "Set": "2", "Target (min)": "20", "Flex (min)": "0", "Name": "Encore"})
+db["Slots"].append({"Show ID": "sh-a", "Set": "2", "Pos": "1", "Entry ID": ""})
+t = T(path="/setlist/?wt", view={"v": "show", "id": "sh-a"}, db=db); pg = t.pg
+sets = lambda: sorted((str(x["Set"]), x.get("Name", "") or "") for x in t.db()["Sets"] if x["Show ID"] == "sh-a")
+pg.click('button[aria-label="Setup"]'); pg.wait_for_timeout(300)
+pg.click('#dlg button[aria-label="Delete Set 2"]'); pg.wait_for_timeout(400)
+t.ok(len(sets()) == 1, "× in Setup deletes Set 2", sets())
+pill = pg.locator("#undo")
+t.ok(pill.is_visible() and pg.evaluate("document.getElementById('undo').parentElement.id") == "dlg", "the Undo pill shows inside Setup (in front of the page)")
+hit = pg.evaluate("(() => { const b = document.querySelector('#undo button').getBoundingClientRect(); const e = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2); return !!(e && e.closest('#undo')); })()")
+t.ok(hit, "a tap on Undo lands on it (not on Setup under it)")
+pg.locator("#undo button").click(); pg.wait_for_timeout(400)
+t.ok(sets() == [("1", ""), ("2", "Encore")], "Undo brings the set back with its name", sets())
+t.ok(pg.locator('#dlg button[aria-label="Delete Set 2"]').count() == 1 and pg.locator("#dlg").evaluate("d => d.open"), "Setup stays open and shows the set again")
+pg.click('#dlg button[aria-label="Delete Set 2"]'); pg.wait_for_timeout(300)
+pg.keyboard.press("Escape"); pg.wait_for_timeout(300)
+t.ok(not pg.locator("#dlg").evaluate("d => d.open") and pg.evaluate("document.getElementById('undo').parentElement === document.body") and pill.is_visible(),
+     "closing Setup puts the pill back on the page, still offering Undo")
+pg.locator("#undo button").click(); pg.wait_for_timeout(400)
+t.ok(sets() == [("1", ""), ("2", "Encore")], "and Undo there works too", sets())
+pg.click('button[aria-label="Setup"]'); pg.wait_for_timeout(300)
+t.ok(not pill.is_visible(), "nothing to undo: no pill in Setup", pill.inner_text() if pill.is_visible() else "")
+t.done()
