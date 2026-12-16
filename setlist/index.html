@@ -109,6 +109,7 @@ body.wtapp .setnums .pk>.unit{font-size:12px}.frac{display:flex;align-items:cent
 .showstat{display:flex;gap:12px;flex-wrap:wrap;align-items:baseline;font-size:14px;color:var(--mut);margin:-8px 2px 0}.showstat b{color:var(--ink)}
 body.wtapp .apps{display:none}.top .navb{font-size:22px;line-height:1;padding:6px 14px;flex:none}.door{display:flex;align-items:baseline;gap:8px;cursor:pointer;background:var(--s,#fff);border:1px solid var(--line,#d9dfdb);border-radius:12px;padding:12px 14px;margin:12px 0}.door b{font-size:17px}.door .chev{font-size:24px;line-height:1;color:var(--mut);align-self:center}
 .wtname{flex:1;min-width:0;display:flex;flex-direction:column}.wtname small{font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);line-height:1.2}.wtname h1{flex:none}
+.inplace{flex:1;min-width:0;width:100%;margin:0;padding:4px 8px;border:1px solid var(--acc);border-radius:6px;background:var(--s);color:inherit;box-sizing:border-box}
 .top h1[title=Rename]{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .top button.info{border:0;background:none;font-size:21px;padding:2px;margin:0 -4px;color:var(--mut);flex:none}
 .setup{overflow-y:auto}.setup h3{font-size:13px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em;margin:16px 0 4px}
@@ -135,12 +136,12 @@ body.wt{height:100dvh;overflow:hidden;display:flex;flex-direction:column}body.wt
 <dialog id="dlg" autofocus tabindex="-1"></dialog>
 <!-- ?v= is the release number, the same as the cache name in sw.js (setbuilder-vNN): a new number means new file addresses,
      so no cache can serve an old copy. Bump both on every change (lab/tests/sw_fresh.py checks they match). -->
-<script src="../filter.js?v=47"></script>
-<script src="../gestures.js?v=47"></script>
-<script src="../roller.js?v=47"></script>
-<script src="../box.js?v=47"></script>
-<script src="../layout.js?v=47"></script>
-<script src="../icons.js?v=47"></script>
+<script src="../filter.js?v=48"></script>
+<script src="../gestures.js?v=48"></script>
+<script src="../roller.js?v=48"></script>
+<script src="../box.js?v=48"></script>
+<script src="../layout.js?v=48"></script>
+<script src="../icons.js?v=48"></script>
 <script>
 "use strict";
 /* ======================================================================================================
@@ -449,7 +450,17 @@ const placesOf = (id, key) => slotsOf(id).filter(x => +x.Set > 0 && x["Entry ID"
 const setName = (id, no) => ((setsOf(id).find(s => +s.Set === +no) || {}).Name || "").trim() || `Set ${no}`;
 const nameSets = S => S.forEach(s => { if (!String(s.Name || "").trim()) s.Name = `Set ${s.Set}`; });
 function newSetName(id){ let n = setsOf(id).length + 1; while (setsOf(id).some(s => setName(id, s.Set) === `Set ${n}`)) n++; return `Set ${n}`; }
-function renameSet(id, no){ const inp = el("input", { value:setName(id, no), "aria-label":"Set name", autocomplete:"off" });
+/* Rename in place (Dec 16, Yes #8; behind ?wt): the name becomes a text box where it is, in its own font; Enter or leaving it saves,
+   Esc cancels. Taps in the box stay in the box (a set's header would close its column). Precedent: renaming in Files / a doc title. */
+function editInPlace(node, value, save, label){ if (!node || !node.isConnected) return false;
+  const inp = el("input", { class:"inplace", value, "aria-label":label, autocomplete:"off", enterkeyhint:"done" }); inp.style.font = getComputedStyle(node).font;
+  for (const ev of ["pointerdown", "mousedown", "touchstart", "click", "dblclick"]) inp.addEventListener(ev, e => e.stopPropagation());
+  let done = false; const end = keep => { if (done) return; done = true; const v = inp.value.trim(); inp.replaceWith(node); if (keep && v && v !== value) save(v); };
+  inp.addEventListener("keydown", e => { e.stopPropagation(); if (e.key === "Enter"){ e.preventDefault(); end(true); } else if (e.key === "Escape"){ e.preventDefault(); end(false); } });
+  inp.addEventListener("blur", () => end(true)); node.replaceWith(inp); inp.focus(); inp.select(); return true; }
+function renameSet(id, no){
+  if (WT() && editInPlace(document.querySelector(`#wt [data-setbox="${no}"] > .boxh > .boxt`), setName(id, no), v => editIndex(id, S => { nameSets(S); S.find(s => +s.Set === no).Name = v; }, `Renamed to ${v}`), "Set name")) return;
+  const inp = el("input", { value:setName(id, no), "aria-label":"Set name", autocomplete:"off" });
   const ok = () => { const v = inp.value.trim(); closeDlg(); if (v && v !== setName(id, no)) editIndex(id, S => { nameSets(S); S.find(s => +s.Set === no).Name = v; }, `Renamed to ${v}`); };
   inp.addEventListener("keydown", e => { if (e.key === "Enter") ok(); });
   dialog(el("div", null, el("h2", { style:"margin:0 0 8px" }, "Rename " + setName(id, no)), inp,
@@ -548,7 +559,10 @@ function newShow(stage){
     tpls.length ? el("div", null, el("p", { class:"mut", style:"margin:0 0 4px" }, "Start from"),
       el("div", { class:"list", style:"min-height:0;margin:0" }, opt("", "Custom shape", "Choose the sets below"),
         tpls.map(t => { const T = setsOf(t["Show ID"]); return el("div", { class:"row tap" + (st.pick === t["Show ID"] ? " picked" : ""), onclick:() => { st.pick = t["Show ID"]; reShow(); paint(); } },
-          el("div", { class:"t" }, el("b", null, t.Name || "(unnamed template)"), el("small", null, T.map(x => num(x["Target (min)"], 0) + " min").join(" + ") || "no sets")),
+          el("div", { class:"t" }, el("b", { "data-tname":"" }, t.Name || "(unnamed template)"), el("small", null, T.map(x => num(x["Target (min)"], 0) + " min").join(" + ") || "no sets")),
+          // ✎ renames the template in place (Dec 16, Yes #8; behind ?wt); a tap on the row still picks it
+          WT() ? el("button", { type:"button", class:"sm", "aria-label":"Rename template " + t.Name, onclick:e => { e.stopPropagation();
+            editInPlace(e.currentTarget.closest(".row").querySelector("[data-tname]"), t.Name || "", v => { saveShow({ ...showOf(t["Show ID"]), Name:v }); reindex(); t.Name = v; paint(); }, "Template name"); } }, "✎") : null,
           el("button", { type:"button", class:"sm", "aria-label":"Delete template " + t.Name, onclick:e => { e.stopPropagation(); if (confirm(`Delete the template "${t.Name}"? Shows made from it keep their sets.`)){ dropShowRows(t["Show ID"]); closeDlg(); newShow(stage); } } }, "✕")); }))) : null,
     st.pick ? null : el("div", { class:"setnums", style:"margin-top:10px" },
       ...(WT() ? [el("span", { class:"pk" }, "Sets", roll(st.sets, { min:1, max:6, label:"Number of sets", onChange:v => { st.sets = v; reShow(); } }), el("span", { class:"unit" }, " ")),
@@ -823,7 +837,7 @@ function show(app){
   const len = num(sh["Length (min)"], 0) * 60, tot = sets.map(s => setTotals(id, s.Set)), played = tot.reduce((a, t) => a + t.total, 0), nb = Math.max(0, sets.length - 1);
   const brk = nb ? (len - played) / nb : null;
   // header: the name is the rename button; ⋯ = actions on the whole show; its status line sits right under it (notion 59)
-  const nameH = el("h1", { class:"tap", title:"Rename", onclick:() => renameShow(id), style:"border-radius:6px" }, sh.Name || "(unnamed)", el("span", { class:"mut", style:"font-size:15px;font-weight:400" }, " ✎"));
+  const nameH = el("h1", { class:"tap", title:"Rename", onclick:() => WT() ? editInPlace(nameH, sh.Name || "", v => { saveShow({ ...showOf(id), Name:v }); reindex(); render(); }, "Show name") : renameShow(id), style:"border-radius:6px" }, sh.Name || "(unnamed)", el("span", { class:"mut", style:"font-size:15px;font-weight:400" }, " ✎"));
   app.append(el("div", { class:"top" }, ...(WT() ? [back("Set Builder", { v:"home" }), el("div", { class:"wtname" }, el("small", null, "Work Bench"), nameH)] : [back("Shows", { v:"home" }), nameH]),
     el("button", { type:"button", class:"info", "aria-label":"Setup", title:"Setup", onclick:() => setupDlg(id) }, "ⓘ"),
     el("button", { type:"button", "aria-label":"Actions on this show", "aria-haspopup":"menu", onclick:e => Box.menu(e.currentTarget, showActions(id, scope)) }, "⋯"), WT() ? el("button", { type:"button", class:"main playb", "aria-label":"Stage", title:"Stage", onclick:() => go({ v:"stage", id }) }, Icons.el("play")) : el("button", { type:"button", class:"main", onclick:() => go({ v:"stage", id }) }, "Stage")));
