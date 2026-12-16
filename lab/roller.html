@@ -12,11 +12,12 @@ h1{font-size:19px;margin:0 0 4px}h2{font-size:16px;margin:0 0 10px}p.hint{color:
 .setname{font-weight:600;margin:0 0 8px}.setname i{font-style:normal;display:inline-block;width:1.4em;height:1.4em;line-height:1.4em;text-align:center;border-radius:50%;background:var(--acc);color:#fff;font-size:13px;margin-right:6px}
 .roller .rb{background:var(--bg);color:var(--acc);border:1px solid var(--line)}.roller .rv{font-size:18px}
 .roller .rin{border:1px solid var(--acc);border-radius:6px}
+.roller.col .rb{background:#e2eeec;color:var(--acc)}.roller.col .rv{border-color:#b9c9c4;color:var(--ink)}
 button.tap{font:inherit;font-size:14px;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:#fff;color:var(--acc);margin-top:2px}
 #log{font:13px ui-monospace,monospace;color:var(--mut);white-space:pre-wrap;min-height:3em}
 </style></head><body>
 <h1>Pickers (roller.js)</h1>
-<p class="hint">Tap ˄ / ˅, hold to repeat, drag the number up or down to roll it, or tap the number to type. Nothing here is saved.</p>
+<p class="hint">Tap ˄ / ˅, hold to repeat, drag the wheel (slow = exact, flick = spins and settles), or tap the number to type. Nothing here is saved.</p>
 
 <div class="card" id="before"><h2>Before: − value +</h2><div class="cols" id="b1"></div></div>
 
@@ -27,7 +28,7 @@ button.tap{font:inherit;font-size:14px;padding:8px 10px;border-radius:8px;border
 </div>
 
 <div class="card" id="song"><h2>Song details</h2><div class="cols" id="sd"></div>
-  <p class="hint" style="margin-top:10px">Tempo starts its roll at 90 but saves nothing until you touch it (— = not set). Meter: roll the top number below 1 for N/A (no fixed meter).</p></div>
+  <p class="hint" style="margin-top:10px">Tempo starts its roll at 90 but saves nothing until you touch it (— = not set). Tap along 3+ times and the wheel follows; it saves when you stop. Meter: roll the top number below 1 for N/A (no fixed meter).</p></div>
 
 <div class="card"><h2>Saved values</h2><div id="log">Change a picker…</div></div>
 
@@ -57,7 +58,8 @@ for (const [no, name, len, flex, slots] of [[1, "Opener", 45, 5, 11], [2, "Party
 const tempo = pk("Tempo", "bpm", { value:null, start:90, min:20, max:300, label:"Tempo in beats per minute" }, "tempo");
 const tap = document.createElement("button"); tap.className = "tap"; tap.type = "button"; tap.textContent = "Tap"; tempo.append(tap);
 let taps = []; tap.onclick = () => { const t = performance.now(); if (taps.length && t - taps.at(-1) > 2000) taps = []; taps.push(t); taps = taps.slice(-8);
-  if (taps.length >= 3){ const bpm = Math.round(60000 / ((taps.at(-1) - taps[0]) / (taps.length - 1))); tap.textContent = "Tap (" + bpm + ")"; log("Tempo (tap)", bpm); } else tap.textContent = "Tap…"; };
+  // from the 3rd tap the picker follows live; it saves itself once the taps stop (the roller's own pause)
+  if (taps.length >= 3){ const bpm = Math.round(60000 / ((taps.at(-1) - taps[0]) / (taps.length - 1))); tempo.querySelector(".roller").set(bpm); tap.textContent = "Tap"; } else tap.textContent = "Tap " + "•".repeat(taps.length); };
 const meter = document.createElement("div"); meter.className = "pk"; meter.dataset.pk = "meter"; meter.innerHTML = "<b>Meter</b>";
 const frac = document.createElement("div"); frac.className = "frac";
 const nums = Array.from({ length:32 }, (_, i) => i + 1); nums.unshift("N/A");

@@ -5,6 +5,14 @@ t = T(path="/lab/roller.html"); pg = t.pg
 def box(sel): return pg.locator(sel).first.bounding_box()
 def logtext(): return pg.locator("#log").inner_text()
 def settle(): pg.wait_for_timeout(800)   # the roller saves ~700 ms after the last change
+def cur(sel): return pg.locator(sel + " .rv").first.get_attribute("aria-valuetext")   # the wheel shows neighbours too
+def drag(sel, dy, slow=True):
+    # a flick: few big moves (the test's own per-event delay would otherwise slow it below a flick)
+    b = t.center(sel + " .rv"); x, y = b["x"] + b["width"] / 2, b["y"] + b["height"] / 2; n = max(2, abs(dy) // 6) if slow else 3; t.touch("touchStart", x, y)
+    for i in range(1, n + 1):
+        t.touch("touchMove", x, y - dy * i / n)
+        pg.wait_for_timeout(45 if slow else 8)   # a finger's moves arrive ~8–16 ms apart; a flick is fast, never instant
+    t.touch("touchEnd"); pg.wait_for_timeout(900)
 
 # old layout untouched: − value + in a row, text buttons, no column class
 old = "#b1 .roller"
@@ -24,55 +32,64 @@ t.ok(abs(r1["y"] - r2["y"]) < 2 and r2["x"] > r1["x"] + r1["width"] - 1, "Length
 
 # a tap on ˄ steps once and saves once
 pg.locator(f"{c} .rb[aria-label=More]").click(); settle()
-t.ok(pg.locator(f"{c} .rv").inner_text() == "46" and "Length (len1): 46" in logtext(), "˄ adds one step and saves", logtext()[:60])
+t.ok(cur(c) == "46" and "Length (len1): 46" in logtext(), "˄ adds one step and saves", logtext()[:60])
 # tap the number to type
 pg.locator(f"{c} .rv").click(); pg.wait_for_timeout(100)
 t.ok(pg.locator(f"{c} .rin").count() == 1, "a tap on the number opens typing")
 pg.keyboard.type("60"); pg.keyboard.press("Enter"); pg.wait_for_timeout(150)
-t.ok(pg.locator(f"{c} .rv").inner_text() == "60" and "Length (len1): 60" in logtext(), "typed 60 is kept and saved")
+t.ok(cur(c) == "60" and "Length (len1): 60" in logtext(), "typed 60 is kept and saved")
 # roll: drag up on the Gap number, 14 px per step, step 5
-g = '[data-pk="gap"] .roller .rv'; b = t.center(g); x, y = b["x"] + b["width"] / 2, b["y"] + b["height"] / 2
-t.touch("touchStart", x, y)
-for i in range(1, 8): t.touch("touchMove", x, y - i * 6)
-t.touch("touchEnd"); pg.wait_for_timeout(200)
-t.ok(pg.locator(g).inner_text() == "45" and "Gap (gap): 45" in logtext(), "dragging the number up 42 px rolls it three steps (30 → 45) and saves", pg.locator(g).inner_text())
+g = '[data-pk="gap"] .roller'
+drag(g, 52)
+t.ok(cur(g) == "40" and "Gap (gap): 40" in logtext(), "a slow drag up of two rows (52 px) rolls exactly two steps (30 → 40) and saves", cur(g))
+drag(g, 52, slow=False)
+t.ok(int(cur(g)) > 50, "a flick of the same distance carries on past two steps and settles on a value", cur(g))
+drag(g, -400, slow=False)
+t.ok(cur(g) == "0", "a long flick down stops at the minimum", cur(g))
+# the wheel's look: neighbours faded, the well and the arrows clearly different
+w = pg.evaluate(f"""(() => {{ const r = document.querySelector('[data-pk="len1"] .roller'), n = r.querySelector('.rv'), a = r.querySelector('.rb'), kids = [...n.children];
+  return {{ rows: kids.map(k => k.textContent), side: kids.filter(k => k.classList.contains('side')).every(k => +k.style.opacity < 1), well: getComputedStyle(n).backgroundColor, arrow: getComputedStyle(a).backgroundColor,
+    border: getComputedStyle(n).borderTopWidth }}; }})()""")
+t.ok(len(w["rows"]) >= 3 and w["side"], "the wheel shows the value with faded neighbours", w["rows"])
+t.ok(w["well"] != w["arrow"] and w["border"] != "0px", "the wheel's well and the arrows look different (fill and border)", w)
 
 # Tempo: unset, nothing saved on load, the first ˄ lands on 90
 tp = '[data-pk="tempo"] .roller'
-st = pg.evaluate(f"(() => {{ const n = document.querySelector('{tp} .rv'); return [n.textContent, n.classList.contains('unset'), n.getAttribute('aria-valuetext'), n.hasAttribute('aria-valuenow')]; }})()")
+st = pg.evaluate(f"(() => {{ const n = document.querySelector('{tp} .rv'); return [n.innerText.trim(), n.classList.contains('unset'), n.getAttribute('aria-valuetext'), n.hasAttribute('aria-valuenow')]; }})()")
 t.ok(st == ["—", True, "not set", False] and "Tempo" not in logtext(), "Tempo starts unset: —, 'not set' for screen readers, nothing saved", st)
 pg.locator(f"{tp} .rb[aria-label=More]").click(); settle()
-t.ok(pg.locator(f"{tp} .rv").inner_text() == "90" and "Tempo (tempo): 90" in logtext(), "the first ˄ lands on 90 (not 91) and saves 90", pg.locator(f"{tp} .rv").inner_text())
+t.ok(cur(tp) == "90" and "Tempo (tempo): 90" in logtext(), "the first ˄ lands on 90 (not 91) and saves 90", cur(tp))
 pg.locator(f"{tp} .rb[aria-label=Less]").click(); settle()
-t.ok(pg.locator(f"{tp} .rv").inner_text() == "89", "after that, ˅ steps from 90")
+t.ok(cur(tp) == "89", "after that, ˅ steps from 90")
 pg.reload(); pg.wait_for_timeout(300)
-b = t.center(f"{tp} .rv"); x, y = b["x"] + b["width"] / 2, b["y"] + b["height"] / 2
-t.touch("touchStart", x, y)
-for i in range(1, 6): t.touch("touchMove", x, y - i * 6)
-t.touch("touchEnd"); pg.wait_for_timeout(200)
-t.ok(pg.locator(f"{tp} .rv").inner_text() == "92", "a roll from unset starts at 90 (two steps up = 92)", pg.locator(f"{tp} .rv").inner_text())
+drag(tp, 52)
+t.ok(cur(tp) == "92", "a slow roll from unset starts at 90 (two rows up = 92)", cur(tp))
 pg.reload(); pg.wait_for_timeout(300)
 pg.locator(f"{tp} .rv").click(); pg.wait_for_timeout(100)
 t.ok(pg.locator(f"{tp} .rin").input_value() == "", "typing into an unset Tempo starts empty")
 pg.keyboard.press("Escape"); pg.wait_for_timeout(100)
-t.ok(pg.locator(f"{tp} .rv").inner_text() == "—" and "Tempo" not in logtext(), "Esc leaves it unset, nothing saved")
+t.ok(cur(tp) == "not set" and "Tempo" not in logtext(), "Esc leaves it unset, nothing saved")
+# Tap tempo drives the wheel from the 3rd tap and saves once the taps stop
+for _ in range(4): pg.locator('[data-pk="tempo"] button.tap').click(); pg.wait_for_timeout(500)
+settle()
+bpm = int(cur(tp)); t.ok(100 <= bpm <= 125 and f"Tempo (tempo): {bpm}" in logtext() and logtext().count("Tempo (tempo)") == 1, "four taps 0.5 s apart set the wheel to about 120 and save once", [bpm, logtext()[:80]])
 
 # Meter: two lists; N/A below 1; the bottom only powers of two; typing snaps or matches
 mtr = '[data-pk="meter"] .roller'
 top, bot = pg.locator(mtr).nth(0), pg.locator(mtr).nth(1)
 bot.locator(".rb[aria-label=More]").click(); pg.wait_for_timeout(100)
-t.ok(bot.locator(".rv").inner_text() == "8", "the bottom steps 4 → 8")
+t.ok(bot.locator(".rv").get_attribute("aria-valuetext") == "8", "the bottom steps 4 → 8")
 for _ in range(3): bot.locator(".rb[aria-label=Less]").click()
 pg.wait_for_timeout(100)
-t.ok(bot.locator(".rv").inner_text() == "1" and bot.locator(".rb[aria-label=Less]").is_disabled(), "4 → 2 → 1; ˅ stops at 1", bot.locator(".rv").inner_text())
+t.ok(bot.locator(".rv").get_attribute("aria-valuetext") == "1" and bot.locator(".rb[aria-label=Less]").is_disabled(), "4 → 2 → 1; ˅ stops at 1", bot.locator(".rv").get_attribute("aria-valuetext"))
 bot.locator(".rv").click(); pg.keyboard.type("12"); pg.keyboard.press("Enter"); pg.wait_for_timeout(100)
-t.ok(bot.locator(".rv").inner_text() in ("8", "16"), "typing 12 snaps to a note value", bot.locator(".rv").inner_text())
+t.ok(bot.locator(".rv").get_attribute("aria-valuetext") in ("8", "16"), "typing 12 snaps to a note value", bot.locator(".rv").get_attribute("aria-valuetext"))
 for _ in range(4): top.locator(".rb[aria-label=Less]").click()
 settle()
-t.ok(top.locator(".rv").inner_text() == "N/A" and "na" in pg.locator('[data-pk="meter"] .frac').get_attribute("class") and "Meter: N/A" in logtext(), "4 → 1 → N/A; the bottom greys out; saved as N/A", logtext()[:40])
+t.ok(top.locator(".rv").get_attribute("aria-valuetext") == "N/A" and "na" in pg.locator('[data-pk="meter"] .frac').get_attribute("class") and "Meter: N/A" in logtext(), "4 → 1 → N/A; the bottom greys out; saved as N/A", logtext()[:40])
 top.locator(".rv").click(); pg.keyboard.type("7"); pg.keyboard.press("Enter"); settle()
-t.ok(top.locator(".rv").inner_text() == "7" and "Meter: 7/" in logtext(), "typing 7 on the top gives 7/…", logtext()[:40])
+t.ok(top.locator(".rv").get_attribute("aria-valuetext") == "7" and "Meter: 7/" in logtext(), "typing 7 on the top gives 7/…", logtext()[:40])
 top.locator(".rv").click(); pg.keyboard.type("n/a"); pg.keyboard.press("Enter"); pg.wait_for_timeout(100)
-t.ok(top.locator(".rv").inner_text() == "N/A", "typing n/a matches N/A")
+t.ok(top.locator(".rv").get_attribute("aria-valuetext") == "N/A", "typing n/a matches N/A")
 t.ok(t.errs == [], "no page errors", t.errs)
 t.done()
