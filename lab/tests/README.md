@@ -81,6 +81,12 @@ A fix ships with a test that fails on the commit before it (notion 50).
 - **A sideways strip in a flex column needs `min-width:0`:** without it the strip widens the whole layout, and `scrollIntoView` on a tab shifts everything sideways. To reach an off-screen tab, scroll it into view inside its strip first.
 - **Don't put `git stash` in a command that may go to the background:** the stash pops only when the command ends. Check `git status` before the next edit.
 - **A dialog's own child rules reach anything moved into it:** `dialog[open]>*:not(.dlgx){display:flex}` beat `.undo[hidden]`, so a hidden pill showed. Check `hidden` things by visibility, not the attribute.
+- **Clipped or covered? Hit-test the edge** (Dec 15 evening): a menu cut off by its column still has an on-screen bounding box. `document.elementFromPoint(left + 6, …)` landing outside the menu shows the clip.
+- **"One line" = height ÷ line-height**, rounded; plus `scrollWidth <= clientWidth + 1` to catch an ellipsis hiding text.
+- **A redraw can detach a kept element:** after `dialog.replaceChildren(…)`, `getElementById` no longer finds a node that sat inside; keep a reference.
+- **A fixed list in a test drifts from the system:** `sw_fresh.py` copied five named scripts, so a sixth (`icons.js`) broke the cache only in the test. Mirror the system's own list (all `*.js`).
+- **`a && b && edit` stops silently when `a` fails** (a `cp` refusing to overwrite skipped the whole edit). Look at the result (a screenshot) before trusting a scripted edit.
+- **Long runs may go to the background:** a test run that swaps files must put them back inside the same command, before anything else; check `git status` and `diff` against the saved copy after.
 - **Engine options are tested where they're used:** gestures.js `pan` and `scrollIn` in `layout_split.py`; break them there to see the FAIL.
 
 ## Not yet rebuilt
