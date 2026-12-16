@@ -76,7 +76,9 @@ body.selecting main{padding-bottom:150px}body.selecting #app [data-drag][data-ke
 .row.picked,.slot.picked{background:var(--soft);box-shadow:inset 3px 0 0 var(--acc)}
 .budget{margin:8px 0 0;font-size:14px;color:var(--mut)}.budget.warn{color:var(--warn);font-weight:600}.overtag{color:var(--warn);font-weight:600;font-size:12px;border:1px solid currentColor;border-radius:4px;padding:0 4px;margin-left:6px;white-space:nowrap}
 .warnb{border:0;background:none;color:var(--warn);font-weight:700;font-size:15px;padding:2px 8px;margin-left:4px}.warnmark{color:var(--warn)}
-.grp{display:flex;gap:4px;align-items:baseline;padding:12px 4px 6px;border-top:1px solid var(--line);font-size:15px;position:sticky;top:0;background:var(--s);z-index:1}.grp b{font-weight:700}
+.grp{display:flex;gap:4px;align-items:baseline;padding:12px 4px 6px;border-top:1px solid var(--line);font-size:15px;position:sticky;top:0;background:var(--s);z-index:1}
+body.wtapp .libhead{position:sticky;top:0;z-index:5;display:grid;gap:10px;background:var(--bg);margin:-18px -14px 0;padding:12px 14px 8px;box-shadow:0 1px 0 var(--line)}
+body.wtapp .libhead:has(.fb:not([hidden])){position:static}body.wtapp .libhead~.card .grp{top:var(--libtop,0)}.grp b{font-weight:700}
 .also{display:block;color:var(--acc);font-size:12px}
 .setmark{color:var(--acc);font-weight:600}.infotxt{font-weight:400;color:var(--mut)}
 .flash{animation:flash 1.8s}@keyframes flash{0%,40%{background:var(--soft);box-shadow:inset 0 0 0 2px var(--acc)}100%{background:none}}
@@ -133,12 +135,12 @@ body.wt{height:100dvh;overflow:hidden;display:flex;flex-direction:column}body.wt
 <dialog id="dlg" autofocus tabindex="-1"></dialog>
 <!-- ?v= is the release number, the same as the cache name in sw.js (setbuilder-vNN): a new number means new file addresses,
      so no cache can serve an old copy. Bump both on every change (lab/tests/sw_fresh.py checks they match). -->
-<script src="../filter.js?v=45"></script>
-<script src="../gestures.js?v=45"></script>
-<script src="../roller.js?v=45"></script>
-<script src="../box.js?v=45"></script>
-<script src="../layout.js?v=45"></script>
-<script src="../icons.js?v=45"></script>
+<script src="../filter.js?v=46"></script>
+<script src="../gestures.js?v=46"></script>
+<script src="../roller.js?v=46"></script>
+<script src="../box.js?v=46"></script>
+<script src="../layout.js?v=46"></script>
+<script src="../icons.js?v=46"></script>
 <script>
 "use strict";
 /* ======================================================================================================
@@ -592,7 +594,8 @@ function saveAsTemplate(id){ const sh = showOf(id), t = el("input", { value:(sh.
     el("p", { class:"top", style:"margin:12px 0 0" }, el("button", { class:"main", type:"submit" }, "Save template")))); t.focus(); t.select(); }
 
 function library(app){
-  if (WT()) app.append(el("div", { class:"top" }, back("Set Builder", { v:"home" }), el("h1", null, "Song List"),
+  let topRow = null;   // behind ?wt the title row and the search row freeze together at the top (below)
+  if (WT()) topRow = (el("div", { class:"top" }, back("Set Builder", { v:"home" }), el("h1", null, "Song List"),
     // both ways to grow the library in one place: Song Finder (a separate page; Back returns here) and Add by hand
     el("button", { type:"button", class:"main", "aria-label":"Add songs", "aria-haspopup":"menu", onclick:e => Box.menu(e.currentTarget, [{ label:"Find in Song Finder", run:() => { location.href = "../?from=sb"; } }, { label:"Add by hand", run:addByHand }]) }, "＋")));
   else app.append(el("div", { class:"top" }, back("Shows", { v:"home" }), el("h1", null, "Songs"), el("button", { type:"button", onclick:addByHand }, "Add by hand")));
@@ -622,7 +625,11 @@ function library(app){
   // (Work Bench flag: search and the three icons share one line, so nothing needs to step aside)
   const top = WT() ? el("div", { class:"card" }, el("div", { class:"fctl sfrow" }, q, fc.fb, selb, fc.sb), fc.box) : el("div", { class:"card" }, q, el("div", { class:"gap8" }), fc.node);
   q.addEventListener("focus", () => top.classList.add("typing")); q.addEventListener("blur", () => top.classList.remove("typing"));
-  q.addEventListener("input", draw); app.append(top, box); draw(); if (!FOPEN && !SEL.on) searchFocus(q);
+  // Song List's header stays put while the list scrolls (Dec 16, Yes: "freeze header"); not while the filter editor is open, which
+  // would cover the screen. The list's own group headings stick just below it (--libtop). Precedent: the search bar of any mail app.
+  const head = topRow ? el("div", { class:"libhead" }, topRow, top) : top;
+  if (topRow) new ResizeObserver(() => document.documentElement.style.setProperty("--libtop", head.offsetHeight + "px")).observe(head);
+  q.addEventListener("input", draw); app.append(head, box); draw(); if (!FOPEN && !SEL.on) searchFocus(q);
 }
 const SEL = { on:false, picked:new Set(), note:"", res:[] };
 // Stage the ticked songs in a show (songs already staged there are skipped), or start a new show with them
