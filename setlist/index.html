@@ -116,7 +116,7 @@ body.wt{height:100dvh;overflow:hidden;display:flex;flex-direction:column}body.wt
 .wrow.empty .t b{font-weight:400;font-style:italic;color:var(--mut)}.wrow.inset .t b{opacity:.65;font-weight:500}.wrow.opt .t b::after{content:" (opt)";font-weight:400;color:var(--mut)}
 .wfit{font-size:12px;color:var(--mut);padding:6px 2px 4px;border-bottom:1px solid var(--line);margin-bottom:2px}.wfit .over{font-size:12px}
 .fitline{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:14px;margin:4px 0 2px}
-.sfrow{flex-wrap:nowrap}.sfrow input{flex:1;min-width:0}.fbtn:has(>.ico){font-size:20px;padding:8px 10px;line-height:1;display:inline-flex;align-items:center;gap:4px;flex:none}.icount{font-size:12px;font-weight:700}
+.reslab{display:inline-flex;align-items:center;gap:2px}.reslab .ico{font-size:18px}.sfrow{flex-wrap:nowrap}.sfrow input{flex:1;min-width:0}.fbtn:has(>.ico){font-size:20px;padding:8px 10px;line-height:1;display:inline-flex;align-items:center;gap:4px;flex:none}.icount{font-size:12px;font-weight:700}
 .fbtn.on{background:var(--soft);border-color:var(--acc);color:var(--acc);font-weight:600}
 .apps{display:flex;gap:16px;justify-content:flex-end;align-items:baseline;font-size:14px;max-width:760px;margin:0 auto -14px;padding:10px 14px 0}.apps a{color:var(--acc);padding:8px 0}.apps b{color:var(--mut);font-weight:600}
 </style></head><body><nav class="apps" aria-label="Switch app"><a href="../">Song finder</a><b aria-current="page">Set builder</b></nav><main id="app"></main>
@@ -124,12 +124,12 @@ body.wt{height:100dvh;overflow:hidden;display:flex;flex-direction:column}body.wt
 <dialog id="dlg" autofocus tabindex="-1"></dialog>
 <!-- ?v= is the release number, the same as the cache name in sw.js (setbuilder-vNN): a new number means new file addresses,
      so no cache can serve an old copy. Bump both on every change (lab/tests/sw_fresh.py checks they match). -->
-<script src="../filter.js?v=35"></script>
-<script src="../gestures.js?v=35"></script>
-<script src="../roller.js?v=35"></script>
-<script src="../box.js?v=35"></script>
-<script src="../layout.js?v=35"></script>
-<script src="../icons.js?v=35"></script>
+<script src="../filter.js?v=36"></script>
+<script src="../gestures.js?v=36"></script>
+<script src="../roller.js?v=36"></script>
+<script src="../box.js?v=36"></script>
+<script src="../layout.js?v=36"></script>
+<script src="../icons.js?v=36"></script>
 <script>
 "use strict";
 /* ======================================================================================================
@@ -249,6 +249,11 @@ const band = t => { t = parseFloat(t); return !isFinite(t) ? "" : t < 90 ? "slow
 function chips(s){ const d = s.d, c = []; if (d.Key) c.push(d.Key); if (d.Tempo) c.push(d.Tempo + " bpm"); if (d.Meter) c.push(d.Meter); if (d.Feel) c.push(d.Feel); if (d.Energy) c.push("E" + d.Energy);
   return el("span", { class:"chips" }, c.map(x => el("span", null, x))); }
 // Readiness dots: filled means you have it. A link opens it; text opens here, with no signal needed.
+// the details page names each icon once (icon + word, in its colour) so Stage can show the icon alone (Dec 15 evening)
+const RESC = { chart:"--c-chart", lyrics:"--c-lyr", recording:"--c-rec" };
+const resLabel = (icon, word, more) => el("span", { class:"reslab" }, el("span", { style:`color:var(${RESC[icon]})` }, Icons.el(icon)), " " + word, more ? el("span", { class:"mut" }, " (" + more + ")") : null);
+const linkOut = (v, inline) => { v = (v || "").trim(); if (!/^https?:\/\/\S+$/.test(v)) return inline ? v : null;
+  return el(inline ? "span" : "p", { class:inline ? null : "hint", style:inline ? null : "margin:4px 0 0;overflow-wrap:anywhere" }, el("a", { href:v, target:"_blank", rel:"noopener" }, v)); };
 function dots(s){ const d = s ? s.d : {}; const D = [["Chart", "C", "--c-chart"], ["Lyrics", "L", "--c-lyr"], ["Recording", "R", "--c-rec"], ["Demo", "D", "--c-demo"]];
   return el("span", { class:"dots" }, D.map(([f, ch, c]) => { const v = (d[f] || "").trim();
     return el("button", { type:"button", class:"dot" + (v ? " on" : ""), style:`--c:var(${c})`, title:f + (v ? "" : ": none yet"), "aria-label":f, onclick:e => { e.stopPropagation(); if (v) openRes(s, f); } }, ch); })); }
@@ -589,7 +594,7 @@ function library(app){
       return el("div", { class:"row tap" + (SEL.on && on ? " picked" : ""), onclick:() => { if (!SEL.on) return go({ v:"song", key:s.key, from:view }); on ? SEL.picked.delete(s.key) : SEL.picked.add(s.key); draw(); } },
         SEL.on ? el("input", { type:"checkbox", style:"width:auto;flex:none", checked:on, tabindex:"-1", "aria-label":"Tick " + s.title }) : null,
         el("div", { class:"t" }, el("b", null, s.title), el("small", null, s.writers || ""), alsoNote(also), el("span", { class:"chips" }, chips(s), usedBtn(s))),
-        el("span", { class:"mut", style:"font-size:13px" }, songTime(s.key, 0).label), SEL.on ? null : dots(s)); }, 300, draw); };
+        el("span", { class:"mut", style:"font-size:13px" }, songTime(s.key, 0).label), SEL.on || WT() ? null : dots(s)); }, 300, draw); };   // Work Bench flag: no C L R D while building (Dec 15)
   const fc = filterControls(draw);
   fc.node.firstChild.firstChild.after(selb);
   // while typing in the search box, the Filter / Group / Sort row steps aside so the results get the room above the keyboard
@@ -646,7 +651,12 @@ function song(app){
     el("datalist", { id:"meters" }, ["4/4", "3/4", "6/8", "12/8", "2/4", "5/4", "2/2"].map(x => el("option", { value:x }))),
     el("datalist", { id:"feels" }, ["straight", "shuffle", "swing", "half-time", "two-feel", "ballad", "funk", "latin", "rock", "country", "gospel"].map(x => el("option", { value:x }))),
     el("div", { class:"card" }, el("h2", null, "Chart and lyrics"), el("p", { class:"hint", style:"margin:-4px 0 8px" }, "Type or paste text, or paste a link. Text works on stage with no signal; a link needs one."),
-      fld("Chart (form and changes)", ta("Chart", "[Intro] E | A | E | B7\n[Verse] E . . . | A . E . | …")), el("div", { style:"height:8px" }), fld("Lyrics", ta("Lyrics", "Paste lyrics, or a link to them"))),
+      fld(WT() ? resLabel("chart", "Chart", "form and changes") : "Chart (form and changes)", ta("Chart", "[Intro] E | A | E | B7\n[Verse] E . . . | A . E . | …")), el("div", { style:"height:8px" }), fld(WT() ? resLabel("lyrics", "Lyrics") : "Lyrics", ta("Lyrics", "Paste lyrics, or a link to them"))),
+    WT() ? el("div", { class:"card" }, el("h2", null, "Recording and notes"), fld(resLabel("recording", "Recording"), inp("Recording", { type:"url", placeholder:"YouTube, Bandcamp, your Drive…" })), linkOut(d.Recording),
+      // Recording and Demo are one thing now (Yes, Dec 15); a link still in the Demo column shows here until it's moved
+      (d.Demo || "").trim() && (d.Demo || "").trim() !== (d.Recording || "").trim() ? el("p", { class:"hint" }, "Also in the Demo column: ", linkOut(d.Demo, true)) : null,
+      el("div", { style:"height:8px" }), fld("Notes", inp("Notes")), ...extra.map(k => el("div", { style:"margin-top:8px" }, fld(k, inp(k)))),
+      el("p", { class:"hint" }, "Saved as you type. Add a column to the Details tab in your sheet and it appears here.")) :
     el("div", { class:"card" }, el("h2", null, "Recordings and notes"), el("div", { class:"grid" }, fld("Recording link", inp("Recording", { type:"url", placeholder:"YouTube, Bandcamp…" })), fld("Demo link", inp("Demo", { type:"url", placeholder:"Your Drive file" }))),
       el("div", { style:"height:8px" }), fld("Notes", inp("Notes")), ...extra.map(k => el("div", { style:"margin-top:8px" }, fld(k, inp(k)))),
       el("p", { class:"hint" }, "Saved as you type. Add a column to the Details tab in your sheet and it appears here.")));
@@ -997,7 +1007,7 @@ function pickFor(id, no, slot, onDone){
   for (const x of list){ const fitsTime = left == null || x.t <= left;
     box.append(el("div", { class:"row tap", onclick:() => { closeDlg(); place(id, no, slot, x.sg.key); onDone && onDone(); } },
       el("div", { class:"t" }, el("b", null, x.sg.title), el("small", null, [songTime(x.sg.key, gap).label, x.sg.d.Key, x.sg.d.Tempo ? x.sg.d.Tempo + " bpm" : "", x.sg.d.Energy ? "E" + x.sg.d.Energy : "",
-        placed.has(x.sg.key) ? "now in " + placeLabel(placesOf(id, x.sg.key)) + " (moves here)" : "", fitsTime ? "" : "longer than the time left"].filter(Boolean).join(" · "))), dots(x.sg))); }
+        placed.has(x.sg.key) ? "now in " + placeLabel(placesOf(id, x.sg.key)) + " (moves here)" : "", fitsTime ? "" : "longer than the time left"].filter(Boolean).join(" · "))), WT() ? null : dots(x.sg))); }
   dialog(el("div", null, el("div", { class:"top" }, el("h2", { style:"flex:1;margin:0" }, slot && slot["Entry ID"] ? "Swap " + (BYKEY.get(slot["Entry ID"]) || {}).title : "Pick from staging")),
     el("p", { class:"hint" }, (slot && (slot["Tempo target"] || slot["Energy target"]) ? "Closest to the slot's target first. " : "") + (left != null ? "Time left in this set: " + mmss(left) + "." : "")),
     list.length ? box : el("p", { class:"mut" }, "Nothing staged for this show yet. Add songs to the staging list first.")));
