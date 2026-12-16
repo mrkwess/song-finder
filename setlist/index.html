@@ -116,6 +116,7 @@ body.wt{height:100dvh;overflow:hidden;display:flex;flex-direction:column}body.wt
 .wrow.empty .t b{font-weight:400;font-style:italic;color:var(--mut)}.wrow.inset .t b{opacity:.65;font-weight:500}.wrow.opt .t b::after{content:" (opt)";font-weight:400;color:var(--mut)}
 .wfit{font-size:12px;color:var(--mut);padding:6px 2px 4px;border-bottom:1px solid var(--line);margin-bottom:2px}.wfit .over{font-size:12px}
 .fitline{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:14px;margin:4px 0 2px}
+.sres{display:inline-flex;gap:6px}body.stage .sresb{filter:brightness(1.6)}.sresb{font-size:22px;line-height:1;padding:8px;border-radius:10px;background:rgba(255,255,255,.08);border:1px solid currentColor;display:inline-flex}
 .reslab{display:inline-flex;align-items:center;gap:2px}.reslab .ico{font-size:18px}.sfrow{flex-wrap:nowrap}.sfrow input{flex:1;min-width:0}.fbtn:has(>.ico){font-size:20px;padding:8px 10px;line-height:1;display:inline-flex;align-items:center;gap:4px;flex:none}.icount{font-size:12px;font-weight:700}
 .fbtn.on{background:var(--soft);border-color:var(--acc);color:var(--acc);font-weight:600}
 .apps{display:flex;gap:16px;justify-content:flex-end;align-items:baseline;font-size:14px;max-width:760px;margin:0 auto -14px;padding:10px 14px 0}.apps a{color:var(--acc);padding:8px 0}.apps b{color:var(--mut);font-weight:600}
@@ -124,12 +125,12 @@ body.wt{height:100dvh;overflow:hidden;display:flex;flex-direction:column}body.wt
 <dialog id="dlg" autofocus tabindex="-1"></dialog>
 <!-- ?v= is the release number, the same as the cache name in sw.js (setbuilder-vNN): a new number means new file addresses,
      so no cache can serve an old copy. Bump both on every change (lab/tests/sw_fresh.py checks they match). -->
-<script src="../filter.js?v=36"></script>
-<script src="../gestures.js?v=36"></script>
-<script src="../roller.js?v=36"></script>
-<script src="../box.js?v=36"></script>
-<script src="../layout.js?v=36"></script>
-<script src="../icons.js?v=36"></script>
+<script src="../filter.js?v=37"></script>
+<script src="../gestures.js?v=37"></script>
+<script src="../roller.js?v=37"></script>
+<script src="../box.js?v=37"></script>
+<script src="../layout.js?v=37"></script>
+<script src="../icons.js?v=37"></script>
 <script>
 "use strict";
 /* ======================================================================================================
@@ -254,6 +255,10 @@ const RESC = { chart:"--c-chart", lyrics:"--c-lyr", recording:"--c-rec" };
 const resLabel = (icon, word, more) => el("span", { class:"reslab" }, el("span", { style:`color:var(${RESC[icon]})` }, Icons.el(icon)), " " + word, more ? el("span", { class:"mut" }, " (" + more + ")") : null);
 const linkOut = (v, inline) => { v = (v || "").trim(); if (!/^https?:\/\/\S+$/.test(v)) return inline ? v : null;
   return el(inline ? "span" : "p", { class:inline ? null : "hint", style:inline ? null : "margin:4px 0 0;overflow-wrap:anywhere" }, el("a", { href:v, target:"_blank", rel:"noopener" }, v)); };
+// On Stage (Work Bench flag): only what a performer needs, lyrics and chart, as their icons, only when the song has them (Dec 15)
+function stageRes(s){ const d = s ? s.d : {}, have = [["Lyrics", "lyrics"], ["Chart", "chart"]].filter(([f]) => (d[f] || "").trim());
+  return have.length ? el("span", { class:"sres" }, have.map(([f, icon]) => el("button", { type:"button", class:"sresb", style:`color:var(${RESC[icon]})`, "aria-label":f, title:f,
+    onclick:e => { e.stopPropagation(); openRes(s, f); } }, Icons.el(icon)))) : null; }
 function dots(s){ const d = s ? s.d : {}; const D = [["Chart", "C", "--c-chart"], ["Lyrics", "L", "--c-lyr"], ["Recording", "R", "--c-rec"], ["Demo", "D", "--c-demo"]];
   return el("span", { class:"dots" }, D.map(([f, ch, c]) => { const v = (d[f] || "").trim();
     return el("button", { type:"button", class:"dot" + (v ? " on" : ""), style:`--c:var(${c})`, title:f + (v ? "" : ": none yet"), "aria-label":f, onclick:e => { e.stopPropagation(); if (v) openRes(s, f); } }, ch); })); }
@@ -1324,7 +1329,7 @@ function stage(app){
     el("span", { class:"seg" }, sets.map(s => el("button", { type:"button", class:+s.Set === no ? "on" : "", onclick:() => go({ ...view, set:+s.Set }) }, Box.mark(s.Set), setName(view.id, s.Set))))));
   const box = el("div", { class:"card" });
   if (cur) box.append(el("div", { class:"stg-now" }, cur.title), el("div", { class:"stg-meta" }, [list[curIdx]["Key here"] || cur.d.Key, cur.d.Tempo ? cur.d.Tempo + " bpm" : "", cur.d.Meter, cur.d.Feel, list[curIdx].Note].filter(Boolean).join(" · ")),
-    el("div", { style:"margin:8px 0" }, dots(cur)));
+    el("div", { style:"margin:8px 0" }, WT() ? stageRes(cur) : dots(cur)));
   else box.append(el("div", { class:"stg-now" }, ended ? "Set " + no + " done" : list.length ? "Ready: " + (BYKEY.get(list[0]["Entry ID"]) || {}).title : "No songs in set " + no));
   box.append(el("div", { class:"stg-meta" }, clock, " ", drift != null ? el("b", { style:"color:" + (Math.abs(drift) < 60 ? "#7c9" : "#e9a") }, drift > 0 ? mmss(drift) + " behind" : mmss(-drift) + " ahead") : "",
     target && t0 && !ended ? el("span", null, " · planned finish " + mmss((Date.now() - t0) / 1000 + remain - (startedAt ? (Date.now() - startedAt) / 1000 : 0)) + " / " + mmss(target)) : ""));
@@ -1338,7 +1343,7 @@ function stage(app){
   const L = el("div", { class:"card stg-list" });
   list.forEach((s, i) => { const sg = BYKEY.get(s["Entry ID"]); L.append(el("div", { class:"slot" + (i < curIdx || ended ? " done" : "") + (i === curIdx ? " cur" : "") + (s.Optional === "yes" ? " opt" : "") },
     el("span", { class:"n" }, i + 1), el("div", { class:"t" }, el("b", null, sg ? sg.title : "?"), el("small", null, [s["Key here"] || (sg && sg.d.Key), sg && sg.d.Tempo ? sg.d.Tempo + " bpm" : "", songTime(s["Entry ID"], gap).label, s.Optional === "yes" ? "optional" : "", s.Note].filter(Boolean).join(" · "))),
-    sg ? dots(sg) : null, i > curIdx && !ended ? el("button", { type:"button", onclick:() => pickFor(id, no, s, () => go({ ...view })) }, "Swap") : null)); });
+    sg ? (WT() ? stageRes(sg) : dots(sg)) : null, i > curIdx && !ended ? el("button", { type:"button", onclick:() => pickFor(id, no, s, () => go({ ...view })) }, "Swap") : null)); });
   app.append(L, el("p", { class:"mut" }, "Next is the stopwatch: each tap marks when a song started. Undo takes back the last tap. Swap pulls from this show's staging and sends the old song back there."));
   if (run) app.append(el("p", null, el("button", { type:"button", class:"sm", onclick:() => { if (confirm("Finish this run? The next Start begins a new one.")) { localStorage.removeItem("sb.run." + id); render(); } } }, "Finish this run")));
 }
