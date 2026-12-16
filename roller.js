@@ -68,13 +68,13 @@ function make(o){ style();
       e.style.transform = `translateY(${y.toFixed(1)}px) scale(${(1 - Math.min(d, 1.5) * 0.18).toFixed(3)})`; e.style.opacity = Math.max(0, 1 - d * 0.6).toFixed(2);
       if (i) e.className = "side"; kids.push(e); }
     num.replaceChildren(...kids); }
-  function slide(to, ms){ cancelAnimationFrame(anim); const from = f, t0 = performance.now(); if (still || !ms || from === to){ draw(to); return; }
-    const go = t => { const k = Math.min(1, (t - t0) / ms), e = 1 - Math.pow(1 - k, 3); draw(from + (to - from) * e); if (k < 1) anim = requestAnimationFrame(go); };
+  function slide(to, ms, done){ cancelAnimationFrame(anim); const from = f, t0 = performance.now(); if (still || !ms || from === to){ draw(to); done && done(); return; }
+    const go = t => { const k = Math.min(1, (t - t0) / ms), e = 1 - Math.pow(1 - k, 3); draw(from + (to - from) * e); if (k < 1) anim = requestAnimationFrame(go); else done && done(); };
     anim = requestAnimationFrame(go); }
   const paint = () => { num.classList.toggle("unset", unset); if (col){ if (!dragging) slide(v, 140); } else num.textContent = unset ? (o.blank ?? "—") : fmt(v);
     unset ? num.removeAttribute("aria-valuenow") : num.setAttribute("aria-valuenow", v); num.setAttribute("aria-valuetext", unset ? "not set" : fmt(v));
     dn.disabled = !unset && v <= min; up.disabled = !unset && v >= max; };
-  const set = (x, now) => { const n = clamp(x); if (n !== v || unset){ v = n; unset = false; paint(); } clearTimeout(idle); if (now) commit(); else idle = setTimeout(commit, 700); };
+  const set = (x, now) => { const n = clamp(x); if (n !== v || unset){ v = n; unset = false; paint(); } clearTimeout(idle); if (now) commit(); else if (!dragging) idle = setTimeout(commit, 700); };
   const commit = () => { clearTimeout(idle); if (!unset && v !== saved){ saved = v; o.onChange && o.onChange(val(v)); } };
   const stepBy = d => set(unset ? start : v + d * step);
   paint();
@@ -105,7 +105,9 @@ function make(o){ style();
     // a flick (faster than 0.35 px/ms over the last moves) carries on: about 250 ms more of the same speed, then it settles
     const [ta, ya] = trail[0], [tb, yb] = trail.at(-1), vel = tb > ta ? (ya - yb) / (tb - ta) : 0;
     const extra = Math.abs(vel) > 0.35 ? vel * 250 / H * step : 0, to = clamp(f + extra), steps = Math.abs(to - f) / step;
-    set(to); dragging = true; slide(to, Math.min(700, 160 + steps * 40)); dragging = false; commit(); });
+    // save only once the wheel has stopped (an iPhone picker reports its value when it settles): a page that redraws on save
+    // (Setup) would otherwise replace the wheel mid-spin, and the slowdown would be lost (Dec 16, Yes: "clunky, no smooth slowdown")
+    dragging = true; set(to); dragging = false; slide(to, Math.min(700, 160 + steps * 40), commit); });
   num.addEventListener("pointercancel", () => { y0 = null; if (dragging){ dragging = false; slide(v, 120); } commit(); });
   num.addEventListener("wheel", e => { e.preventDefault(); stepBy(e.deltaY < 0 ? 1 : -1); }, { passive:false });
   num.addEventListener("keydown", e => { if (e.key === "ArrowUp"){ e.preventDefault(); stepBy(1); } else if (e.key === "ArrowDown"){ e.preventDefault(); stepBy(-1); } else if (e.key === "Enter"){ e.preventDefault(); edit(); } });

@@ -44,6 +44,13 @@ drag(g, 52)
 t.ok(cur(g) == "40" and "Gap (gap): 40" in logtext(), "a slow drag up of two rows (52 px) rolls exactly two steps (30 → 40) and saves", cur(g))
 drag(g, 52, slow=False)
 t.ok(int(cur(g)) > 50, "a flick of the same distance carries on past two steps and settles on a value", cur(g))
+# a flick saves once, when the wheel stops, not when the finger lifts (a page that redraws on save would cut the slowdown)
+n0 = logtext().count("Gap (gap)"); b = t.center(g + " .rv"); x, y = b["x"] + b["width"] / 2, b["y"] + b["height"] / 2; t.touch("touchStart", x, y)
+for i in range(1, 4):
+    t.touch("touchMove", x, y - 60 * i / 3); pg.wait_for_timeout(8)
+t.touch("touchEnd"); pg.wait_for_timeout(60)
+mid = logtext().count("Gap (gap)") - n0; pg.wait_for_timeout(900)
+t.ok(mid == 0 and logtext().count("Gap (gap)") - n0 == 1, "a flick saves nothing while the wheel turns, then once when it stops", [mid, logtext()[:40]])
 drag(g, -400, slow=False)
 t.ok(cur(g) == "0", "a long flick down stops at the minimum", cur(g))
 # the wheel's look: neighbours faded, the well and the arrows clearly different

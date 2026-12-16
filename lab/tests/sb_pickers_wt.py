@@ -20,6 +20,16 @@ before = cur(f"{L} .rv")
 pg.locator(f"{L} .rb[aria-label=More]").click(); settle()
 tgt = next(s for s in t.db()["Sets"] if s["Show ID"] == "sh-a" and str(s["Set"]) == "1")["Target (min)"]
 t.ok(str(tgt) == str(int(before) + 1), "˄ on a set's Length saves its length", [before, tgt])
+# a flick on a set's wheel slows down on the same wheel: Setup redraws on save, so the save must wait for the wheel to stop (Dec 16, Yes: "clunky")
+W = '.setup [data-setrow="1"] .pk:nth-child(1) .rv'; pg.locator(W).scroll_into_view_if_needed(); pg.wait_for_timeout(200)
+pg.evaluate(f"window.__w = document.querySelector('{W}')"); v0 = int(cur(W)); b = pg.locator(W).bounding_box(); x, y = b["x"] + b["width"] / 2, b["y"] + b["height"] / 2
+t.touch("touchStart", x, y)
+for i in range(1, 4):
+    t.touch("touchMove", x, y - 60 * i / 3); pg.wait_for_timeout(8)
+t.touch("touchEnd"); pg.wait_for_timeout(100)
+spin = pg.evaluate("[__w.isConnected, [...__w.children].map(e => e.style.transform)]"); pg.wait_for_timeout(1000)
+tgt2 = next(s for s in t.db()["Sets"] if s["Show ID"] == "sh-a" and str(s["Set"]) == "1")["Target (min)"]
+t.ok(spin[0] and int(cur(W)) > v0 + 2 and str(tgt2) == cur(W), "a flick spins down on the same wheel (not replaced mid-spin), then saves where it stops", [spin[0], v0, cur(W), tgt2])
 show = '.setup .pk:has(> .unit:text-is("h:mm")) .rv'
 t.ok(pg.locator(show).count() == 1 and ":" in cur(show), "Setup's show length reads h:mm", cur(show))
 pg.locator(show).click(); pg.keyboard.type("3:10"); pg.keyboard.press("Enter"); settle()
