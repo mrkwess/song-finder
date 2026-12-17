@@ -4,6 +4,10 @@ import asyncio, pathlib
 from playwright.async_api import async_playwright
 URL = (pathlib.Path(__file__).resolve().parents[1] / "stage.html").as_uri()
 T0 = 1797537600000  # 2026-12-17T20:00:00Z
+FAKE_AC = """window.__osc = []; class FakeAC { constructor() { this.state = 'running'; this.destination = {}; } get currentTime() { return performance.now() / 1000; } resume() {}
+  createGain() { const g = { gain: { setValueAtTime() {}, linearRampToValueAtTime(v) { g._v = v; }, exponentialRampToValueAtTime() {} }, connect() {} }; return g; }
+  createOscillator() { const o = { frequency: { value: 0 }, connect(g) { o._g = g; }, start(at) { window.__osc.push({ at, freq: o.frequency.value, vol: o._g._v }); }, stop() {} }; return o; } }
+window.AudioContext = FakeAC;"""
 fails = []
 def check(name, ok, info=""):
     print(("PASS " if ok else "FAIL ") + name + (f"  ({info})" if info else "")); ok or fails.append(name)
@@ -12,6 +16,7 @@ async def main():
   async with async_playwright() as p:
     b = await p.chromium.launch()
     ctx = await b.new_context(viewport={"width": 390, "height": 780}, device_scale_factor=2, has_touch=True, is_mobile=True)
+    await ctx.add_init_script(FAKE_AC)
     pg = await ctx.new_page(); errs = []; pg.on("pageerror", lambda e: errs.append(str(e)))
     await pg.goto(URL); await pg.wait_for_timeout(200)
     cdp = await ctx.new_cdp_session(pg)
@@ -92,6 +97,38 @@ async def main():
     await pg.wait_for_timeout(700)
     check("take starts when the count-in ends", await pg.locator("#stop").count() == 1 and not await pg.evaluate("!!cin"))
     await pg.click("#stop")
+
+    # 9. the audible click (Dec 17): Off by default; Count = the count-in beats only; Take = the whole take, beat 1 higher; muted at a demo speed
+    await pg.evaluate("window.__t=null; song('e0').tempo=300; opts.countIn=2; opts.click='Off'; opts.flash=true; render(); __osc.length=0")
+    await pg.locator("[data-song=e0]").click(); await pg.click("#go"); await pg.wait_for_timeout(900); await pg.click("#stop")
+    check("click Off: no sound, flash only", await pg.evaluate("__osc.length") == 0)
+    await pg.evaluate("opts.click='Count'; render(); __osc.length=0")
+    await pg.click("#go"); await pg.wait_for_timeout(900); await pg.click("#stop"); await pg.wait_for_timeout(300)
+    check("click Count: the 2 count-in clicks only, none in the take", await pg.evaluate("__osc.length") == 2, str(await pg.evaluate("__osc.length")))
+    await pg.evaluate("opts.click='Take'; opts.vol=5; render(); __osc.length=0")
+    await pg.click("#go"); await pg.wait_for_timeout(1500); osc = await pg.evaluate("__osc"); await pg.click("#stop"); await pg.wait_for_timeout(400)
+    after = await pg.evaluate("__osc.length")
+    check("click Take: count-in then the take keep one steady beat, beat 1 of the take higher", len(osc) >= 6 and all(abs(b["at"] - a["at"] - 0.2) < 0.003 for a, b in zip(osc, osc[1:])) and osc[2]["freq"] == 1600 and osc[1]["freq"] == 1000 and osc[3]["freq"] == 1000, str([o["freq"] for o in osc]))
+    check("volume 5 is a loudness of 0.5", all(abs(o["vol"] - 0.5) < 1e-9 for o in osc))
+    check("Stop silences the click", after == len(await pg.evaluate("__osc")) and not await pg.evaluate("MET.running"))
+    await pg.click("#go"); await pg.wait_for_timeout(700); await pg.click("#pause"); await pg.wait_for_timeout(100); n1 = await pg.evaluate("__osc.length"); await pg.wait_for_timeout(600)
+    check("Pause silences the click", await pg.evaluate("__osc.length") == n1 and not await pg.evaluate("MET.running"))
+    await pg.click("#resume"); await pg.wait_for_timeout(500)
+    check("Resume starts it again", await pg.evaluate("__osc.length") > n1 and await pg.evaluate("MET.running"))
+    await pg.click("#retake"); await pg.wait_for_timeout(150)
+    check("Retake restarts the beat (count-in again)", await pg.evaluate("!!cin && MET.running"))
+    await pg.wait_for_timeout(900)
+    check("after Retake the count-in runs and the new take starts when it ends", await pg.locator("#stop").count() == 1 and not await pg.evaluate("!!cin"))
+    await pg.click("#stop")
+    await pg.evaluate("document.getElementById('speed').value='10'; document.getElementById('speed').dispatchEvent(new Event('change')); __osc.length=0")
+    await pg.click("#go"); await pg.wait_for_timeout(900)
+    check("demo clock x10: click muted, note shown, flash still runs", await pg.evaluate("__osc.length") == 0 and "muted" in await pg.evaluate("document.getElementById('clicknote').textContent") and await pg.evaluate("MET.running"))
+    await pg.click("#stop")
+    await pg.evaluate("document.getElementById('speed').value='1'; document.getElementById('speed').dispatchEvent(new Event('change')); song('e1').tempo=null; opts.countIn=2; opts.click='Take'; __osc.length=0; cur='e1'; render()")
+    await pg.click("#go"); await pg.wait_for_timeout(1700); n = await pg.evaluate("__osc.length"); await pg.wait_for_timeout(700)
+    ms = await pg.evaluate("__osc.map(o=>o.at*1000)"); await pg.click("#stop")
+    check("no tempo: count-in at 90 (0.667 s apart) plus the take's first beat, then silence", n == 3 and len(ms) == 3 and all(abs(b - a - 667) < 4 for a, b in zip(ms, ms[1:])), str(ms))
+    check("no tempo: the note says why the take has no click", "no tempo" in await pg.evaluate("document.getElementById('clicknote').textContent"))
 
     check("no page errors", not errs, "; ".join(errs))
     await b.close()

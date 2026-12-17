@@ -46,7 +46,8 @@ select{font:inherit}
 
 <details class="card" id="opts"><summary>Options</summary>
   <div class="optrow" id="optrow"></div>
-  <p class="mut" style="margin:10px 0 0">These three are examples of what a separate screen can carry. More could sit here (auto-select the next song, keep the screen awake, a click instead of a flash once the metronome exists). Tell me which you'd use.</p>
+  <p class="mut" id="clicknote" style="margin:8px 0 0"></p>
+  <p class="mut" style="margin:10px 0 0">These are examples of what a separate screen can carry. Click: Off, Count (the count-in only) or Take (through the whole take, beat 1 higher); it needs the phone's ringer on. More could sit here (auto-select the next song, keep the screen awake). Tell me which you'd use.</p>
 </details>
 
 <div class="card" id="songs"></div>
@@ -62,6 +63,7 @@ select{font:inherit}
 
 <script src="../roller.js"></script>
 <script src="../gestures.js"></script>
+<script src="../metronome.js"></script>
 <script>
 const $ = id => document.getElementById(id);
 const el = (t, a, ...k) => { const e = document.createElement(t); for (const x in a || {}) x === "class" ? e.className = a[x] : x.startsWith("on") ? e[x] = a[x] : e.setAttribute(x, a[x]); e.append(...k.filter(v => v != null && v !== false)); return e; };
@@ -76,11 +78,12 @@ const setSpeed = s => { vt0 = now(); rt0 = performance.now(); speed = s; };
 const SEED = () => [{ id:"e0", title:"Alpha", tempo:120, typed:210 }, { id:"e1", title:"Bravo", tempo:null, typed:240 }, { id:"e2", title:"Charlie", tempo:96, typed:310 },
   { id:"e3", title:"Delta", tempo:140, typed:165 }, { id:"e4", title:"Echo", tempo:88, typed:260 }, { id:"e5", title:"Foxtrot", tempo:null, typed:null }];
 const RUN = "r-demo";
-let S, EV, cur, opts, tk, cin = null, beatTimer = null, pillTimer = null;
+let S, EV, cur, opts, tk, cin = null, pillTimer = null;
+const MET = Metronome.make();
 const song = id => S.find(s => s.id === id);
 function log(Event, o) { EV.push({ "Run ID":RUN, "Entry ID":cur, Event, Take:"", Tempo:"", ...o, Time:new Date(now()).toISOString() }); }
 function reset() {
-  clearTimeout(cin && cin.t); cin = null; stopBeat(); S = SEED(); EV = []; cur = "e0"; opts = { countIn:0, flash:true, gap:30 }; tk = 0;
+  MET.stop(); cin = null; S = SEED(); EV = []; cur = "e0"; opts = { countIn:0, flash:true, gap:30, click:"Off", vol:6 }; tk = 0;
   // Alpha starts with three takes (two at 120, one faster) so the scaling shows
   let t = Date.parse("2026-12-17T18:00:00Z");
   for (const [tempo, secs] of [[120, 202], [120, 208], [130, 187]]) { const id = "t" + (++tk);
@@ -114,21 +117,26 @@ function estimate(s, takes) {
 
 // ---- actions
 function select(id) { const lt = liveTake(replay()); if (lt || cin) return pill("Stop the take first", null); cur = id; buildTempo(); render(); }
-function go() { const s = song(cur);
-  if (opts.countIn > 0) { const per = 60000 / (s.tempo || 90); cin = { n:opts.countIn, i:0 }; const tick = () => { cin.i++; paint(); if (cin.i >= cin.n) { cin = null; start(); } else cin.t = setTimeout(tick, per); }; cin.i = 0; paint(); cin.t = setTimeout(tick, per); beat(); render(); return; }
+function go() { const s = song(cur); MET.stop();   // a new take is a new beat 1 (also after Retake)
+  if (opts.countIn > 0) { cin = { n:opts.countIn, i:0 }; render(); paint(); return; }
   start(); }
 function start() { const s = song(cur); log("go", { Take:"t" + (++tk), Tempo:s.tempo ?? "" }); render(); }
-function cancelCin() { clearTimeout(cin && cin.t); cin = null; render(); }
+function cancelCin() { MET.stop(); cin = null; render(); }
 const pause = () => { log("pause", { Take:liveTake(replay()).id }); render(); };
 const resume = () => { log("resume", { Take:liveTake(replay()).id }); render(); };
 const stop = () => { log("stop", { Take:liveTake(replay()).id }); render(); };
 function retake() { const lt = liveTake(replay()); log("discard", { Take:lt.id }); go(); }
 function discard(id) { log("discard", { Take:id }); render(); pill("Take discarded", () => { log("undo"); render(); }); }
 
-// ---- the beat flash (visual only; the real metronome comes later as its own engine)
-function stopBeat() { clearInterval(beatTimer); beatTimer = null; $("beat").classList.remove("on"); }
-function beat() { const s = song(cur); clearInterval(beatTimer); if (!opts.flash || !s.tempo) return;
-  const flash = () => { const b = $("beat"); b.classList.add("on"); setTimeout(() => b.classList.remove("on"), 90); }; flash(); beatTimer = setInterval(flash, 60000 / s.tempo); }
+// ---- the beat: metronome.js keeps time; the page says when it runs, whether it sounds, and what a beat does here (flash, count-in digit)
+// Sound is muted at a demo speed other than x1, where a "3-minute" take lasts seconds and the clicks would be a buzz.
+function sync() { const s = song(cur), lt = liveTake(replay()), playing = !!cin || (!!lt && lt.pa == null), bpm = s.tempo || (cin ? 90 : null);
+  const click = speed === 1 ? (opts.click === "Take" ? true : opts.click === "Count" ? "count" : false) : false, audible = click === true || (click === "count" && !!cin), vol = opts.vol / 10;
+  $("clicknote").textContent = opts.click !== "Off" && speed !== 1 ? "Click muted while the demo clock is not ×1." : opts.click !== "Off" && !s.tempo ? "This song has no tempo: the click only plays during a count-in (at 90)." : "";
+  if (!(playing && bpm && (opts.flash || audible))) { MET.stop(); $("beat").classList.remove("on"); return; }
+  if (MET.running) MET.set({ bpm, click, volume:vol });
+  else MET.start({ bpm, bar:4, count:cin ? cin.n : 0, click, volume:vol, onBeat:onBeat, onCountEnd:() => { cin = null; start(); } }); }
+function onBeat(i) { if (cin) { cin.i = i; paint(); } if (!opts.flash) return; const b = $("beat"); b.classList.add("on"); setTimeout(() => b.classList.remove("on"), 90); }
 
 // ---- drawing
 function paint() { const lt = liveTake(replay()), t = $("timer");
@@ -143,7 +151,7 @@ function render() {
   else if (lt) { b.append(el("button", { type:"button", class:"big stop", id:"stop", onclick:stop }, "Stop"));
     b.append(lt.pa != null ? el("button", { type:"button", id:"resume", onclick:resume }, "Resume") : el("button", { type:"button", id:"pause", onclick:pause }, "Pause"), el("button", { type:"button", id:"retake", onclick:retake }, "Retake")); }
   else b.append(el("button", { type:"button", class:"big go", id:"go", onclick:go }, last && last.Event === "stop" && last["Entry ID"] === cur ? "Again" : "Go"));
-  if (lt || cin) beat(); else stopBeat();
+  sync();
   const e = $("est"), g = opts.gap, scaled = est.mine && est.mine.some(x => x.scaled);
   if (est.n >= 2) e.innerHTML = `Length <b>${mmss(est.s)}</b> from ${est.n} takes${scaled ? ", scaled to " + s.tempo + " bpm" : ""} · <b>${mmss(est.s + g)}</b> in a set with the ${mmss(g)} gap${s.typed ? " · typed " + mmss(s.typed) : ""}`;
   else if (est.n === 1) e.innerHTML = `1 take (<b>${mmss(est.s)}</b>): the set still uses ${s.typed ? "the typed " + mmss(s.typed) : "a 4:00 guess"} until there are 2`;
@@ -166,13 +174,15 @@ function buildOpts() { const r = $("optrow"); r.replaceChildren();
   const pk = (label, node) => el("div", { class:"pk" }, el("b", null, label), node);
   r.append(pk("Count-in", Roller.make({ layout:"column", values:[0, 1, 2, 4], value:opts.countIn, width:2.4, label:"Count-in beats", onChange:v => { opts.countIn = v; } })),
     pk("Gap (s)", Roller.make({ layout:"column", min:0, max:180, step:5, value:opts.gap, width:2.4, label:"Gap between songs in seconds", onChange:v => { opts.gap = v; render(); } })),
+    pk("Click", Roller.make({ layout:"column", values:["Off", "Count", "Take"], value:opts.click, width:3.2, label:"Click: off, during the count-in only, or during the take", onChange:v => { opts.click = v; render(); } })),
+    pk("Volume", Roller.make({ layout:"column", min:1, max:10, step:1, value:opts.vol, width:2.4, label:"Click volume", onChange:v => { opts.vol = v; render(); } })),
     el("label", { style:"display:flex;gap:8px;align-items:center;align-self:center" }, el("input", { type:"checkbox", id:"flash", checked:"", onchange:ev => { opts.flash = ev.target.checked; render(); } }), "Flash on the beat")); }
 
 // ---- the undo pill (a discard only: it undoes the one event before it)
 function pill(text, undo) { clearTimeout(pillTimer); $("pilltext").textContent = text; $("pillundo").style.display = undo ? "" : "none"; $("pillundo").onclick = () => { $("pill").style.display = "none"; undo && undo(); };
   $("pill").style.display = "flex"; pillTimer = setTimeout(() => { $("pill").style.display = "none"; }, 6000); }
 
-$("speed").onchange = e => setSpeed(+e.target.value);
+$("speed").onchange = e => { setSpeed(+e.target.value); sync(); };
 $("reset").onclick = () => { reset(); buildOpts(); $("flash").checked = true; };
 setInterval(paint, 200);
 Gestures.attach({ profile:"construct", item:"#takelist [data-take]", actions:{ remove:{ label:() => "Discard", tone:"bad", run:r => discard(r.dataset.take) } } });
