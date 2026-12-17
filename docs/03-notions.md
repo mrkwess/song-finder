@@ -742,6 +742,24 @@ From the column picker (roller.js as a wheel), pickers everywhere behind `?wt`, 
 - **Test:** Before delegating, name the tools the job needs and confirm the subagent has them.
 - **Pass if:** No delegated job comes back undone for a missing tool.
 
+### 96. Look at the whole page before asking whether something will be lost
+- **Notion:** *(New; kin to 34 and 63.)* Before asking Yes whether dropping a piece is okay, check what else on the page already does its job.
+- **Came from:** Dec 16 night: Claude asked whether dropping the "Song finder" link with the old link row was okay; the page already had its own Song finder link. Listing the page's anchors first would have saved the question.
+- **Test:** Before a "this goes away, okay?" question, list what's on the rendered page (anchors, labels) and name where the function survives.
+- **Pass if:** No such question is asked about something that was never lost.
+
+### 97. A "gone" check names exactly the thing that went
+- **Notion:** *(New; kin to 60.)* A test that something is gone must match only that thing, or it fails on an unrelated twin (or passes on nothing).
+- **Came from:** Dec 16 night: "the old text line is gone" matched the page's own Song finder link and failed. The fix named the old line's words and added a check that the other link stays.
+- **Test:** For every removal, the test names the removed element's own words and also checks the neighbour that must stay.
+- **Pass if:** A removal test fails on the commit before and passes on the one after, for the right reason.
+
+### 98. A release number lives in three places; the test knows, memory doesn't
+- **Notion:** *(Extends 69.)* The release number is in `setlist/sw.js`, the set builder's script tags, and the Song finder's `index.html` (it loads the shared scripts too).
+- **Came from:** Dec 16 night: `sw_fresh.py` failed after a bump that missed the root page's `filter.js?v=`.
+- **Test:** Run `sw_fresh.py` after every bump, before committing.
+- **Pass if:** No release ships with `sw_fresh.py` red.
+
 ## Where to test next
 
 - **Household plan:** notions 1, 5, 9, 14, 34, 36, 41, 51, 52, 56, 58, 59
