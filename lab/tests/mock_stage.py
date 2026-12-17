@@ -130,6 +130,29 @@ async def main():
     check("no tempo: count-in at 90 (0.667 s apart) plus the take's first beat, then silence", n == 3 and len(ms) == 3 and all(abs(b - a - 667) < 4 for a, b in zip(ms, ms[1:])), str(ms))
     check("no tempo: the note says why the take has no click", "no tempo" in await pg.evaluate("document.getElementById('clicknote').textContent"))
 
+    # 10. tap tempo (Dec 17): tempo.js turns real taps into a bpm; the wheel follows; locked during a take; the take's tempo is the one at Go
+    await pg.evaluate("document.getElementById('speed').value='1'; document.getElementById('speed').dispatchEvent(new Event('change')); opts.countIn=0; opts.click='Off'; cur='e0'; song('e0').tempo=100; buildTempo(); render()")
+    tapb = pg.locator("#tapbtn")
+    check("a Tap button sits beside the tempo wheel", await tapb.count() == 1 and await pg.evaluate("document.getElementById('tempoSlot').contains(document.getElementById('tapbtn'))"))
+    for i in range(4):
+        await tapb.dispatch_event("pointerdown"); await pg.wait_for_timeout(500)
+    bpm = await pg.evaluate("song('e0').tempo")
+    check("4 taps about 0.5 s apart set about 120 bpm at once (no wait for the wheel to save)", 112 <= bpm <= 128, str(bpm))
+    check("the wheel shows the tapped number", abs(int(await pg.locator("#tempoSlot .roller [aria-valuenow]").first.get_attribute("aria-valuenow")) - bpm) <= 1, str(await pg.locator("#tempoSlot .roller [aria-valuenow]").first.get_attribute("aria-valuenow")))
+    check("the button counts the taps in dots (4 at most)", (await tapb.inner_text()).strip() == "Tap \u2022\u2022\u2022\u2022", await tapb.inner_text())
+    await pg.evaluate("song('e2').tempo=96"); await pg.locator("[data-song=e2]").click(); await tapb.dispatch_event("pointerdown"); await pg.wait_for_timeout(100)
+    check("changing song starts the taps over: one tap on the next song changes nothing", await pg.evaluate("song('e2').tempo") == 96)
+    await pg.locator("[data-song=e0]").click()
+    for i in range(3):
+        await tapb.dispatch_event("pointerdown"); await pg.wait_for_timeout(500)
+    tapped = await pg.evaluate("song('e0').tempo"); await pg.click("#go"); await pg.wait_for_timeout(150)
+    check("Go right after tapping records the tapped tempo, not the wheel's old one", await pg.evaluate("EV.filter(r => r.Event === 'go').at(-1).Tempo") == tapped, str(tapped))
+    check("during a take the tempo wheel and Tap are locked", await pg.evaluate("document.getElementById('tempoSlot').inert"))
+    await pg.evaluate("tap(); tap(); tap()")
+    check("a tap during a take changes nothing", await pg.evaluate("song('e0').tempo") == tapped)
+    await pg.click("#stop")
+    check("after Stop they unlock", not await pg.evaluate("document.getElementById('tempoSlot').inert"))
+
     check("no page errors", not errs, "; ".join(errs))
     await b.close()
   print("\nFAILED: " + ", ".join(fails) if fails else "\nall pass"); raise SystemExit(1 if fails else 0)
