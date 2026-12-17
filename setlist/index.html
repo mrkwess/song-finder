@@ -139,12 +139,13 @@ body.wt{height:100dvh;overflow:hidden;display:flex;flex-direction:column}body.wt
 <dialog id="dlg" autofocus tabindex="-1"></dialog>
 <!-- ?v= is the release number, the same as the cache name in sw.js (setbuilder-vNN): a new number means new file addresses,
      so no cache can serve an old copy. Bump both on every change (lab/tests/sw_fresh.py checks they match). -->
-<script src="../filter.js?v=49"></script>
-<script src="../gestures.js?v=49"></script>
-<script src="../roller.js?v=49"></script>
-<script src="../box.js?v=49"></script>
-<script src="../layout.js?v=49"></script>
-<script src="../icons.js?v=49"></script>
+<script src="../filter.js?v=50"></script>
+<script src="../gestures.js?v=50"></script>
+<script src="../roller.js?v=50"></script>
+<script src="../box.js?v=50"></script>
+<script src="../layout.js?v=50"></script>
+<script src="../icons.js?v=50"></script>
+<script src="../tempo.js?v=50"></script>
 <script>
 "use strict";
 /* ======================================================================================================
@@ -680,10 +681,10 @@ function song(app){
   const save = () => { const row = { "Entry ID":s.key, Title:s.title }; for (const k in f) row[k] = f[k].value.trim(); row.Energy = energy;
     change({ action:"upsert", tab:"Details", key:["Entry ID"], rows:[row] }, "det:" + s.key); reindex(); };
   let energy = d.Energy || ""; const eseg = el("span", { class:"seg" }); const paintE = () => { eseg.replaceChildren(...[1, 2, 3, 4, 5].map(n => el("button", { type:"button", class:String(n) === String(energy) ? "on" : "", onclick:() => { energy = String(energy) === String(n) ? "" : String(n); paintE(); save(); } }, n))); }; paintE();
-  // tap tempo: tap along; it averages the last few taps and resets after a 3.5-second pause (20 bpm is 3 s a beat; Dec 16, Yes: slow tempos never registered at 2 s); a tempo shows from the 2nd tap
-  let taps = [], tempoPick = null; const tapb = el("button", { type:"button", onclick:() => { const t = performance.now(); if (taps.length && t - taps.at(-1) > 3500) taps = []; taps.push(t); taps = taps.slice(-8);
-    if (taps.length >= 2){ const iv = (taps.at(-1) - taps[0]) / (taps.length - 1), bpm = Math.round(60000 / iv);
-      if (tempoPick){ tempoPick.set(bpm); tapb.textContent = "Tap " + "•".repeat(Math.min(taps.length, 4)); return; }   // the wheel follows and saves once the taps stop
+  // tap tempo: tap along; tempo.js averages the last 8 taps and starts over after a 3.5-second pause (20 bpm is 3 s a beat; Dec 16, Yes: slow tempos never registered at 2 s); a tempo shows from the 2nd tap. The same estimator as Rehearse's Tap and Listen (Dec 17)
+  const tapEst = Tempo.estimator(); let tempoPick = null; const tapb = el("button", { type:"button", onclick:() => { const bpm = tapEst.hit();
+    if (bpm != null){
+      if (tempoPick){ tempoPick.set(bpm); tapb.textContent = "Tap " + "•".repeat(Math.min(tapEst.count, 4)); return; }   // the wheel follows and saves once the taps stop
       f.Tempo.value = bpm; tapb.textContent = "Tap (" + f.Tempo.value + ")"; save(); } else tapb.textContent = tempoPick ? "Tap •" : "Tap…"; } }, "Tap");
   /* Tempo and Meter as pickers (Dec 16, behind ?wt). Tempo: unset until touched, the roll starts at 90. Meter: beats (1–32, or N/A below 1)
      over a note value (1–64); no text box left for the phone to autofill. Text in the sheet that isn't a meter is shown, never overwritten unasked. */
