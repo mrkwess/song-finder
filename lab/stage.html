@@ -31,7 +31,7 @@ summary{font-weight:600;font-size:15px;cursor:pointer}
 #pill{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);background:#22302b;color:#fff;border-radius:22px;padding:10px 16px;display:none;gap:14px;align-items:center;z-index:9;font-size:14px}
 #pill button{font:inherit;color:#9fe0d6;background:none;border:0;padding:4px 6px;font-weight:600}
 select{font:inherit}
-.tapbtn{font:inherit;font-weight:600;min-width:64px;padding:10px 12px;border-radius:10px;border:1px solid var(--line,#d9d9d9);background:#fff;touch-action:manipulation;user-select:none}.tapbtn:active{background:var(--soft,#eef3f1)}#tempoSlot[inert]{opacity:.45}
+.tapbtn{font:inherit;font-weight:600;width:112px;padding:10px 6px;white-space:nowrap;border-radius:10px;border:1px solid var(--line,#d9d9d9);background:#fff;touch-action:manipulation;user-select:none}.tapbtn:active{background:var(--soft,#eef3f1)}#tempoSlot[inert]{opacity:.45}.tapbtn[aria-pressed=true]{background:#e3f3ef;border-color:#1f7a6d}
 </style></head><body>
 <div class="top"><h1>Rehearse</h1><span class="mut">mockup, nothing is saved</span></div>
 
@@ -66,6 +66,7 @@ select{font:inherit}
 <script src="../gestures.js"></script>
 <script src="../metronome.js"></script>
 <script src="../tempo.js"></script>
+<script src="../listen.js"></script>
 <script>
 const $ = id => document.getElementById(id);
 const el = (t, a, ...k) => { const e = document.createElement(t); for (const x in a || {}) x === "class" ? e.className = a[x] : x.startsWith("on") ? e[x] = a[x] : e.setAttribute(x, a[x]); e.append(...k.filter(v => v != null && v !== false)); return e; };
@@ -119,7 +120,7 @@ function estimate(s, takes) {
 
 // ---- actions
 function select(id) { const lt = liveTake(replay()); if (lt || cin) return pill("Stop the take first", null); cur = id; buildTempo(); render(); }
-function go() { const s = song(cur); MET.stop();   // a new take is a new beat 1 (also after Retake)
+function go() { const s = song(cur); LISTEN.stop(); MET.stop();   // a new take is a new beat 1 (also after Retake)
   if (opts.countIn > 0) { cin = { n:opts.countIn, i:0 }; render(); paint(); return; }
   start(); }
 function start() { const s = song(cur); log("go", { Take:"t" + (++tk), Tempo:s.tempo ?? "" }); render(); }
@@ -170,15 +171,24 @@ function render() {
   const hh = r => r.Time.slice(11, 19);
   $("log").textContent = EV.slice(-14).reverse().map(r => `${hh(r)}  ${r.Event.padEnd(8)} ${r["Entry ID"]}  ${r.Take || "  "}  ${r.Tempo}`).join("\n");
   paint(); }
-// Tap tempo (Dec 17): tempo.js turns the taps into a bpm; the wheel follows and the song's tempo is set at once (Go reads it).
-// Taps use real time, not the demo clock. The wheel and Tap are locked during a count-in or a take: a take's tempo is the one at Go.
-const EST = Tempo.estimator(); let WHEEL = null, tapReset = null;
-function tap() { const lt = liveTake(replay()); if (lt || cin) return; const bpm = EST.hit(), b = $("tapbtn"); if (!b) return;
-  b.textContent = "Tap " + "\u2022".repeat(Math.min(EST.count, 4)); clearTimeout(tapReset); tapReset = setTimeout(() => { b.textContent = "Tap"; }, 3500);
-  if (bpm != null && bpm >= 20 && bpm <= 300) { song(cur).tempo = bpm; WHEEL.set(bpm); render(); } }
-function buildTempo() { const s = song(cur), slot = $("tempoSlot"); slot.replaceChildren(el("b", null, "Tempo")); EST.reset();
+// Tap tempo and Listen (Dec 17): tempo.js turns hits into a bpm; the wheel follows and the song's tempo is set at once (Go reads it).
+// Tap hits are timed in real time (not the demo clock); Listen hits carry the audio's own clock, so it has its own estimator.
+// Both are locked during a count-in or a take: a take's tempo is the one at Go. Pressing Tap while listening stops listening.
+const EST = Tempo.estimator(), LEST = Tempo.estimator(); let WHEEL = null, tapReset = null, lHits = 0;
+const dots = n => "\u2022".repeat(Math.min(n, 4));
+function feedTempo(bpm) { if (bpm != null && bpm >= 20 && bpm <= 300) { song(cur).tempo = bpm; WHEEL.set(bpm); render(); } }
+function tap() { const lt = liveTake(replay()); if (lt || cin) return; LISTEN.stop(); const bpm = EST.hit(), b = $("tapbtn"); if (!b) return;
+  b.textContent = "Tap " + dots(EST.count); clearTimeout(tapReset); tapReset = setTimeout(() => { b.textContent = "Tap"; }, 3500); feedTempo(bpm); }
+const LISTEN = Listen.mic({
+  onHit: ms => { lHits++; const b = $("listenbtn"); if (b) b.textContent = "Listening " + dots(lHits); feedTempo(LEST.hit(ms)); },
+  onEnd: why => { const b = $("listenbtn"); if (b) { b.textContent = "Listen"; b.setAttribute("aria-pressed", "false"); }
+    if (why === "denied") pill("The microphone isn't allowed for this page", null); else if (why === "unsupported") pill("This browser can't listen", null);
+    else if (why === "idle" && !lHits) pill("Heard nothing: clap or tap sticks near the phone, then press Listen again", null); } });
+function listenToggle() { const lt = liveTake(replay()); if (lt || cin) return; if (LISTEN.running) return LISTEN.stop(); LEST.reset(); lHits = 0; $("listenbtn").textContent = "Listening"; $("listenbtn").setAttribute("aria-pressed", "true"); LISTEN.start(); }
+function buildTempo() { const s = song(cur), slot = $("tempoSlot"); slot.replaceChildren(el("b", null, "Tempo")); EST.reset(); LISTEN.stop();
   WHEEL = Roller.make({ layout:"column", value:s.tempo, start:s.tempo || 90, min:20, max:300, width:2.4, label:"Tempo of " + s.title + " in beats per minute", onChange:v => { s.tempo = v; render(); } });
-  slot.append(WHEEL, el("button", { type:"button", id:"tapbtn", class:"tapbtn", "aria-label":"Tap the beat to set the tempo", onpointerdown:tap, onclick:e => { if (e.detail === 0) tap(); } }, "Tap")); }
+  slot.append(WHEEL, el("button", { type:"button", id:"tapbtn", class:"tapbtn", "aria-label":"Tap the beat to set the tempo", onpointerdown:tap, onclick:e => { if (e.detail === 0) tap(); } }, "Tap"),
+    el("button", { type:"button", id:"listenbtn", class:"tapbtn", "aria-pressed":"false", "aria-label":"Listen for claps or sticks to set the tempo", onclick:listenToggle }, "Listen")); }
 function buildOpts() { const r = $("optrow"); r.replaceChildren();
   const pk = (label, node) => el("div", { class:"pk" }, el("b", null, label), node);
   r.append(pk("Count-in", Roller.make({ layout:"column", values:[0, 1, 2, 4], value:opts.countIn, width:2.4, label:"Count-in beats", onChange:v => { opts.countIn = v; } })),

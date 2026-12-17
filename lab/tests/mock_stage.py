@@ -7,7 +7,17 @@ T0 = 1797537600000  # 2026-12-17T20:00:00Z
 FAKE_AC = """window.__osc = []; class FakeAC { constructor() { this.state = 'running'; this.destination = {}; } get currentTime() { return performance.now() / 1000; } resume() {}
   createGain() { const g = { gain: { setValueAtTime() {}, linearRampToValueAtTime(v) { g._v = v; }, exponentialRampToValueAtTime() {} }, connect() {} }; return g; }
   createOscillator() { const o = { frequency: { value: 0 }, connect(g) { o._g = g; }, start(at) { window.__osc.push({ at, freq: o.frequency.value, vol: o._g._v }); }, stop() {} }; return o; } }
-window.AudioContext = FakeAC;"""
+window.AudioContext = FakeAC;
+FakeAC.prototype.sampleRate = 44100; FakeAC.prototype.close = function () { this.closed = true; };
+FakeAC.prototype.createMediaStreamSource = function () { return { connect() {}, disconnect() {} }; };
+FakeAC.prototype.createScriptProcessor = function () { const n = { connect() {}, disconnect() {}, onaudioprocess: null }; window.__proc = n; return n; };
+window.__tracks = []; window.__deny = false;
+Object.defineProperty(navigator, 'mediaDevices', { configurable: true, value: { getUserMedia: async () => { if (window.__deny) throw new Error('denied'); const t = { stopped: false, stop() { t.stopped = true; } }; window.__tracks.push(t); return { getTracks: () => [t] }; } } });
+window.feed = (x) => { for (let i = 0; i < x.length; i += 512) { const b = x.subarray(i, i + 512); window.__proc && window.__proc.onaudioprocess && window.__proc.onaudioprocess({ inputBuffer: { getChannelData: () => b } }); } };
+window.clap = (secs, hits) => { const sr = 44100, x = new Float32Array(Math.round(secs * sr)); let s = 1; const r = () => { s = (s * 16807) % 2147483647; return s / 2147483647 - 0.5; };
+  for (let i = 0; i < x.length; i++) x[i] = 0.004 * r();
+  for (const ms of hits) { const s0 = Math.round(ms / 1000 * sr); for (let j = 0; j < 2000 && s0 + j < x.length; j++) x[s0 + j] += 0.8 * r() * Math.exp(-j / 350); }
+  return x; };"""
 fails = []
 def check(name, ok, info=""):
     print(("PASS " if ok else "FAIL ") + name + (f"  ({info})" if info else "")); ok or fails.append(name)
@@ -152,6 +162,38 @@ async def main():
     check("a tap during a take changes nothing", await pg.evaluate("song('e0').tempo") == tapped)
     await pg.click("#stop")
     check("after Stop they unlock", not await pg.evaluate("document.getElementById('tempoSlot').inert"))
+
+    # 11. Listen (Dec 17): the phone mic hears a count-off; listen.js times the hits; tempo.js reads them; the wheel follows. The mic here is a fake that is fed sound by the test.
+    await pg.evaluate("cur='e0'; song('e0').tempo=100; buildTempo(); render(); __tracks.length = 0; __proc = null")
+    lb = pg.locator("#listenbtn")
+    check("a Listen button sits beside Tap", await lb.count() == 1 and (await lb.inner_text()).strip() == "Listen")
+    await lb.click(); await pg.wait_for_timeout(100)
+    check("pressing it opens the mic and the button says so", await pg.evaluate("LISTEN.running") and (await lb.inner_text()).startswith("Listening"), await lb.inner_text())
+    await pg.evaluate("feed(clap(4, [300, 800, 1300, 1800]))"); heard = await pg.evaluate("song('e0').tempo")
+    check("4 claps 500 ms apart set 120 bpm", heard == 120, str(heard))
+    check("the wheel shows it and the button counts the hits", await pg.locator("#tempoSlot .roller [aria-valuenow]").first.get_attribute("aria-valuenow") == "120" and (await lb.inner_text()).strip() == "Listening \u2022\u2022\u2022\u2022", await lb.inner_text())
+    await pg.evaluate("feed(clap(1.0, []))"); on = await pg.evaluate("LISTEN.running"); await pg.evaluate("feed(clap(0.5, []))")
+    check("it stops itself 3.5 s after the last hit, the button goes back to Listen and the mic is let go", on and not await pg.evaluate("LISTEN.running") and (await lb.inner_text()).strip() == "Listen" and await pg.evaluate("__tracks.every(t => t.stopped)"))
+    check("hearing something is not an error: no 'heard nothing' pill", await pg.locator("#pill").evaluate("e => getComputedStyle(e).display") == "none")
+    await lb.click(); await pg.wait_for_timeout(100); await pg.evaluate("feed(clap(9, []))")
+    check("a Listen that hears nothing says so", "Heard nothing" in await pg.locator("#pilltext").inner_text(), await pg.locator("#pilltext").inner_text())
+    await pg.evaluate("__deny = true"); await lb.click(); await pg.wait_for_timeout(150)
+    check("microphone refused: the pill says so and nothing is running", "microphone" in (await pg.locator("#pilltext").inner_text()).lower() and not await pg.evaluate("LISTEN.running"), await pg.locator("#pilltext").inner_text())
+    await pg.evaluate("__deny = false"); await lb.click(); await pg.wait_for_timeout(100); await lb.click(); await pg.wait_for_timeout(50)
+    check("pressing Listen again while it listens stops it", not await pg.evaluate("LISTEN.running") and (await lb.inner_text()).strip() == "Listen")
+    await lb.click(); await pg.wait_for_timeout(100); await tapb.dispatch_event("pointerdown"); await pg.wait_for_timeout(50)
+    check("pressing Tap while listening stops listening", not await pg.evaluate("LISTEN.running"))
+    await pg.evaluate("song('e0').tempo=100; buildTempo(); render()"); lb = pg.locator("#listenbtn"); await lb.click(); await pg.wait_for_timeout(100)
+    await pg.locator("[data-song=e2]").click(); await pg.wait_for_timeout(100)
+    check("choosing another song while listening stops listening and the mic is let go", not await pg.evaluate("LISTEN.running") and await pg.evaluate("__tracks.at(-1).stopped") and (await pg.locator("#listenbtn").inner_text()).strip() == "Listen")
+    await pg.locator("[data-song=e0]").click(); await pg.wait_for_timeout(100)
+    await pg.evaluate("song('e0').tempo=100; buildTempo(); render()"); lb = pg.locator("#listenbtn"); await lb.click(); await pg.wait_for_timeout(100); await pg.evaluate("feed(clap(2, [300, 800, 1300, 1800]))")
+    await pg.click("#go"); await pg.wait_for_timeout(120)
+    check("Go while listening stops it, and the take records the tempo that was heard", not await pg.evaluate("LISTEN.running") and await pg.evaluate("EV.filter(r => r.Event === 'go').at(-1).Tempo") == 120)
+    check("during a take Listen is locked too", await pg.evaluate("document.getElementById('tempoSlot').inert"))
+    await pg.evaluate("listenToggle()"); await pg.wait_for_timeout(100)
+    check("a press that gets through the lock does not open the mic", not await pg.evaluate("LISTEN.running"))
+    await pg.click("#stop")
 
     check("no page errors", not errs, "; ".join(errs))
     await b.close()
