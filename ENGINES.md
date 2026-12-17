@@ -38,6 +38,8 @@ Layering order is always: profile, then page tweaks, then stored overrides (`ges
 
 `metronome.js` (Dec 17) is the first engine with no profile and no test page yet: one use (Rehearse's count-in and click in `lab/stage.html`), engine test `lab/tests/metronome_engine.py`. Its lab page waits for a second use or for tap tempo moving into it.
 
+`tempo.js` (Dec 17) is the estimator that turns beats into a tempo: `Tempo.estimator({reset, keep})`, `hit(ms?)` returns a bpm or null. One use so far (the tap button in `lab/stage.html`); Song details still has its own inline copy, which moves onto it as a separate commit with its own test, and mic onsets feed `hit(ms)` later. Engine test `lab/tests/tempo_engine.py`; no test page, no profile (rule 7).
+
 Gaps, left until that code changes (tests are rebuilt when code is about to change, not hoarded): `filter.js` has no test page or tests; Song finder still draws its own filter builder instead of `Filter.mount`.
 
 ## Releases
