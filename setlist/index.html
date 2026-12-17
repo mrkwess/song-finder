@@ -15,6 +15,9 @@ button.sm{font-size:13px;padding:4px 9px}button.lk{border:0;background:none;padd
 button:disabled{opacity:.4}
 input,select,textarea{font:inherit;font-size:16px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--s);color:var(--ink);width:100%}
 textarea{font:14px/1.45 ui-monospace,monospace;min-height:160px}
+textarea.auto{resize:none;overflow:hidden}   /* Song details, ?wt: no drag-to-resize; the box grows with its text (Dec 16, Yes) */
+.lrow{display:flex;align-items:center;gap:2px;margin:0 0 3px}.lrow label{margin:0}
+.sicon{display:inline-flex;align-items:center;justify-content:center;width:40px;height:30px;margin:-6px 0 -6px -4px;font-size:18px;color:var(--acc);text-decoration:none}
 label{display:block;font-size:13px;color:var(--mut);margin:0 0 3px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
 .top{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.top h1{flex:1}
@@ -136,12 +139,12 @@ body.wt{height:100dvh;overflow:hidden;display:flex;flex-direction:column}body.wt
 <dialog id="dlg" autofocus tabindex="-1"></dialog>
 <!-- ?v= is the release number, the same as the cache name in sw.js (setbuilder-vNN): a new number means new file addresses,
      so no cache can serve an old copy. Bump both on every change (lab/tests/sw_fresh.py checks they match). -->
-<script src="../filter.js?v=48"></script>
-<script src="../gestures.js?v=48"></script>
-<script src="../roller.js?v=48"></script>
-<script src="../box.js?v=48"></script>
-<script src="../layout.js?v=48"></script>
-<script src="../icons.js?v=48"></script>
+<script src="../filter.js?v=49"></script>
+<script src="../gestures.js?v=49"></script>
+<script src="../roller.js?v=49"></script>
+<script src="../box.js?v=49"></script>
+<script src="../layout.js?v=49"></script>
+<script src="../icons.js?v=49"></script>
 <script>
 "use strict";
 /* ======================================================================================================
@@ -700,7 +703,15 @@ function song(app){
       el("div", { class:"pk sep", "data-pick":"meter" }, "Meter", frac)), odd); }
   const meas = MEAS.get(s.key);
   const fld = (label, node, hint) => el("div", null, el("label", null, label), node, hint ? el("p", { class:"hint" }, hint) : null);
-  const ta = (k, ph) => (f[k] = el("textarea", { placeholder:ph }, d[k] || ""));
+  // ?wt: the box grows to fit its text and can't be dragged wider or taller (Dec 16, Yes). The observer regrows it when it becomes
+  // visible or changes width (an opened box measures 0 while closed). Only its own width triggers a regrow, so setting the height can't loop.
+  const autosize = t => { t.classList.add("auto"); let w = 0, g = () => { t.style.height = "auto"; t.style.height = t.scrollHeight + 2 + "px"; };
+    t.addEventListener("input", g); new ResizeObserver(() => { if (t.clientWidth !== w) { w = t.clientWidth; g(); } }).observe(t); return t; };
+  const ta = (k, ph) => (f[k] = WT() ? autosize(el("textarea", { placeholder:ph }, d[k] || "")) : el("textarea", { placeholder:ph }, d[k] || ""));
+  // a magnifier beside a label opens a web search for this song in a new tab (replaces the "Search YouTube · Search lyrics" line under ?wt)
+  const sicon = (url, what) => s.mbid ? el("a", { class:"sicon", href:url, target:"_blank", rel:"noopener", "aria-label":what, title:what }, Icons.el("search")) : null;
+  const lfld = (labelNode, node, link) => el("div", null, el("div", { class:"lrow" }, el("label", null, labelNode), link), node);
+  const ytUrl = "https://www.youtube.com/results?search_query=" + encodeURIComponent(s.title + " " + s.writers), lyUrl = "https://genius.com/search?q=" + encodeURIComponent(s.title);
   app.append(el("div", { class:"top" }, back(view.from && view.from.v === "show" ? (WT() ? "Work Bench" : "Show") : WT() ? "Song List" : "Songs", view.from || { v:"library" }), el("h1", null, s.title)),
     // the shows this song is in, beside the writers, opening the same list as on Song List (Dec 16, Yes #2; behind ?wt)
     el("div", { class:"card" }, WT() && usedBtn(s) ? el("p", { class:"mut", style:"margin:0 0 10px", "data-inshows":"" }, s.writers ? s.writers + " · " : "", usedBtn(s))
@@ -714,8 +725,8 @@ function song(app){
     el("datalist", { id:"meters" }, ["4/4", "3/4", "6/8", "12/8", "2/4", "5/4", "2/2"].map(x => el("option", { value:x }))),
     el("datalist", { id:"feels" }, ["straight", "shuffle", "swing", "half-time", "two-feel", "ballad", "funk", "latin", "rock", "country", "gospel"].map(x => el("option", { value:x }))),
     el("div", { class:"card" }, el("h2", null, "Chart and lyrics"), el("p", { class:"hint", style:"margin:-4px 0 8px" }, "Type or paste text, or paste a link. Text works on stage with no signal; a link needs one."),
-      fld(WT() ? resLabel("chart", "Chart", "form and changes") : "Chart (form and changes)", ta("Chart", "[Intro] E | A | E | B7\n[Verse] E . . . | A . E . | …")), el("div", { style:"height:8px" }), fld(WT() ? resLabel("lyrics", "Lyrics") : "Lyrics", ta("Lyrics", "Paste lyrics, or a link to them"))),
-    WT() ? el("div", { class:"card" }, el("h2", null, "Recording and notes"), fld(resLabel("recording", "Recording"), inp("Recording", { type:"url", placeholder:"YouTube, Bandcamp, your Drive…" })), linkOut(d.Recording),
+      fld(WT() ? resLabel("chart", "Chart") : "Chart (form and changes)", ta("Chart", "[Intro] E | A | E | B7\n[Verse] E . . . | A . E . | …")), el("div", { style:"height:8px" }), WT() ? lfld(resLabel("lyrics", "Lyrics"), ta("Lyrics", "Paste lyrics, or a link to them"), sicon(lyUrl, "Search lyrics")) : fld("Lyrics", ta("Lyrics", "Paste lyrics, or a link to them"))),
+    WT() ? el("div", { class:"card" }, el("h2", null, "Recording and notes"), lfld(resLabel("recording", "Recording"), inp("Recording", { type:"url", placeholder:"YouTube, Bandcamp, your Drive…" }), sicon(ytUrl, "Search YouTube")), linkOut(d.Recording),
       // Recording and Demo are one thing now (Yes, Dec 15); a link still in the Demo column shows here until it's moved
       (d.Demo || "").trim() && (d.Demo || "").trim() !== (d.Recording || "").trim() ? el("p", { class:"hint" }, "Also in the Demo column: ", linkOut(d.Demo, true)) : null,
       el("div", { style:"height:8px" }), fld("Notes", inp("Notes")), ...extra.map(k => el("div", { style:"margin-top:8px" }, fld(k, inp(k)))),
@@ -724,8 +735,8 @@ function song(app){
       el("div", { style:"height:8px" }), fld("Notes", inp("Notes")), ...extra.map(k => el("div", { style:"margin-top:8px" }, fld(k, inp(k)))),
       el("p", { class:"hint" }, "Saved as you type. Add a column to the Details tab in your sheet and it appears here.")));
   for (const k in f) f[k].addEventListener("change", save);
-  if (s.mbid) app.append(el("p", { class:"hint" }, el("a", { href:"https://www.youtube.com/results?search_query=" + encodeURIComponent(s.title + " " + s.writers), target:"_blank", rel:"noopener" }, "Search YouTube"), " · ",
-    el("a", { href:"https://genius.com/search?q=" + encodeURIComponent(s.title), target:"_blank", rel:"noopener" }, "Search lyrics"), " · ", el("a", { href:"../#", target:"_blank" }, "Song finder")));
+  if (s.mbid && !WT()) app.append(el("p", { class:"hint" }, el("a", { href:ytUrl, target:"_blank", rel:"noopener" }, "Search YouTube"), " · ",
+    el("a", { href:lyUrl, target:"_blank", rel:"noopener" }, "Search lyrics"), " · ", el("a", { href:"../#", target:"_blank" }, "Song finder")));
 }
 
 // Sets are numbered 1, 2, 3… with no gaps. Anything else (an old "Set 21" from adding a set when numbers were read as text,
