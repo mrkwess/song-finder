@@ -36,6 +36,8 @@ Layering order is always: profile, then page tweaks, then stored overrides (`ges
 | Test page | `lab/gestures.html` | `lab/box.html` (`?sheet`, `?column`) | **none** | `lab/layout.html`, `lab/split.html` |
 | Tests | `gestures_engine.py`, `sb_gestures_show.py`, `sb_gestures_home.py`, `layout_split.py` | `box_engine.py`, `sb_boxes.py`, `sb_sheet.py` | **none** | `layout_engine.py`, `layout_split.py`, `sb_boxes.py` |
 
+`metronome.js` (Dec 17) is the first engine with no profile and no test page yet: one use (Rehearse's count-in and click in `lab/stage.html`), engine test `lab/tests/metronome_engine.py`. Its lab page waits for a second use or for tap tempo moving into it.
+
 Gaps, left until that code changes (tests are rebuilt when code is about to change, not hoarded): `filter.js` has no test page or tests; Song finder still draws its own filter builder instead of `Filter.mount`.
 
 ## Releases
