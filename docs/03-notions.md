@@ -1,6 +1,6 @@
 # Testable notions: music search build
 
-Moved from the claude.ai project (`claude/03-testable-notions.md`) to the repo on Dec 16, 2026, so debriefs can append and edit by line without reading the whole file. **This is the working copy; append-only.** Notions 1–32 were synced from https://claude.ai/artifact/GyMtLhKomWVmoFLkx9nLAE on Dec 11; each session's debrief adds its candidates here (1–93 as of Dec 16).
+Moved from the claude.ai project (`claude/03-testable-notions.md`) to the repo on Dec 16, 2026, so debriefs can append and edit by line without reading the whole file. **This is the working copy; append-only.** Notions 1–32 were synced from https://claude.ai/artifact/GyMtLhKomWVmoFLkx9nLAE on Dec 11; each session's debrief adds its candidates here (1–100 as of Dec 17).
 
 Each notion was earned on a single project, so each is a **candidate**. Promote one to a hard rule in the Design doctrine only once it holds up on a second project.
 
@@ -760,9 +760,21 @@ From the column picker (roller.js as a wheel), pickers everywhere behind `?wt`, 
 - **Test:** Run `sw_fresh.py` after every bump, before committing.
 - **Pass if:** No release ships with `sw_fresh.py` red.
 
+### 99. A demo clock turns a long take into a quick phone check
+- **Notion:** A mockup whose timer can run ×10 or ×30 lets the person feel a three-minute take in seconds, so the check on the phone happens before any port.
+- **Came from:** Dec 17: the Stage mockup `lab/stage.html` has a demo clock; Yes tried it and said it works well. The click is muted at a demo speed.
+- **Test:** Next mockup with a long-running thing in it gets a demo clock first.
+- **Pass if:** Yes can judge the feel on his phone within a minute, with no waiting.
+
+### 100. A tempo is a time marking: store the note value with the number
+- **Notion:** A bare number says nothing in compound or grouped time; the note value (♩. = 120) and the grouping that marks the time are part of the tempo.
+- **Came from:** Dec 17: Yes entered his 6/8 and 12/8 tempos as the dotted quarter = the beat, and wants clave and tala style groupings to mark the time. The engine takes an accent list for a cycle, not a bar.
+- **Test:** Build `rhythm.js` and the Tempo unit against his real songs in 6/8, 12/8 and 4/4.
+- **Pass if:** Every existing tempo plays at the speed he meant, with nothing converted by hand.
+
 ## Where to test next
 
 - **Household plan:** notions 1, 5, 9, 14, 34, 36, 41, 51, 52, 56, 58, 59
 - **MDU estimating:** notions 1, 2, 6, 11, 34, 35, 52, 55
-- **Set builder / Song finder:** notions 1 (worktable story), 4, 8, 12, 16 (real cards), 24–32, 38 (Jon Batiste), 45, 46 (gestures step 3, the worktable port), 48, 49, 50, 53 (what the show page does before the port), 57, 58 (explore profile, board profile), 59, 60, 63, 66, 67, 68 (set names, import sets), 69 (Song finder's ?v=), 70, 72 (fresh look), 74 (setup screen)
+- **Set builder / Song finder:** notions 99 (demo clock), 100 (tempo marking), 1 (worktable story), 4, 8, 12, 16 (real cards), 24–32, 38 (Jon Batiste), 45, 46 (gestures step 3, the worktable port), 48, 49, 50, 53 (what the show page does before the port), 57, 58 (explore profile, board profile), 59, 60, 63, 66, 67, 68 (set names, import sets), 69 (Song finder's ?v=), 70, 72 (fresh look), 74 (setup screen)
 - **Any new project:** 71 (decide by feel), 72 (options pile up), 73 (layout editors), 33 (one thread), 34 (start from what's proven), 38 (identity splits in outside data), 43 (the rule underneath requests), 46 (build alongside, switch, remove), 47 (a known way back), 51 (screen before data), 52 (a rule's purpose), 56 (name the phase), 57 (precedent at two levels), 58 (engines with profiles), 61 (nothing lives only in a chat), 63 (what code's old place did), 64 (layout follows the tree), 66 (scoped restores), 67 (build the situation), 69 (cache layers)
