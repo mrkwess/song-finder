@@ -1,0 +1,180 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Rehearse: Stage takes (mockup)</title>
+<style>
+:root{--ink:#1d2a26;--mut:#5d6a64;--line:#d9dfdb;--bg:#f4f6f5;--acc:#1f6f6b;--bad:#b3402f;--amb:#b7791f}
+*{box-sizing:border-box}
+body{font:16px system-ui,sans-serif;margin:0;padding:12px 12px 90px;color:var(--ink);background:var(--bg)}
+h1{font-size:19px;margin:0}h2{font-size:15px;margin:0 0 8px}.mut{color:var(--mut);font-size:13px}
+.top{display:flex;align-items:baseline;gap:10px;margin:0 0 10px}
+.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:0 0 10px}
+summary{font-weight:600;font-size:15px;cursor:pointer}
+.nowhead{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.title{font-size:22px;font-weight:700;line-height:1.2}.sub{color:var(--mut);font-size:13px;margin-top:2px}
+.pk{display:flex;flex-direction:column;align-items:center;gap:2px}.pk>b{font-size:12px;font-weight:600;color:var(--mut)}
+.beat{width:14px;height:14px;border-radius:50%;background:var(--line);margin:6px auto 0}.beat.on{background:var(--acc)}
+#timer{font-size:64px;font-weight:700;text-align:center;font-variant-numeric:tabular-nums;margin:6px 0 2px;letter-spacing:-1px}
+#timer.paused{color:var(--amb)}#timer.cin{color:var(--acc)}#timer.idle{color:#9aa7a1}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+.btns button{font:inherit;font-size:16px;border-radius:10px;border:1px solid var(--line);background:#fff;color:var(--ink);padding:0 14px;min-height:48px;flex:1}
+.btns button.big{flex:1 1 100%;min-height:68px;font-size:22px;font-weight:700;border:0;color:#fff}
+.btns button.go{background:var(--acc)}.btns button.stop{background:var(--bad)}
+.est{margin-top:10px;font-size:14px}.est b{font-variant-numeric:tabular-nums}
+.take{display:flex;align-items:center;gap:10px;padding:10px 4px;border-top:1px solid var(--line);background:#fff}
+.take:first-of-type{border-top:0}.take .n{width:1.6em;color:var(--mut)}.take .d{font-weight:600;font-variant-numeric:tabular-nums;min-width:3.2em}
+.take small{color:var(--mut)}.take .tag{margin-left:auto;font-size:12px;color:var(--amb)}
+.song{display:flex;align-items:center;gap:10px;padding:10px 4px;border-top:1px solid var(--line);cursor:pointer}
+.song:first-of-type{border-top:0}.song.cur{background:#e9f2f0;border-radius:8px}.song b{flex:1}.song small{color:var(--mut);text-align:right}
+.swipezone{position:relative}.swiping{transform:translateX(var(--sx,0px));position:relative;z-index:1}.springback{transition:transform .18s ease-out}
+.swipebg{position:absolute;left:0;right:0;display:flex;align-items:center;justify-content:flex-end;padding:0 16px;font-weight:600;font-size:14px;color:#fff;opacity:.55;z-index:0}
+.swipebg.bad{background:var(--bad)}.swipebg.go{background:var(--acc)}.swipebg.past{opacity:1}
+.optrow{display:flex;gap:18px;align-items:flex-start;flex-wrap:wrap;margin-top:10px}
+#log{font:12px ui-monospace,monospace;color:var(--mut);white-space:pre-wrap;margin:8px 0 0}
+#pill{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);background:#22302b;color:#fff;border-radius:22px;padding:10px 16px;display:none;gap:14px;align-items:center;z-index:9;font-size:14px}
+#pill button{font:inherit;color:#9fe0d6;background:none;border:0;padding:4px 6px;font-weight:600}
+select{font:inherit}
+</style></head><body>
+<div class="top"><h1>Rehearse</h1><span class="mut">mockup, nothing is saved</span></div>
+
+<div class="card" id="now">
+  <div class="nowhead"><div><div class="title" id="title"></div><div class="sub" id="sub"></div></div><div class="pk" id="tempoSlot"></div></div>
+  <div class="beat" id="beat" aria-hidden="true"></div>
+  <div id="timer" class="idle">0:00</div>
+  <div class="btns" id="btns"></div>
+  <div class="est" id="est"></div>
+</div>
+
+<div class="card" id="takes"></div>
+
+<details class="card" id="opts"><summary>Options</summary>
+  <div class="optrow" id="optrow"></div>
+  <p class="mut" style="margin:10px 0 0">These three are examples of what a separate screen can carry. More could sit here (auto-select the next song, keep the screen awake, a click instead of a flash once the metronome exists). Tell me which you'd use.</p>
+</details>
+
+<div class="card" id="songs"></div>
+
+<details class="card" id="logbox"><summary>What goes to the Runs tab</summary>
+  <p class="mut" style="margin:6px 0 0">Newest first. Show runs keep their "song" / "end" rows as they are; takes add go, pause, resume, stop, discard and undo rows, with Take and Tempo as two new columns.</p>
+  <pre id="log"></pre></details>
+
+<div class="card"><h2>Demo controls</h2>
+  <div class="btns"><label class="mut" style="flex:1 1 100%">Clock speed <select id="speed"><option value="1">×1 (real time)</option><option value="10">×10</option><option value="30">×30</option></select> (so a 3-minute take takes seconds to see)</label>
+  <button type="button" id="reset">Reset demo</button></div></div>
+<div id="pill"><span id="pilltext"></span><button type="button" id="pillundo">Undo</button></div>
+
+<script src="../roller.js"></script>
+<script src="../gestures.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const el = (t, a, ...k) => { const e = document.createElement(t); for (const x in a || {}) x === "class" ? e.className = a[x] : x.startsWith("on") ? e[x] = a[x] : e.setAttribute(x, a[x]); e.append(...k.filter(v => v != null && v !== false)); return e; };
+const mmss = s => { if (s == null || !isFinite(s)) return "–"; s = Math.round(s); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); };
+
+// ---- the clock: real time times a demo speed; a test can pin it with window.__t
+let speed = 1, vt0 = Date.parse("2026-12-17T20:00:00Z"), rt0 = performance.now();
+const now = () => window.__t != null ? window.__t : vt0 + (performance.now() - rt0) * speed;
+const setSpeed = s => { vt0 = now(); rt0 = performance.now(); speed = s; };
+
+// ---- data: songs, and the event log (append-only; the single source of truth, like the Runs tab)
+const SEED = () => [{ id:"e0", title:"Alpha", tempo:120, typed:210 }, { id:"e1", title:"Bravo", tempo:null, typed:240 }, { id:"e2", title:"Charlie", tempo:96, typed:310 },
+  { id:"e3", title:"Delta", tempo:140, typed:165 }, { id:"e4", title:"Echo", tempo:88, typed:260 }, { id:"e5", title:"Foxtrot", tempo:null, typed:null }];
+const RUN = "r-demo";
+let S, EV, cur, opts, tk, cin = null, beatTimer = null, pillTimer = null;
+const song = id => S.find(s => s.id === id);
+function log(Event, o) { EV.push({ "Run ID":RUN, "Entry ID":cur, Event, Take:"", Tempo:"", ...o, Time:new Date(now()).toISOString() }); }
+function reset() {
+  clearTimeout(cin && cin.t); cin = null; stopBeat(); S = SEED(); EV = []; cur = "e0"; opts = { countIn:0, flash:true, gap:30 }; tk = 0;
+  // Alpha starts with three takes (two at 120, one faster) so the scaling shows
+  let t = Date.parse("2026-12-17T18:00:00Z");
+  for (const [tempo, secs] of [[120, 202], [120, 208], [130, 187]]) { const id = "t" + (++tk);
+    EV.push({ "Run ID":RUN, "Entry ID":"e0", Event:"go", Take:id, Tempo:tempo, Time:new Date(t).toISOString() });
+    EV.push({ "Run ID":RUN, "Entry ID":"e0", Event:"stop", Take:id, Tempo:"", Time:new Date(t + secs * 1000).toISOString() }); t += 600000; }
+  buildTempo(); render();
+}
+
+// ---- read the log: takes (undo pops the event before it, like the Show runs)
+function replay() {
+  const ev = []; for (const r of EV) { if (r.Event === "undo") ev.pop(); else ev.push(r); }
+  const takes = []; let open = null;
+  for (const r of ev) { const T = Date.parse(r.Time);
+    if (r.Event === "go") { open = { id:r.Take, entry:r["Entry ID"], tempo:r.Tempo === "" ? null : +r.Tempo, t0:T, paused:0, pa:null, done:false, discarded:false }; takes.push(open); }
+    else if (r.Event === "pause" && open && !open.done) open.pa = T;
+    else if (r.Event === "resume" && open && open.pa != null) { open.paused += T - open.pa; open.pa = null; }
+    else if (r.Event === "stop" && open && !open.done) { if (open.pa != null) { open.paused += T - open.pa; open.pa = null; } open.played = (T - open.t0 - open.paused) / 1000; open.done = true; }
+    else if (r.Event === "discard") { const t = takes.find(x => x.id === r.Take); if (t) t.discarded = true; } }
+  return takes; }
+const liveTake = takes => { const t = takes.at(-1); return t && !t.done && !t.discarded ? t : null; };
+const playedNow = t => (now() - t.t0 - t.paused - (t.pa != null ? now() - t.pa : 0)) / 1000;
+
+// A song's length from its kept takes: each scaled to the current tempo (a take at 120 bpm lasts 120/124 as long at 124),
+// the same plausibility rule as the Show runs (45 s to 20 min, within 0.6 to 1.6 of the median), 2 takes to count.
+function estimate(s, takes) {
+  const mine = takes.filter(t => t.entry === s.id && t.done && !t.discarded).map(t => ({ t, v:t.tempo && s.tempo ? t.played * t.tempo / s.tempo : t.played, scaled:!!(t.tempo && s.tempo && t.tempo !== s.tempo) }));
+  const a = mine.filter(x => x.v >= 45 && x.v <= 1200).map(x => x.v).sort((x, y) => x - y);
+  if (!a.length) { mine.forEach(x => x.counted = false); return { n:0, mine, kept:mine.length }; }
+  const m = a[a.length >> 1], b = a.filter(x => x > m * 0.6 && x < m * 1.6); mine.forEach(x => x.counted = x.v > m * 0.6 && x.v < m * 1.6 && x.v >= 45 && x.v <= 1200);
+  return { s:b[b.length >> 1], n:b.length, mine, kept:mine.length }; }
+
+// ---- actions
+function select(id) { const lt = liveTake(replay()); if (lt || cin) return pill("Stop the take first", null); cur = id; buildTempo(); render(); }
+function go() { const s = song(cur);
+  if (opts.countIn > 0) { const per = 60000 / (s.tempo || 90); cin = { n:opts.countIn, i:0 }; const tick = () => { cin.i++; paint(); if (cin.i >= cin.n) { cin = null; start(); } else cin.t = setTimeout(tick, per); }; cin.i = 0; paint(); cin.t = setTimeout(tick, per); beat(); render(); return; }
+  start(); }
+function start() { const s = song(cur); log("go", { Take:"t" + (++tk), Tempo:s.tempo ?? "" }); render(); }
+function cancelCin() { clearTimeout(cin && cin.t); cin = null; render(); }
+const pause = () => { log("pause", { Take:liveTake(replay()).id }); render(); };
+const resume = () => { log("resume", { Take:liveTake(replay()).id }); render(); };
+const stop = () => { log("stop", { Take:liveTake(replay()).id }); render(); };
+function retake() { const lt = liveTake(replay()); log("discard", { Take:lt.id }); go(); }
+function discard(id) { log("discard", { Take:id }); render(); pill("Take discarded", () => { log("undo"); render(); }); }
+
+// ---- the beat flash (visual only; the real metronome comes later as its own engine)
+function stopBeat() { clearInterval(beatTimer); beatTimer = null; $("beat").classList.remove("on"); }
+function beat() { const s = song(cur); clearInterval(beatTimer); if (!opts.flash || !s.tempo) return;
+  const flash = () => { const b = $("beat"); b.classList.add("on"); setTimeout(() => b.classList.remove("on"), 90); }; flash(); beatTimer = setInterval(flash, 60000 / s.tempo); }
+
+// ---- drawing
+function paint() { const lt = liveTake(replay()), t = $("timer");
+  if (cin) { t.textContent = cin.i ? cin.i : "·"; t.className = "cin"; }
+  else if (lt) { t.textContent = mmss(playedNow(lt)); t.className = lt.pa != null ? "paused" : ""; }
+  else { t.textContent = "0:00"; t.className = "idle"; } }
+function render() {
+  const takes = replay(), lt = liveTake(takes), s = song(cur), est = estimate(s, takes), last = EV.at(-1);
+  $("title").textContent = s.title; $("sub").textContent = s.typed ? "typed length " + mmss(s.typed) : "no typed length";
+  const b = $("btns"); b.replaceChildren();
+  if (cin) b.append(el("button", { type:"button", onclick:cancelCin }, "Cancel count-in"));
+  else if (lt) { b.append(el("button", { type:"button", class:"big stop", id:"stop", onclick:stop }, "Stop"));
+    b.append(lt.pa != null ? el("button", { type:"button", id:"resume", onclick:resume }, "Resume") : el("button", { type:"button", id:"pause", onclick:pause }, "Pause"), el("button", { type:"button", id:"retake", onclick:retake }, "Retake")); }
+  else b.append(el("button", { type:"button", class:"big go", id:"go", onclick:go }, last && last.Event === "stop" && last["Entry ID"] === cur ? "Again" : "Go"));
+  if (lt || cin) beat(); else stopBeat();
+  const e = $("est"), g = opts.gap, scaled = est.mine && est.mine.some(x => x.scaled);
+  if (est.n >= 2) e.innerHTML = `Length <b>${mmss(est.s)}</b> from ${est.n} takes${scaled ? ", scaled to " + s.tempo + " bpm" : ""} · <b>${mmss(est.s + g)}</b> in a set with the ${mmss(g)} gap${s.typed ? " · typed " + mmss(s.typed) : ""}`;
+  else if (est.n === 1) e.innerHTML = `1 take (<b>${mmss(est.s)}</b>): the set still uses ${s.typed ? "the typed " + mmss(s.typed) : "a 4:00 guess"} until there are 2`;
+  else e.textContent = est.kept ? "No take counted (too short, too long or an outlier)" : "No takes yet";
+  // takes of this song, newest first
+  const T = $("takes"); T.replaceChildren(el("h2", null, "Takes · " + s.title));
+  const mine = takes.filter(t => t.entry === cur && t.done && !t.discarded).reverse();
+  if (!mine.length) T.append(el("p", { class:"mut", style:"margin:0" }, "None yet. Press Go, play the song, press Stop."));
+  const zone = el("div", { id:"takelist" }); mine.forEach(t => { const x = est.mine.find(m => m.t === t), n = takes.filter(y => y.entry === cur && y.done && !y.discarded).indexOf(t) + 1;
+    zone.append(el("div", { class:"take", "data-take":t.id }, el("span", { class:"n" }, n), el("span", { class:"d" }, mmss(t.played)), el("small", null, (t.tempo ? t.tempo + " bpm" : "no tempo") + (x && x.scaled ? " → " + mmss(x.v) + " at " + s.tempo : "")), x && !x.counted ? el("span", { class:"tag" }, "not counted") : null)); });
+  T.append(zone);
+  const L = $("songs"); L.replaceChildren(el("h2", null, "Songs"));
+  for (const x of S) { const e2 = estimate(x, takes); L.append(el("div", { class:"song" + (x.id === cur ? " cur" : ""), "data-song":x.id, onclick:() => select(x.id) }, el("b", null, x.title), el("small", null, [x.tempo ? x.tempo + " bpm" : "", e2.n >= 2 ? e2.n + " takes · " + mmss(e2.s) : e2.kept ? e2.kept + " take" : x.typed ? "typed " + mmss(x.typed) : "no length"].filter(Boolean).join(" · ")))); }
+  const hh = r => r.Time.slice(11, 19);
+  $("log").textContent = EV.slice(-14).reverse().map(r => `${hh(r)}  ${r.Event.padEnd(8)} ${r["Entry ID"]}  ${r.Take || "  "}  ${r.Tempo}`).join("\n");
+  paint(); }
+function buildTempo() { const s = song(cur), slot = $("tempoSlot"); slot.replaceChildren(el("b", null, "Tempo"));
+  slot.append(Roller.make({ layout:"column", value:s.tempo, start:s.tempo || 90, min:20, max:300, width:2.4, label:"Tempo of " + s.title + " in beats per minute", onChange:v => { s.tempo = v; render(); } })); }
+function buildOpts() { const r = $("optrow"); r.replaceChildren();
+  const pk = (label, node) => el("div", { class:"pk" }, el("b", null, label), node);
+  r.append(pk("Count-in", Roller.make({ layout:"column", values:[0, 1, 2, 4], value:opts.countIn, width:2.4, label:"Count-in beats", onChange:v => { opts.countIn = v; } })),
+    pk("Gap (s)", Roller.make({ layout:"column", min:0, max:180, step:5, value:opts.gap, width:2.4, label:"Gap between songs in seconds", onChange:v => { opts.gap = v; render(); } })),
+    el("label", { style:"display:flex;gap:8px;align-items:center;align-self:center" }, el("input", { type:"checkbox", id:"flash", checked:"", onchange:ev => { opts.flash = ev.target.checked; render(); } }), "Flash on the beat")); }
+
+// ---- the undo pill (a discard only: it undoes the one event before it)
+function pill(text, undo) { clearTimeout(pillTimer); $("pilltext").textContent = text; $("pillundo").style.display = undo ? "" : "none"; $("pillundo").onclick = () => { $("pill").style.display = "none"; undo && undo(); };
+  $("pill").style.display = "flex"; pillTimer = setTimeout(() => { $("pill").style.display = "none"; }, 6000); }
+
+$("speed").onchange = e => setSpeed(+e.target.value);
+$("reset").onclick = () => { reset(); buildOpts(); $("flash").checked = true; };
+setInterval(paint, 200);
+Gestures.attach({ profile:"construct", item:"#takelist [data-take]", actions:{ remove:{ label:() => "Discard", tone:"bad", run:r => discard(r.dataset.take) } } });
+reset(); buildOpts();
+</script></body></html>
