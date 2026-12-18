@@ -2,11 +2,27 @@
 
 A read-only map of every way a song gets into, out of, or between lists, taken at repo head `30a113e` (app release 50, `03727d5`). It is the baseline for the "lists and verbs" redesign and the notion 53 list of what the old paths did before any of them are replaced. Line numbers are `setlist/index.html` at that commit.
 
+## The model (Yes, Dec 18; the frame for everything below)
+
+- **Item:** a song. It lives once in the library; everything else holds references to it.
+- **Containers hold items.** The **Show** contains the **Shortlist** and the **Sets**. The Shortlist carries songs with no fixed compartments; compartments can be made on the fly by definable groupings. A **Set** is divided into compartments called **slots**: a slot is the set's structure, holding a song, not a thing of its own (so slots are never picked; editing them is editing the set's shape, "Length and slots…").
+- **Stencils.** Slot targets (tempo, energy, key…) are a stencil laid over the container: they describe a shape and suggest what should go where. **Suggestion authority only:** a song that misses its target is still placed (a warning at most, never a block), and the stencil itself is edited at its own overlay level. Today's code already behaves this way: `fit()` only ranks choices in Pick for slot, and set issues are warnings.
+- **Attributes:** every type (song, set, show) has definable fields, edited the same way everywhere (the pickers).
+- **Views:** filter, group and sort are lenses over a container. A filter uses fixed categories (`filter.js` field rules) and/or fuzzy matching (the search module). Song List's Group by and the Shortlist's groupings are one concept.
+- **Verbs:** Add, Remove and Move act on items (below). **Select is a mode,** turned on or off.
+- **A placement is a reference with a few fields of its own** (position; later any per-show note): "this song in this set", not the song.
+- **Plugins:** tempo, tone, metronome, listen, Song finder and the like attach to the core rather than living in it, so features can be added and their connections decided per layer. **Don't write the plugin contract yet** (rule of three): write it down once tempo, metronome, listen and the next one or two show what they share. Likely questions it answers: which type it attaches to, which fields it reads and writes, where its controls show (notion 59).
+- **The sheet stays the record.** Its tabs already fit the model (Shows = show attributes; the index rows = containment); nothing is restructured, things are just named by the model.
+
+## Select mode (decided Dec 18, to build)
+
+Way in: a tick-box icon in the Work Bench header (the screen owns the selection, notion 59). While on: tabs and columns work as normal, a tap ticks a song, each tab shows how many are picked in it, the header reads "n picked" with Done; Back or Esc leaves. **Songs only** (no slots, no sets; picking sets stays its own selection, later the same engine with a sets profile). **Drag is off** while selecting (multi-drag later if Yes reaches for it). Bar: **Move to ▸** (this show's sets with their time, plus ＋ New set; tick order, empty slots first), **Add to ▸** (another show's Shortlist or a set; a copy, this show keeps them), **Remove ▸** (Back to Shortlist / Out of show, explicit). The 2-into-3 sets case is one pass: pick from Sets 1 and 2, Move to → ＋ New set. Build order, each its own commit behind `?wt`: `select.js` + songs profile with tests; header icon and picks across tabs with counts; Move to + chooser with New set; Remove and Add to; phone check; retire the old box-scoped bars one commit each. Batch "Remove slots" moves to the set's shape editing.
+
 ## Why this map exists (the lesson)
 
 Features were added one request at a time, and each got its own doorway: its own dialog, its own selection state, its own action bar. Looked at together, most of them are the same few concepts. **The data had stayed unified; the interaction layer had not.** Lesson for any project: every so often, list the doorways by the concept underneath them, not by the feature that added them. Duplication shows up as several doorways for one concept.
 
-## The model (decided by Yes, Dec 18)
+## The verbs and levels (decided by Yes, Dec 18)
 
 **Library ⊃ Show (its Shortlist) ⊃ Set.** Each level is a subset of the one above it. The same three verbs mean the same thing at every level:
 

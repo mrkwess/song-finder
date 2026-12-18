@@ -778,6 +778,18 @@ From the column picker (roller.js as a wheel), pickers everywhere behind `?wt`, 
 - **Test:** The next sound input gets a synthetic-signal test, a fake-device wiring test and a generated-clip test through the real browser path, and each guard is removed once to see a test fail.
 - **Pass if:** The clip's known gaps come out of the real path within a few ms, and no guard survives its own removal.
 
+### 102. Map the doorways by concept, not by the feature that added them
+- **Notion:** Features added one request at a time each get their own doorway (a dialog, a selection state, a bar); the data can stay unified while the interaction layer fragments. Every so often, list every way in by the concept underneath; several doorways for one concept is the duplication to fold.
+- **Came from:** Dec 18: Yes sensed add / remove / select were one thing. The map (`docs/05-lists-and-verbs.md`) found one mutator and five primitives underneath, but 3 selection states, 5 action bars, 6 pickers and 3 destination dialogs on top.
+- **Test:** Before the codebase trim and before any new feature that adds a dialog or a bar, check the map for an existing doorway of the same concept.
+- **Pass if:** The count of doorways per concept goes down, and no new feature adds a second doorway for a concept that has one.
+
+### 103. A target is a stencil: it suggests, it never blocks
+- **Notion:** Attributes that describe a shape (slot targets for tempo, energy, key) are an overlay on the container with suggestion authority only: they rank and warn, they never refuse a placement, and they're edited at their own level.
+- **Came from:** Dec 18, Yes on slots: "like a stencil overtop of the container", "limited to suggestion authority that can be overridden". The code already ranks by `fit()` and only warns.
+- **Test:** Any new rule built from targets (a safeguard, a balance check, a Spread verb).
+- **Pass if:** Every placement the person makes is accepted; the rule only orders choices or shows a warning.
+
 ## Where to test next
 
 - **Household plan:** notions 1, 5, 9, 14, 34, 36, 41, 51, 52, 56, 58, 59
