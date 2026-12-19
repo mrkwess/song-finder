@@ -124,6 +124,8 @@ body.wt{height:100dvh;overflow:hidden;display:flex;flex-direction:column}body.wt
 .wrow .n{flex:none;width:18px;color:var(--mut);font-size:12px;text-align:right}.wrow .t{flex:1;min-width:0}.wrow .t b{display:block;font-weight:600;overflow-wrap:anywhere}.wrow .t small{display:block;color:var(--mut);font-size:12px}
 /* selected in Select: the app's picked look (it was only on .row / .slot, so Work Bench rows showed nothing; Dec 16, Yes) */
 .wrow.picked{background:var(--soft);box-shadow:inset 3px 0 0 var(--acc)}
+.wchk{flex:none;width:22px;height:22px;margin-left:4px;border:2px solid var(--mut);border-radius:5px;background:var(--s);box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;color:#fff;font-size:14px;font-weight:700;line-height:1}.wrow.picked .wchk{background:var(--acc);border-color:var(--acc)}.wrow.picked .wchk::after{content:"✓"}
+.boxpick[data-s=some]{border-color:var(--acc);color:var(--acc);background:var(--s)}.boxpick:disabled{opacity:.35}
 .wrow.empty .t b{font-weight:400;font-style:italic;color:var(--mut)}.wrow.inset .t b{opacity:.65;font-weight:500}.wrow.opt .t b::after{content:" (opt)";font-weight:400;color:var(--mut)}
 .wfit{font-size:12px;color:var(--mut);padding:6px 2px 4px;border-bottom:1px solid var(--line);margin-bottom:2px}.wfit .over{font-size:12px}
 .fitline{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:14px;margin:4px 0 2px}
@@ -139,14 +141,14 @@ body.wt{height:100dvh;overflow:hidden;display:flex;flex-direction:column}body.wt
 <dialog id="dlg" autofocus tabindex="-1"></dialog>
 <!-- ?v= is the release number, the same as the cache name in sw.js (setbuilder-vNN): a new number means new file addresses,
      so no cache can serve an old copy. Bump both on every change (lab/tests/sw_fresh.py checks they match). -->
-<script src="../filter.js?v=51"></script>
-<script src="../gestures.js?v=51"></script>
-<script src="../roller.js?v=51"></script>
-<script src="../box.js?v=51"></script>
-<script src="../layout.js?v=51"></script>
-<script src="../icons.js?v=51"></script>
-<script src="../tempo.js?v=51"></script>
-<script src="../select.js?v=51"></script>
+<script src="../filter.js?v=52"></script>
+<script src="../gestures.js?v=52"></script>
+<script src="../roller.js?v=52"></script>
+<script src="../box.js?v=52"></script>
+<script src="../layout.js?v=52"></script>
+<script src="../icons.js?v=52"></script>
+<script src="../tempo.js?v=52"></script>
+<script src="../select.js?v=52"></script>
 <script>
 "use strict";
 /* ======================================================================================================
@@ -804,15 +806,16 @@ function worktable(app, id, sets, tot, gap){ const scope = "show:" + id, host = 
   const iss = new Map(sets.map(st => [+st.Set, setIssues(id, +st.Set)]));
   const col = (k, side) => k === "stage" ? stageCol(side) : setCol(+k.slice(4), side);
   const close = side => () => WTH && WTH.close(side);
-  const pickItems = keys => !WSEL.on ? [] : [{ label:`Pick all here (${keys.length})`, run:() => WSEL.add(keys) }, { label:"Clear picks here", run:() => WSEL.remove(keys) }];
+  const chk = () => el("span", { class:"wchk", "aria-hidden":"true" });   // a song's checkbox while picking
   function stageCol(side){
-    return Box.make({ scope, id:"stage", profile:"column", name:SLW("Staging"), status:`${plural(pool.length, "song")} · ${loose} unplaced`, onHeader:close(side),
-      menu:() => [...pickItems(pool.map(sg => sg.key)), { label:"Add or remove songs…", run:() => addToStaging(id) }, { label:"Copy from a show…", run:() => copyStaging(id) }, { label:"Select songs", run:() => startSel(id, "stage") }],
+    return Box.make({ scope, id:"stage", profile:"column", name:SLW("Staging"), lead:WSEL.on ? colCheck(id, "stage", SLW("Staging")) : null, status:`${plural(pool.length, "song")} · ${loose} unplaced`, onHeader:close(side),
+      menu:() => [{ label:"Add or remove songs…", run:() => addToStaging(id) }, { label:"Copy from a show…", run:() => copyStaging(id) }, { label:"Select songs", run:() => startSel(id, "stage") }],
       body:() => { const rows = pool.slice().sort((a, b) => (where.get(a.key).length > 0) - (where.get(b.key).length > 0) || (parseFloat(b.d.Energy) || 0) - (parseFloat(a.d.Energy) || 0) || a.title.localeCompare(b.title));
         const zone = el("div", { class:"drop", "data-set":0 });
         if (!rows.length) zone.append(el("p", { class:"mut droptip" }, "No songs yet: ⋯ → Add or remove songs, or drop one from a set here."));
         for (const sg of rows){ const p = where.get(sg.key);
           zone.append(el("div", { class:"wrow" + (p.length ? " inset" : "") + (WSEL.has(sg.key) ? " picked" : ""), "data-drag":"stage", "data-set":0, "data-key":sg.key },
+            WSEL.on ? chk() : null,
             el("div", { class:"t tap", onclick:() => go({ v:"song", key:sg.key, from:{ v:"show", id } }) }, el("b", null, sg.title),
               el("small", null, songTime(sg.key, gap).label, p.length ? el("span", { class:"setmark" }, " · " + placeLabel(p)) : null)))); }
         return zone; } }); }
@@ -821,23 +824,21 @@ function worktable(app, id, sets, tot, gap){ const scope = "show:" + id, host = 
     const want = target ? fitCount(id, no, target, gap) : list.length, more = want - filled, empty = list.length - filled;
     const fitLabel = want !== list.length ? `Fit: ${empty > more ? "remove " + plural(empty - Math.max(0, more), "empty slot") : "add " + plural(more - empty, "slot")}` : null;
     const k = sets.indexOf(st);
-    return Box.make({ scope, id:"set:" + no, profile:"column", mark:no, name:setName(id, no), attrs:{ "data-setbox":no }, onHeader:close(side),
+    return Box.make({ scope, id:"set:" + no, profile:"column", mark:no, name:setName(id, no), lead:WSEL.on ? colCheck(id, "set:" + no, setName(id, no)) : null, attrs:{ "data-setbox":no }, onHeader:close(side),
       status:`${filled}/${list.length} · ${mmss(t.total)}${target ? "/" + target : ""}`,   // short, so it stays on one line in a phone column (Dec 15 evening)
       warn:{ n:I.warn.length, label:`${setName(id, no)}: ${plural(I.warn.length, "thing")} to check`, run:() => issuesDlg(id, no) },
-      menu:() => [...pickItems(list.map(x => x["Entry ID"]).filter(Boolean)), { label:"Add or remove songs…", run:() => setPicker(id, no) }, { label:"Select slots", run:() => startSel(id, "set:" + no) },
+      menu:() => [{ label:"Add or remove songs…", run:() => setPicker(id, no) }, { label:"Select slots", run:() => startSel(id, "set:" + no) },
         { label:"Add an empty slot", run:() => targetSlot(id, no, null) }, ...(fitLabel ? [{ label:fitLabel, run:() => setSlots(id, no, want, `${setName(id, no)}: fitted to ${want} slots`) }] : []),
         { label:"Move left", sep:true, run:() => k > 0 ? moveSets(id, [no], -1) : toast("Already first") }, { label:"Move right", run:() => k < sets.length - 1 ? moveSets(id, [no], 1) : toast("Already last") },
         { label:"Rename…", run:() => renameSet(id, no) }, { label:"Length and slots…", run:() => setupDlg(id, no) },
         { label:"Delete set", tone:"bad", sep:true, run:() => deleteSets(id, [no]) }],
       body:() => [el("div", { class:"wfit" }, el("span", { class:cls }, txt), flex === 0 ? " · strict" : "", target && filled ? ` · ${fitLabel ? fitLabel.slice(5) : "slots fit"}` : ""),
         el("div", { class:"drop", "data-set":no }, list.map((x, i) => { const sg = BYKEY.get(x["Entry ID"]);
-          return el("div", { class:"wrow" + (sg ? "" : " empty") + (x.Optional === "yes" ? " opt" : "") + (sg && WSEL.has(sg.key) ? " picked" : ""), "data-drag":"slot", "data-set":no, "data-pos":x.Pos, "data-key":x["Entry ID"] || "" }, el("span", { class:"n" }, i + 1),
+          return el("div", { class:"wrow" + (sg ? "" : " empty") + (x.Optional === "yes" ? " opt" : "") + (sg && WSEL.has(sg.key) ? " picked" : ""), "data-drag":"slot", "data-set":no, "data-pos":x.Pos, "data-key":x["Entry ID"] || "" }, WSEL.on && sg ? chk() : null, el("span", { class:"n" }, i + 1),
             el("div", { class:"t tap", onclick:() => slotMenu(id, no, x) }, el("b", null, sg ? sg.title : "Empty slot"), sg ? el("small", null, [songTime(sg.key, gap).label, x["Key here"] ? "in " + x["Key here"] : sg.d.Key].filter(Boolean).join(" · ")) : null)); }),
           list.length ? null : el("p", { class:"mut droptip" }, "Drop songs here"))] }); }
-  const panes = () => { const pc = WSEL.on ? WSEL.counts() : {};   // while picking, a tab shows ✓n for the picks it holds
-    return [{ key:"stage", label:SLW("Staging"), small:pc.stage ? "✓" + pc.stage : loose }, ...sets.map(st => { const no = +st.Set, list = slotsOf(id, no);
-      return { key:"set:" + no, label:setName(id, no), lead:Box.mark(no), small:pc["set:" + no] ? "✓" + pc["set:" + no] : `${list.filter(x => x["Entry ID"]).length}/${list.length}`, warn:iss.get(no).warn.length > 0 }; })]; };
-  WTP = panes;
+  const panes = () => [{ key:"stage", label:SLW("Staging"), small:loose }, ...sets.map(st => { const no = +st.Set, list = slotsOf(id, no);
+    return { key:"set:" + no, label:setName(id, no), lead:Box.mark(no), small:`${list.filter(x => x["Entry ID"]).length}/${list.length}`, warn:iss.get(no).warn.length > 0 }; })];
   WTH = Layout.split(host, { scope, panes, render:col, first:{ left:"stage", right:sets.length ? "set:" + sets[0].Set : null },
     onPinnedTap:() => toast("That one's on the left: hold another tab and drop it there to swap"),
     add:{ title:"Add a set", run:() => { const no = sets.reduce((a, x) => Math.max(a, +x.Set || 0), 0) + 1, v = WTH.sides();
@@ -896,16 +897,21 @@ const SSEL = { on:false, keys:new Set(), id:null, box:null };   // box: which bo
 /* Work Bench select mode (select.js, Dec 18, behind ?wt): a tick icon in the header turns it on, a tap picks a song, and the picks stay
    across tabs. A song is in a show once, so its Shortlist row and its set row are one pick (the key is the song's ID). The old
    box-scoped SSEL above and below stays beside it until each of its states is ported onto select.js (ENGINES.md: clean-up owed). */
-let WSELID = null, WTP = null;   // WTP: the worktable's panes(), so the tabs can show their pick counts
+let WSELID = null;
 const WSEL = Select.make({ profile:"songs", groupsOf:k => ["stage", ...placesOf(view.id, k).map(x => "set:" + x.Set)], onChange:() => paintWSel() });
+// the songs a list holds: Staging = the pool, a set = what its slots hold (empty slots are not songs)
+const wselColKeys = (id, key) => key === "stage" ? poolOf(id) : slotsOf(id, +key.slice(4)).map(x => x["Entry ID"]).filter(Boolean);
+// a list's checkbox in its title: empty, a dash when some of its songs are picked, a tick when all are
+function paintColCheck(b, keys){ const n = keys.filter(k => WSEL.has(k)).length, st = !n ? "none" : n === keys.length ? "all" : "some";
+  b.dataset.s = st; b.setAttribute("aria-pressed", String(st === "all")); b.textContent = st === "all" ? "✓" : st === "some" ? "–" : ""; b.disabled = !keys.length; }
+function colCheck(id, key, name){ const b = el("button", { type:"button", class:"boxpick", "data-col":key, "aria-label":`Pick every song in ${name}`,
+    onclick:() => { const ks = wselColKeys(id, key); ks.every(k => WSEL.has(k)) ? WSEL.remove(ks) : WSEL.add(ks); } }); paintColCheck(b, wselColKeys(id, key)); return b; }
 function wselOn(id){ if (SSEL.on){ SSEL.on = false; SSEL.box = null; SSEL.keys.clear(); } WSELID = id; WSEL.start(); render(); }
 function wselOff(){ WSEL.stop(); render(); }
 function paintWSel(){ const live = WSEL.on && WT() && view.v === "show"; document.body.classList.toggle("wselecting", live); if (!live) return;
   WSEL.prune(poolOf(view.id));
   for (const r of document.querySelectorAll("#wt .wrow[data-key]")) r.classList.toggle("picked", !!r.dataset.key && WSEL.has(r.dataset.key));
-  const ps = WTP ? WTP() : [];
-  for (const b of document.querySelectorAll("#wt .laytab[data-pane]")){ const p = ps.find(x => x.key === b.dataset.pane); if (!p) continue; let sm = b.querySelector("small");
-    if (p.small != null && p.small !== ""){ if (!sm){ sm = el("small"); b.append(sm); } sm.textContent = p.small; } else if (sm) sm.remove(); }
+  for (const b of document.querySelectorAll("#wt .boxpick[data-col]")) paintColCheck(b, wselColKeys(view.id, b.dataset.col));
   const sub = document.querySelector(".wtname small"); if (sub) sub.textContent = WSEL.count ? WSEL.count + " picked" : "Pick songs"; }
 function wselTapInit(){ document.addEventListener("click", e => { if (!(WSEL.on && WT() && view.v === "show")) return; const r = e.target.closest && e.target.closest("#wt .wrow"); if (!r) return;
   e.stopPropagation(); e.preventDefault(); if (r.dataset.key) WSEL.toggle(r.dataset.key); }, true); }
@@ -1227,7 +1233,9 @@ function renameShow(id){ const sh = showOf(id), t = el("input", { value:sh.Name 
   dialog(el("form", { method:"dialog", onsubmit:e => { e.preventDefault(); save(); } }, el("h2", null, "Rename show"), t,
     el("p", { class:"top", style:"margin:12px 0 0" }, el("button", { class:"main", type:"submit" }, "Save"), el("button", { type:"button", onclick:closeDlg }, "Cancel")))); t.focus(); t.select(); }
 // the show's ⋯: actions on the whole show (one home each)
-function showActions(id, scope){ return [{ label:"Rename", run:() => renameShow(id) }, { label:"Copy this show", run:() => copyShow(id) }, { label:"Save as template", run:() => saveAsTemplate(id) },
+function showActions(id, scope){ if (WT()) return [{ label:"Copy this show", run:() => copyShow(id) }, { label:"Save as template", run:() => saveAsTemplate(id) },   // Rename is the name, Expand / Collapse all are the tabs (Dec 18)
+  { label:"Delete show", tone:"bad", sep:true, run:() => delShow(id) }];
+  return [{ label:"Rename", run:() => renameShow(id) }, { label:"Copy this show", run:() => copyShow(id) }, { label:"Save as template", run:() => saveAsTemplate(id) },
   { label:"Expand all", sep:true, run:() => Box.setAll(scope, true) }, { label:"Collapse all", run:() => Box.setAll(scope, false) },
   { label:"Delete show", tone:"bad", sep:true, run:() => delShow(id) }]; }
 function copyShow(id){ const sh = showOf(id), nid = uid("sh-"); saveShow({ ...sh, "Show ID":nid, Name:sh.Name + " (copy)", Status:"planned" });
