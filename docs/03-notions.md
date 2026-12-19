@@ -790,9 +790,27 @@ From the column picker (roller.js as a wheel), pickers everywhere behind `?wt`, 
 - **Test:** Any new rule built from targets (a safeguard, a balance check, a Spread verb).
 - **Pass if:** Every placement the person makes is accepted; the rule only orders choices or shows a warning.
 
+### 104. Picking shows its state on the thing it describes, not beside it
+- **Notion:** A selection mode puts a checkbox on every item and a tri-state checkbox (empty, dash, tick) in the title of every list; the list's own control lives in the list's title (notion 59). Counts shown elsewhere (a ✓n on a tab, a menu item "Pick all") read as clutter.
+- **Came from:** Dec 18, Yes's phone try of release 51 (a highlight on picked rows, ✓n on the tabs, Pick all in the ⋯): "select displays checkboxes for all songs", "each list has its own select/clear all checkbox in the list title", "the check count above sets is clutter". Release 52 reshaped it.
+- **Test:** Any new mode that marks items (picking, filtering, a bulk action): can the person see what is in and out of it, per item and per list, without opening a menu or reading a number from another place?
+- **Pass if:** Yes picks across two lists in one pass and never asks which items are in or where the control is.
+
+### 105. When a layout replaces another, audit the menus
+- **Notion:** A menu entry that repeats a direct gesture (Rename: tap the name) or does nothing in the new layout (Expand all / Collapse all when the boxes became tabs and columns) is removed with the layout change, not carried along. Keep entries that have no other doorway.
+- **Came from:** Dec 18, Yes: the Work Bench's ⋯ is "mostly redundant". Of its six entries, three had another doorway or no effect; Copy, Save as template and Delete had none.
+- **Test:** After each port step behind `?wt`, list each menu's entries against the new screen: another doorway, a dead entry, or the only door.
+- **Pass if:** Every remaining entry is the only way to do its thing from that screen.
+
+### 106. Read the data's invariants before asking about edge cases
+- **Notion:** Before asking the person what should happen when an item sits in two places, check what the code already guarantees. The question may already be answered by a rule that the key can follow (one song is in a show once, so a pick is keyed by the song, not the row).
+- **Came from:** Dec 18: Claude asked about the same song ticked in the Shortlist and in a set; the code already guaranteed one song once per show (`docs/05`, Invariants) and Yes's answer restated it. Picks are keyed by song ID.
+- **Test:** Before a question that starts "what if the same X appears in two places", grep the invariants (`docs/05`, `docs/02-state.md`) and the primitives.
+- **Pass if:** The question is asked only when the code leaves it open.
+
 ## Where to test next
 
 - **Household plan:** notions 1, 5, 9, 14, 34, 36, 41, 51, 52, 56, 58, 59
 - **MDU estimating:** notions 1, 2, 6, 11, 34, 35, 52, 55
-- **Set builder / Song finder:** notions 99 (demo clock), 100 (tempo marking), 101 (sound by sample count), 1 (worktable story), 4, 8, 12, 16 (real cards), 24–32, 38 (Jon Batiste), 45, 46 (gestures step 3, the worktable port), 48, 49, 50, 53 (what the show page does before the port), 57, 58 (explore profile, board profile), 59, 60, 63, 66, 67, 68 (set names, import sets), 69 (Song finder's ?v=), 70, 72 (fresh look), 74 (setup screen)
+- **Set builder / Song finder:** notions 99 (demo clock), 100 (tempo marking), 101 (sound by sample count), 1 (worktable story), 4, 8, 12, 16 (real cards), 24–32, 38 (Jon Batiste), 45, 46 (gestures step 3, the worktable port), 48, 49, 50, 53 (what the show page does before the port), 57, 58 (explore profile, board profile), 59, 60, 63, 66, 67, 68 (set names, import sets), 69 (Song finder's ?v=), 70, 72 (fresh look), 74 (setup screen), 104 (picking shows its state), 105 (audit menus when a layout replaces another), 106 (read the invariants first)
 - **Any new project:** 71 (decide by feel), 72 (options pile up), 73 (layout editors), 33 (one thread), 34 (start from what's proven), 38 (identity splits in outside data), 43 (the rule underneath requests), 46 (build alongside, switch, remove), 47 (a known way back), 51 (screen before data), 52 (a rule's purpose), 56 (name the phase), 57 (precedent at two levels), 58 (engines with profiles), 61 (nothing lives only in a chat), 63 (what code's old place did), 64 (layout follows the tree), 66 (scoped restores), 67 (build the situation), 69 (cache layers)
