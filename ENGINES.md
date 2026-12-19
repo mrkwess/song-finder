@@ -42,6 +42,8 @@ Layering order is always: profile, then page tweaks, then stored overrides (`ges
 
 `listen.js` (Dec 17) hears sharp hits and stamps each one from the sample count: `Listen.detector({sampleRate, rise, floor, gap, warm})` (`push(samples)` returns hit times in ms) and `Listen.mic({onHit, onEnd, idle, wait})` (`start()` inside a tap, `stop()`). One use so far (the Listen button in `lab/stage.html`, feeding `tempo.js` through its own estimator because its times are on the audio clock). Engine tests `lab/tests/listen_engine.py` (synthetic sound) and `listen_mic.py` (fake mic wiring, and Chromium's fake microphone fed a generated clip); no test page, no profile (rule 7). Not here: hearing a beat inside music, starting a take from a count-off.
 
+`select.js` (Dec 18) keeps a mode and a set of picked keys in tick order: `Select.make({profile, groupsOf, onChange})`, `start / stop / toggle / add / remove / prune`, `keys()`, `counts()`, `blocksDrag`. State only, not yet loaded by any page (step 1 of select mode, `docs/05-lists-and-verbs.md`); `engine test lab/tests/select_engine.py`. One profile (`songs`) so far. **Clean-up owed:** the old `SSEL` states in `setlist/index.html` (slots in one set, sets, home) are ported onto it later, each its own commit with a profile, and the box-scoped bars are retired once Yes has tried select mode on his phone.
+
 Gaps, left until that code changes (tests are rebuilt when code is about to change, not hoarded): `filter.js` has no test page or tests; Song finder still draws its own filter builder instead of `Filter.mount`.
 
 ## Releases
