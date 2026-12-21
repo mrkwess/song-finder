@@ -1,0 +1,758 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Work Bench layout lab</title>
+<meta name="claude:search" content="An interactive phone-screen layout lab for a setlist app's Work Bench screen. Drag header buttons, status text, tabs and column controls between rows, add or remove rows, split rows into columns, add a side rail, and see live how many song rows fit. Looks like a phone mockup with a side panel of measurements, similar to a wireframing tool.">
+<style>
+:root{--bg:#f4f5f2;--s:#fff;--ink:#1d2421;--mut:#5d6a64;--line:#d9dfdb;--acc:#1f6f6b;--soft:#e3efed;--bad:#b24a3b;--warn:#a86a12;--amb:#9a6418;--ambs:#f7ebd5;--page:#e4e8e5}
+@media(prefers-color-scheme:dark){:root{--bg:#141917;--s:#1c2320;--ink:#e6ece9;--mut:#9aa8a1;--line:#2e3833;--acc:#5fb3ad;--soft:#1f3331;--bad:#e58a7b;--warn:#e0a84a;--amb:#e0a84a;--ambs:#3a2d17;--page:#0d100f;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--ink);font:16px/1.45 system-ui,sans-serif;-webkit-text-size-adjust:100%}
+.wrap{display:grid;grid-template-columns:auto minmax(300px,1fr);gap:20px;padding:14px;max-width:1120px;margin:0 auto;align-items:start}
+@media(max-width:900px){.wrap{grid-template-columns:1fr}}
+h2{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);margin:0 0 8px}
+.panel{background:var(--s);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:12px}
+.intro{font-size:14px;color:var(--mut);margin:0 0 10px}.intro b{color:var(--ink)}
+button,input{font:inherit}
+.ctl{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px;align-items:center}
+.ctl label{font-size:13px;color:var(--mut);margin-right:2px;min-width:92px}
+.seg{display:inline-flex}.seg button{border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:6px 10px;font-size:13px;cursor:pointer;margin-left:-1px}
+.seg button:first-of-type{border-radius:8px 0 0 8px;margin-left:0}.seg button:last-of-type{border-radius:0 8px 8px 0}
+.seg button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+.pbtn{border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:7px 12px;border-radius:8px;font-size:14px;cursor:pointer}
+.pbtn.main{background:var(--acc);color:#fff;border-color:var(--acc)}
+
+/* parking */
+.parkw{margin-bottom:12px}
+.parkw .zone{min-height:42px;border:1.5px dashed var(--line);border-radius:10px;padding:6px;gap:6px;background:var(--s)}
+.parkw .zone.empty::before{content:"Parking: drop an element here to take it off the screen";font-size:13px;color:var(--mut);padding:6px}
+.chip.park{font-size:13px;padding:6px 10px;border:1px solid var(--line);border-radius:16px;background:var(--bg);color:var(--ink);flex:none}
+
+/* the phone */
+#phoneBox{transform-origin:top left}
+.ph{position:relative;display:flex;flex-direction:column;background:var(--bg);border:2px solid var(--ink);border-radius:30px;overflow:hidden}
+.ph .inset{flex:none;background:rgba(0,0,0,.07);font-size:10px;color:var(--mut);display:flex;align-items:center;justify-content:center}
+.ph main{flex:1;min-height:0;width:100%;display:flex;flex-direction:column;gap:6px;padding:10px 8px 6px}
+.zone{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;min-width:0;position:relative}
+.node{position:relative;min-width:0}
+.node.top{flex:none}
+.node.empty{display:none}
+.box.h>.node.empty{display:block}
+.box.h{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:6px 10px;align-items:center}
+.box.h.fit{grid-template-columns:repeat(var(--n),auto);justify-content:space-between}
+.box.v{display:flex;flex-direction:column;gap:6px;align-items:stretch}
+body.dragging .ph .node.empty.leaf,body.dragging .bar.empty{display:flex;min-height:26px}
+body.dragging .ph .box.empty.v{display:flex}body.dragging .ph .box.empty.h{display:grid}
+body.dragging .ph .node.empty.leaf,body.dragging .parkw .zone{outline:1.5px dashed var(--acc);outline-offset:-1px;border-radius:8px;background:var(--soft)}
+body.dragging .ph .node.top.empty::before{content:attr(data-name);position:absolute;left:8px;top:50%;transform:translateY(-50%);font-size:11px;color:var(--acc);pointer-events:none;z-index:2}
+.node.top.st-info{margin:-8px 2px 0}
+.st-info{font-size:14px;color:var(--mut)}.st-info .zone,.st-info.zone{gap:4px 10px}.st-info b{color:var(--ink);font-weight:700}
+.st-head{padding:2px 4px 2px 2px}.st-head.leaf{gap:0 2px}
+.st-sub{font-size:12px;color:var(--mut);padding:4px 6px;border-bottom:1px solid var(--line);background:var(--s)}.st-sub.leaf{gap:2px 8px}
+.show-outl .node:not(.empty){outline:1px dashed color-mix(in srgb,var(--acc) 50%,transparent);outline-offset:1px}
+.ztag{position:absolute;right:0;top:-9px;font-size:9px;line-height:1;background:var(--acc);color:#fff;padding:2px 4px;border-radius:4px;pointer-events:none;z-index:5;opacity:.85;white-space:nowrap}
+.mid{flex:1;min-height:0;display:flex;gap:6px}
+.cols{flex:1;min-width:0;min-height:0;display:grid;grid-template-columns:repeat(var(--nc),minmax(0,1fr));grid-template-rows:minmax(0,1fr);gap:6px}
+.rail{flex:none;display:flex;flex-direction:column;align-items:center;gap:6px;padding:4px 2px;border:1px solid var(--line);border-radius:10px;background:var(--s);min-width:0}
+.rail.empty{display:none}body.dragging .rail.empty{display:flex;min-width:40px;outline:1.5px dashed var(--acc);outline-offset:-1px;background:var(--soft)}
+.rail .leaf{flex-direction:column;flex-wrap:nowrap;align-items:center;gap:6px;min-height:0}.rail .box.v{align-items:center}
+.rail .chip.grow{flex:none}.rail .chip .b,.rail .chip .bm{font-size:inherit}
+.col{display:flex;flex-direction:column;min-height:0;min-width:0;background:var(--s);border:1px solid var(--line);border-radius:10px;overflow:hidden;--a:var(--acc);--as:var(--soft)}
+.col.c0{--a:var(--amb);--as:var(--ambs)}
+.head{flex:none;background:var(--as)}
+.rows{flex:1;min-height:0;overflow:hidden;padding:0 4px}
+.wrow{display:flex;gap:6px;align-items:center;padding:8px 2px;border-top:1px solid var(--line);font-size:14px;background:var(--s)}
+.wrow:first-child{border-top:0}
+.wrow .n{flex:none;width:18px;color:var(--mut);font-size:12px;text-align:right}
+.wrow .t{flex:1;min-width:0}.wrow .t b{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wrow .t small{display:block;color:var(--mut);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wrow.one .t small{display:none}.wrow.one{padding:6px 2px}.wrow .tm{display:none;flex:none;font-size:12px;color:var(--mut)}.wrow.one .tm{display:block}
+.wrow.inset .t b{opacity:.6;font-weight:500}
+.wrow.empty .t b{font-weight:400;font-style:italic;color:var(--mut)}
+.wrow.picked{background:var(--as);box-shadow:inset 3px 0 0 var(--a)}
+.wchk{flex:none;width:22px;height:22px;margin-left:4px;border:2px solid var(--mut);border-radius:5px;background:var(--s);display:inline-flex;align-items:center;justify-content:center;color:#fff;font-size:14px;font-weight:700;line-height:1}
+.wrow.picked .wchk{background:var(--a);border-color:var(--a)}.wrow.picked .wchk::after{content:"✓"}
+.bar{flex:none;border-top:1px solid var(--line);background:var(--bg);padding:8px 14px;font-size:13px;color:var(--mut);display:flex;flex-direction:column;gap:6px}
+.bar.empty{display:none}
+
+/* elements (the app's own CSS) */
+.ic,.wchk{zoom:var(--ic,1)}
+.chip{cursor:grab;touch-action:none;-webkit-user-select:none;user-select:none;position:relative;max-width:100%}
+.chip.grow{flex:1 1 0;min-width:0}
+.chip.sel{outline:2px solid #d4452f;outline-offset:2px;border-radius:8px;z-index:3}
+.chip.lifted{opacity:.25}
+.b{display:inline-flex;align-items:center;justify-content:center;gap:4px;font-size:15px;padding:8px 14px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);white-space:nowrap}
+.b.navb{font-size:22px;line-height:1;padding:6px 14px}
+.b.fb{font-size:20px;line-height:1;padding:8px 10px}.b.fb.on{background:var(--soft);border-color:var(--acc);color:var(--acc);font-weight:600;font-size:15px;line-height:1.45}
+.b.main{background:var(--acc);color:#fff;border-color:var(--acc)}.b.playb{font-size:20px;line-height:1;min-width:48px}
+.b.compact{padding:4px 9px;font-size:14px;line-height:1.3;min-width:0}.b.navb.compact{font-size:20px}.b.fb.compact{font-size:17px;padding:4px 8px}
+.b.sm{font-size:13px;padding:4px 10px;line-height:1.3}
+.bi{display:inline-block;font-size:21px;padding:2px;margin:0 -4px;color:var(--mut);line-height:1.2}
+.bm{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:8px;color:var(--mut);font-size:20px}.bm.compact{width:34px;height:34px}
+.nm{display:flex;flex-direction:column;min-width:0}.nm small{font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);line-height:1.2}
+.nm h1{font-size:22px;line-height:1.45;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.nm h1 i{font-style:normal;font-size:15px;font-weight:400;color:var(--mut)}.nm h1.sm18{font-size:18px}
+.mode{font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--mut)}
+.laytabs{display:flex;gap:4px;align-items:flex-end;height:44px;padding:0 4px;overflow:hidden;border-bottom:1px solid var(--line);width:100%}
+.laytab{flex:none;height:34px;padding:0 12px;border:1px solid var(--line);border-bottom:0;border-radius:10px 10px 0 0;background:var(--bg);font-size:15px;white-space:nowrap;display:inline-flex;align-items:center;gap:5px}
+.laytab small{font-size:12px;color:var(--mut)}.laytab.on{background:var(--soft);border-color:var(--acc)}.laytab.st{color:var(--amb)}.laytab.st.on{background:var(--ambs);border-color:var(--amb)}.laytab.pl{padding:0 10px;font-size:18px}
+.tb{display:flex;flex-direction:column;min-width:0;padding:4px 6px 4px 8px;justify-content:center;min-height:48px;align-items:flex-start}
+.tb b{font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}.tb small{font-size:13px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.tb.one{flex-direction:row;align-items:center;gap:8px}.tb.one small{font-size:12px}
+.mark{display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;padding:0 3px;margin-right:6px;border-radius:9px;border:1.5px solid currentColor;font-size:11px;font-weight:600;opacity:.7}
+.boxpick{width:28px;height:28px;margin:0 2px 0 8px;border:2px solid var(--a,var(--acc));border-radius:6px;background:var(--s);color:var(--a,var(--acc));font-weight:700;display:inline-flex;align-items:center;justify-content:center;line-height:1}
+.warnb{font-size:13px;color:var(--warn);padding:6px 8px;font-weight:600}
+.fit{font-size:12px;color:var(--bad)}.fit.ok{color:var(--mut)}
+.stx{font-size:13px;color:var(--mut)}.dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:#2e8a4f}
+.dotw{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px}
+.ins{flex:none;width:4px;align-self:stretch;min-height:24px;background:#d4452f;border-radius:2px;margin:0 -3px}
+.ghost{position:fixed;z-index:999;pointer-events:none;opacity:.9;filter:drop-shadow(0 6px 10px rgba(0,0,0,.3));transform:translate(-50%,-50%)}
+body.live .chip{cursor:pointer}
+.laytab.holdlift,.tb.holdlift{transform:translateY(-3px) scale(1.06);box-shadow:0 6px 12px rgba(0,0,0,.25);background:var(--soft);z-index:6;transition:transform .12s}
+.boxpick.all{background:var(--a,var(--acc));color:#fff}
+.dot.s1{background:#d99a1f}.dot.s2{background:#c0392b}
+.warnb.zero{opacity:.35}
+.selbar{position:absolute;left:8px;right:8px;z-index:15;background:var(--s);border:1px solid var(--acc);border-radius:12px;box-shadow:0 8px 20px rgba(0,0,0,.28);padding:8px;display:flex;flex-direction:column;gap:6px}
+.sbrow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:14px}.sbrow b{margin-right:auto}
+.sbtn{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;padding:7px 11px;font-size:14px;cursor:pointer}
+.toast{position:absolute;left:50%;top:64px;transform:translateX(-50%);z-index:40;background:var(--ink);color:var(--bg);padding:7px 12px;border-radius:16px;font-size:13px;max-width:88%;text-align:center;pointer-events:none}
+.renamebox{position:absolute;z-index:30;border:2px solid var(--acc);border-radius:8px;background:var(--s);color:var(--ink);font:inherit;padding:0 8px;box-shadow:0 4px 12px rgba(0,0,0,.25)}
+.zone.hot{outline:2px solid #d4452f !important;outline-offset:1px}
+
+/* panels */
+.sbar{display:flex;height:26px;border-radius:6px;overflow:hidden;border:1px solid var(--line);margin:6px 0 8px}.sbar i{display:block;min-width:0}
+.leg{display:grid;grid-template-columns:14px 1fr auto auto;gap:3px 8px;font-size:13px;align-items:center}
+.leg .sw{width:12px;height:12px;border-radius:3px}.leg .px{text-align:right;font-variant-numeric:tabular-nums}.leg .pc{color:var(--mut);text-align:right;min-width:38px}.leg .hl{font-weight:700}
+.big{font-size:15px;margin:6px 0 2px}.big b{font-size:20px}
+.delta{color:var(--acc);font-weight:600}.delta.neg{color:var(--bad)}
+.small{font-size:12px;color:var(--mut)}
+pre{white-space:pre-wrap;font-size:12px;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px;margin:8px 0 0;max-height:260px;overflow:auto}
+.vars{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.vars button{border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:7px 10px;border-radius:8px;font-size:13px;cursor:pointer}.vars button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+.arh{display:flex;align-items:center;justify-content:space-between;margin:12px 0 4px;font-size:13px;font-weight:700}
+.arh:first-child{margin-top:0}
+.srow{display:flex;flex-wrap:wrap;align-items:center;gap:4px 5px;padding:6px 0;border-top:1px solid var(--line);font-size:13px}
+.srow input{flex:1 1 110px;min-width:90px;padding:5px 7px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);font-size:13px}
+.srow .px{color:var(--mut);font-size:12px;min-width:46px}
+.srow button{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:6px;padding:4px 8px;font-size:12px;cursor:pointer;min-width:28px}
+.srow button.del{color:var(--bad)}
+.srow .cc{display:inline-flex;align-items:center;gap:3px}
+body.live .rows{overflow-y:auto;touch-action:pan-y;overscroll-behavior:contain;scrollbar-width:none}
+.addrow{padding:11px 4px;border-top:1px solid var(--line);color:var(--acc);font-size:14px;font-weight:600;cursor:pointer}
+.b.fb.on.tk{font-size:20px;line-height:1;font-weight:400}
+.scrim{position:absolute;inset:0;z-index:20;background:rgba(0,0,0,.35);display:flex;flex-direction:column;justify-content:flex-end}
+.sheet{background:var(--s);border-radius:16px 16px 0 0;padding:12px 14px 40px;max-height:80%;overflow:auto;font-size:14px}
+.sheet h3{margin:0 0 8px;font-size:16px}.shr{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line)}.shr .g{flex:1;min-width:0}.shr small{display:block;color:var(--mut);font-size:12px}
+.sheet .sbtn{min-width:36px}
+.col.aim{box-shadow:0 0 0 3px var(--acc)}
+.tghost{position:fixed;z-index:999;pointer-events:none;transform:translate(-50%,-120%);background:var(--soft);border:1px solid var(--acc);border-radius:8px;padding:6px 12px;box-shadow:0 6px 12px rgba(0,0,0,.3);font-size:15px;white-space:nowrap}
+.sheet.full{height:100%;max-height:none;border-radius:0;padding-top:0}
+.stop{position:sticky;top:0;z-index:2;background:var(--s);padding:12px 0 8px}
+.stop.pwa{padding-top:55px}
+.sbar2{display:flex;align-items:center;gap:8px}.sbar2 h3{margin:0;flex:1;min-width:0;text-align:center}
+.sheet input.q{width:100%;font-size:16px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);margin-top:10px}
+.shr[hidden],.shh[hidden]{display:none}
+.sname{width:100%;font-size:16px;padding:5px 8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+.shr.tickr{cursor:pointer}.shr .cb{flex:none;width:22px;height:22px;border:2px solid var(--mut);border-radius:5px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700}
+.shr.on .cb{background:var(--acc);border-color:var(--acc);color:#fff}.shh{font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);padding:10px 0 4px}
+.sbtn.main{background:var(--acc);color:#fff;border-color:var(--acc)}
+.mscrim{position:absolute;inset:0;z-index:18}.cmenu{position:absolute;min-width:200px;background:var(--s);border:1px solid var(--acc);border-radius:10px;box-shadow:0 8px 20px rgba(0,0,0,.28);max-height:60%;overflow:auto}
+.copt{display:flex;justify-content:space-between;gap:10px;padding:12px;border-top:1px solid var(--line);font-size:15px;cursor:pointer}.copt:first-child{border-top:0}.copt.on{background:var(--soft);font-weight:600}.copt small{color:var(--mut);font-size:12px;font-weight:400}
+.laytab.pin{border-color:var(--acc);font-weight:600}.laytab.pin::before{content:"◧ ";font-weight:400}
+</style></head><body>
+<div class="wrap">
+ <div id="left">
+  <div class="parkw"><h2>Parking (off the screen)</h2><div id="parkHost"></div></div>
+  <div id="fit"><div id="phoneBox"></div></div>
+ </div>
+ <aside id="side">
+  <div class="panel">
+   <h2>How to use</h2>
+   <p class="intro"><b>Drag</b> any element into any row (the red bar shows where it lands). <b>Tap</b> one to change its form. <b>Spaces</b> below splits any space into columns or into rows, and the pieces can be split again, so a column can hold rows and a row can hold columns. It also adds, removes and reorders, and sets the number of song columns. An empty space takes no room, and it shows up while you drag so you can drop into it.</p>
+  </div>
+  <div class="panel"><h2>Where the space goes</h2><div id="metrics"></div></div>
+  <div class="panel"><h2>Selected element</h2><div id="insp"></div></div>
+  <div class="panel"><h2>Spaces: columns and rows, nested</h2><div id="spaces"></div></div>
+  <div class="panel">
+   <h2>Starting layouts</h2>
+   <div class="ctl" id="presets"></div>
+   <h2 style="margin-top:10px">Test conditions</h2>
+   <div id="livehint" class="small" hidden style="margin:0 0 8px"></div>
+   <div class="ctl"><label>Icon size</label><input type="range" id="icr" min="60" max="170" step="5" style="flex:1;min-width:120px"><output id="icv" style="min-width:42px;text-align:right;font-size:13px">100%</output><button class="pbtn" id="icreset" style="padding:4px 9px;font-size:12px">100%</button></div>
+   <div id="opts"></div>
+   <div class="ctl" style="margin-top:8px"><button class="pbtn main" id="copyb">Copy this layout as text</button><button class="pbtn" id="parkall">Park everything</button><button class="pbtn" id="unpark" hidden>Undo park</button><button class="pbtn" id="resetb">Reset to today</button></div>
+   <pre id="txt" hidden></pre>
+  </div>
+ </aside>
+</div>
+<script>
+"use strict";
+/* ============ sample data ============ */
+const SONGS = [
+ [["Harbor Lights","3:42 · Am",0],["Slow Burn","4:05 · Dm",0],["Paper Planes","3:18 · G",1],["Northbound","3:55 · C",0],["Glass House","4:20 · Em",0],["Second Wind","3:30 · A",1],["Low Tide","5:02 · Bm",0],["Copper Wire","3:12 · D",0],["Daylight","3:48 · F",0],["Static Hymn","4:33 · Cm",0],["Open Road","3:27 · E",0],["Last Call","4:10 · Gm",0],["Blue Hour","3:50 · Bm",0],["Tin Roof","3:05 · G",0]],
+ [["Daylight","3:48 · F"],["Slow Burn","4:05 · Dm"],["Open Road","3:27 · E"],["Harbor Lights","3:42 · Am"],["","",1],["Copper Wire","3:12 · D"],["Northbound","3:55 · C"],["Glass House","4:20 · Em"],["Last Call","4:10 · Gm"],["","",1],["Low Tide","5:02 · Bm"],["Static Hymn","4:33 · Cm"],["Tin Roof","3:05 · G"],["Blue Hour","3:50 · Bm"]],
+ [["Second Wind","3:30 · A"],["Paper Planes","3:18 · G"],["","",1],["","",1],["","",1],["","",1],["","",1],["","",1],["","",1],["","",1],["","",1],["","",1],["","",1],["","",1]]
+];
+const PICKED = [new Set([0]), new Set([1, 2]), new Set()];
+const COLNAME = ["Staging", "Set 1", "Set 2"];
+
+/* ============ live model (used by "Try it") ============ */
+const SONGS_DB = {s1:["Harbor Lights",222],s2:["Slow Burn",245],s3:["Paper Planes",198],s4:["Northbound",235],s5:["Glass House",260],s6:["Second Wind",210],s7:["Low Tide",302],s8:["Copper Wire",192],s9:["Daylight",228],s10:["Static Hymn",273],s11:["Open Road",207],s12:["Last Call",250],s13:["Blue Hour",230],s14:["Tin Roof",185]};
+const KEYS = {s1:"Am",s2:"Dm",s3:"G",s4:"C",s5:"Em",s6:"A",s7:"Bm",s8:"D",s9:"F",s10:"Cm",s11:"E",s12:"Gm",s13:"Bm",s14:"G"};
+const TARGET = 1800;
+const MASTER = { m1:["River Road",215,"G"], m2:["Night Shift",251,"Em"], m3:["Cold Coffee",188,"A"], m4:["Long Way Home",266,"D"], m5:["Neon Rain",204,"Bm"], m6:["Porch Light",239,"C"] };
+const fitSlots = x => Math.max(0, x.slots.filter(Boolean).length + Math.trunc((TARGET - setTotal(x)) / 240));
+function addSong(id){ const m = MASTER[id]; if (!m || T.staging.includes(id)) return; SONGS_DB[id] = [m[0], m[1]]; KEYS[id] = m[2]; T.staging.push(id); }
+function sheetHtml(){
+  if (T.sheet === "add") return pickerHtml();
+  if (T.sheet === "slot") return `<div class="stop"><div class="sbar2"><h3 style="text-align:left">${esc(T.sets[T.pick.i].name)}, slot ${T.pick.pos + 1}</h3><button class="sbtn main" data-sh="close">Done</button></div></div><div class="shr"><button class="sbtn main" data-sh="fill">Fill…</button><button class="sbtn" data-sh="flow">Flow target</button><button class="sbtn" data-sh="rmslot">Remove slot</button><div class="g"></div></div>`;
+  if (T.sheet === "setup") return `<div class="stop"><div class="sbar2"><h3 style="text-align:left">Setup</h3><button class="sbtn main" data-sh="close">Done</button></div></div>` + T.sets.map((x, i) => `<div class="shr"><div class="g"><input class="sname" readonly maxlength="40" aria-label="Name of set ${i + 1}" data-i="${i}" value="${esc(x.name)}"><small>${x.slots.filter(Boolean).length}/${x.slots.length} filled · 30 min</small></div><button class="sbtn" data-sh="less:${i}" aria-label="Fewer slots">−</button><span>${x.slots.length}<small>fits ${fitSlots(x)}</small></span><button class="sbtn" data-sh="more:${i}" aria-label="More slots">+</button><button class="sbtn" data-sh="del:${i}" aria-label="Delete set">×</button></div>`).join("") +
+    `<div class="shr"><button class="sbtn" data-sh="newset">＋ Add a set</button><div class="g"></div></div>`;
+  return `<div class="stop"><div class="sbar2"><h3 style="text-align:left">Sync</h3><button class="sbtn main" data-sh="close">Done</button></div></div><div class="shr"><div class="g">${syncText(0)}</div><button class="sbtn" data-sh="sync">Sync now</button></div><div class="shr"><div class="g"><small>Mockup only: see the other dot colours</small></div><button class="sbtn" data-sh="state">Next state</button></div>`;
+}
+// one picker: where you started decides where the songs land (T.pick.i null = the show, else that set from T.pick.pos on)
+function pickerHtml(){
+  const P = T.pick, slot = P.i !== null, inShow = new Set(T.staging), q = P.q.toLowerCase();
+  const info = id => { const m = SONGS_DB[id] ? [SONGS_DB[id][0], SONGS_DB[id][1], KEYS[id]] : MASTER[id]; return { name:m[0], sub:`${mmss(m[1])} · ${m[2]}` }; };
+  const where = id => T.sets.findIndex(x => x.slots.includes(id));
+  const row = (id, note) => { const o = info(id), n = P.sel.indexOf(id); return `<div class="shr tickr${n >= 0 ? " on" : ""}" data-name="${esc(o.name.toLowerCase())}"${o.name.toLowerCase().includes(q) ? "" : " hidden"} data-sh="tick:${id}"><span class="cb">${n >= 0 ? (slot ? n + 1 : "✓") : ""}</span><div class="g">${esc(o.name)}<small>${o.sub}${note ? " · " + esc(note) : ""}</small></div></div>`; };
+  const sec = (title, rows) => { const h = rows.join(""); return h ? `<div class="sgrp"><div class="shh">${title}</div>${h}</div>` : ""; };
+  const master = sec(slot ? "Master list: not in this show yet" : "Master list", Object.keys(MASTER).filter(id => !inShow.has(id)).map(id => row(id)));
+  let body = master;
+  if (slot){ const mine = new Set(T.sets[P.i].slots), pool = T.staging.filter(id => !mine.has(id)).sort((a, b) => (where(a) >= 0) - (where(b) >= 0));
+    body = sec("In this show", pool.map(id => row(id, where(id) >= 0 ? "in " + T.sets[where(id)].name + ", picking moves it" : ""))) + master; }
+  const title = slot ? (P.head ? `Add to ${esc(T.sets[P.i].name)}` : `Fill from slot ${P.pos + 1}`) : "Add songs";
+  return `<div class="stop"><div class="sbar2"><button class="sbtn" data-sh="close">Cancel</button><h3>${title}</h3><button class="sbtn main" data-sh="save">${P.sel.length ? "Add " + P.sel.length : "Add"}</button></div><input class="q" readonly placeholder="Search" aria-label="Search songs" value="${esc(P.q)}"></div>` +
+    (body || `<div class="shr"><div class="g"><small>Nothing left to add</small></div></div>`) +
+    (slot ? "" : `<div class="shr"><div class="g">Copy from a show…</div><button class="sbtn" data-sh="copy">Copy</button></div>`);
+}
+document.addEventListener("pointerdown", e => { if (e.target.matches("#phoneBox .sheet input")) e.target.readOnly = false; }, true);
+document.addEventListener("input", e => { if (e.target.matches("#phoneBox input.sname") && e.target.value.trim()) T.sets[+e.target.dataset.i].name = e.target.value.trim(); });
+function savePicks(){
+  const P = T.pick; if (!P.sel.length) return;
+  P.sel.forEach(addSong);   // master list songs join the show; songs already in it are left alone
+  const n = P.sel.length;
+  if (P.i !== null){ rmIds(P.sel); const x = T.sets[P.i]; let k = P.pos;
+    P.sel.forEach(id => { let j = x.slots.indexOf(null, k); if (j < 0) j = x.slots.indexOf(null); if (j < 0) j = x.slots.push(null) - 1; x.slots[j] = id; k = j; }); }
+  T.sheet = null; render(); toast(P.i === null ? `${n} added to the show` : `${n} into ${T.sets[P.i].name}`);
+}
+const rmIds = ids => T.sets.forEach(x => { x.slots = x.slots.map(y => ids.includes(y) ? null : y); });
+document.addEventListener("input", e => { if (!e.target.matches("#phoneBox .sheet input.q")) return; const q = (T.pick.q = e.target.value).toLowerCase();
+  e.target.closest(".sheet").querySelectorAll(".tickr").forEach(r => r.hidden = !r.dataset.name.includes(q));
+  e.target.closest(".sheet").querySelectorAll(".sgrp").forEach(g => g.hidden = !g.querySelector(".tickr:not([hidden])")); });
+function sheetAct(a){
+  const [k, v] = a.split(":"), x = T.sets[+v];
+  if (k === "close") T.sheet = null;
+  else if (k === "tick"){ const n = T.pick.sel.indexOf(v); n >= 0 ? T.pick.sel.splice(n, 1) : T.pick.sel.push(v); }
+  else if (k === "save") return savePicks();
+  else if (k === "fill") T.sheet = "add";
+  else if (k === "flow") return toast("Flow target: as in the app, not wired here");
+  else if (k === "rmslot"){ T.sets[T.pick.i].slots.splice(T.pick.pos, 1); T.sheet = null; }
+  else if (k === "copy") ["m4", "m5", "m6"].forEach(addSong);
+  else if (k === "more") x.slots.push(null);
+  else if (k === "less"){ const j = x.slots.lastIndexOf(null); if (j < 0) return toast("Only empty slots come off"); x.slots.splice(j, 1); }
+  else if (k === "del") keepShown(() => T.sets.splice(+v, 1));
+  else if (k === "newset") T.sets.push({ name:"Set " + (T.sets.length + 1), slots:Array(6).fill(null) });
+  else if (k === "sync") T.sync = 0;
+  else if (k === "state") T.sync = (T.sync + 1) % 3;
+  render();
+}
+// change the set list and keep the same sets showing in the same columns
+function keepShown(change){ const obj = v => v === "st" ? "st" : T.sets[v], L = obj(T.left), R = T.shown.map(obj); change();
+  const back = (o, d) => o === "st" ? "st" : T.sets.indexOf(o) >= 0 ? T.sets.indexOf(o) : d; T.left = back(L, "st"); T.shown = R.map((o, k) => back(o, Math.min(k, T.sets.length - 1))); }
+const T = { staging:Object.keys(SONGS_DB), sets:[{name:"Set 1",slots:["s9","s2","s11","s1",null,"s8","s4","s5"]},{name:"Set 2",slots:["s6","s3",null,null,null,null,null]},{name:"Set 3",slots:[null,null,null,null,null,null]}], left:"st", shown:[0,1], menu:false, sheet:null, picks:new Set(), chooser:null, showName:"Friday at the Anchor", sync:0 };
+const esc = x => String(x).replace(/[&<>"]/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;" }[c]));
+const mmss = x => { const a = Math.abs(x); return Math.floor(a / 60) + ":" + String(a % 60).padStart(2, "0"); };
+const at = ci => ci === 0 ? T.left : T.shown[ci - 1];
+const setOf = ci => at(ci) === "st" ? null : T.sets[at(ci)];
+const showRight = v => { if (T.left !== v) T.shown[0] = v; };
+const setTotal = x => x.slots.reduce((a, id) => a + (id ? SONGS_DB[id][1] : 0), 0);
+const placedIds = () => new Set(T.sets.flatMap(x => x.slots.filter(Boolean)));
+const pickable = ci => at(ci) === "st" ? T.staging : (setOf(ci) ? setOf(ci).slots.filter(Boolean) : []);
+const tickState = ci => { const ids = pickable(ci), n = ids.filter(id => T.picks.has(id)).length; return !n ? "none" : n === ids.length ? "all" : "some"; };
+const fitInfo = x => { const d = setTotal(x) - TARGET; return d > 0 ? { txt:"Over by " + mmss(d), sh:"Over " + mmss(d), min:"+" + mmss(d), cls:"fit" } : { txt:"Short by " + mmss(d), sh:"Short " + mmss(d), min:"−" + mmss(d), cls:"fit ok" }; };
+const warnN = x => x.slots.filter(y => !y).length + (setTotal(x) > TARGET ? 1 : 0);
+const pickLabel = S => S.sel ? (T.picks.size ? T.picks.size + " picked" : "Pick songs") : "Work Bench";
+const syncText = (short) => [short ? "Sent · 11:02 PM" : "Everything sent. copy from Dec 19, 11:02 PM", short ? "3 waiting" : "3 changes waiting to send", short ? "Send failed" : "Send failed. Tap Sync now to retry"][T.sync];
+function titleHtml(ci, v){
+  const lf = ci === 0 ? " data-left" : "", dn = ci === 0 ? " ▾" : "";
+  if (at(ci) === "st"){ const un = T.staging.length - placedIds().size, st = `${T.staging.length} · ${un} unplaced`;
+    return v === 0 || v === 3 ? `<div class="tb"${lf}><b>Staging${dn}</b><small>${st}</small></div>` : v === 1 ? `<div class="tb"${lf}><b>Staging${dn}</b></div>` : `<div class="tb one"${lf}><b>Staging${dn}</b><small>${T.staging.length} · ${un} unplaced</small></div>`; }
+  const i = at(ci), x = T.sets[i]; if (!x) return `<div class="tb"><b>–</b></div>`;
+  const n = x.slots.filter(Boolean).length, fi = fitInfo(x), nm = `<b><span class="mark">${i + 1}</span>${esc(x.name)}${dn}</b>`, at_ = `data-settitle="${i}"${lf}`, tot = mmss(setTotal(x));
+  return v === 0 ? `<div class="tb" ${at_}>${nm}<small>${n}/${x.slots.length} · ${tot}/30:00</small></div>`
+    : v === 1 ? `<div class="tb" ${at_}>${nm}</div>`
+    : v === 2 ? `<div class="tb one" ${at_}>${nm}<small>${n}/${x.slots.length} · ${tot}</small></div>`
+    : `<div class="tb" ${at_}>${nm}<small>${n}/${x.slots.length} · <span class="${fi.cls}">${fi.min}</span></small></div>`;
+}
+const TV = ci => [V("Title over status", S => titleHtml(ci, 0)), V("Title only", S => titleHtml(ci, 1)), V("Title · status, one line", S => titleHtml(ci, 2)), V("Status with over/under (drops the total)", S => titleHtml(ci, 3))];
+function fitHtml(ci, v){ const x = setOf(ci); if (!x) return ""; const fi = fitInfo(x), em = x.slots.filter(y => !y).length;
+  return v === 0 ? `<span class="${fi.cls}">${fi.txt}</span> · strict` + (em && fi.cls === "fit" ? ` · Fit: remove ${em} empty slot${em > 1 ? "s" : ""}` : "") : v === 1 ? `<span class="${fi.cls}">${fi.sh}</span> · strict` : `<span class="${fi.cls}">${fi.min}</span>`; }
+const FV = ci => [V("Full", S => fitHtml(ci, 0)), V("Short", S => fitHtml(ci, 1)), V("Minimal", S => fitHtml(ci, 2))];
+const tick = (ci, amb) => { const st = tickState(ci); return `<span class="boxpick ic ${st}" data-tick="${ci}"${amb ? ' style="--a:var(--amb)"' : ""}>${st === "all" ? "✓" : st === "some" ? "–" : ""}</span>`; };
+
+/* ============ elements ============ */
+const V = (n, h, g) => ({ n, h, g });
+const mbtn = c => `<span class="b bm ic${c ? " compact" : ""}" style="border:1px solid var(--line);background:var(--bg)">⋯</span>`;
+const CH = {
+  back:{ n:"Back ‹", v:[ V("‹ only (today)", S => `<span class="b navb ic">‹</span>`), V("‹ Set Builder", S => `<span class="b">‹ Set Builder</span>`), V("‹ compact", S => `<span class="b navb compact ic">‹</span>`) ] },
+  name:{ n:"Show name", grow:1, v:[ V("Label over name (today)", S => `<div class="nm"><small>${pickLabel(S)}</small><h1>${esc(T.showName)} <i>✎</i></h1></div>`), V("Name only", S => `<div class="nm"><h1>${esc(T.showName)} <i>✎</i></h1></div>`), V("Name only, 18px", S => `<div class="nm"><h1 class="sm18">${esc(T.showName)} <i>✎</i></h1></div>`) ] },
+  mode:{ n:"Mode label", v:[ V("Work Bench / n picked", S => `<span class="mode">${pickLabel(S)}</span>`) ] },
+  pick:{ n:"Pick ✓", v:[ V("Icon (today)", S => S.sel ? `<span class="b fb on tk ic" aria-label="Done">✓</span>` : `<span class="b fb ic">✓</span>`), V("Compact", S => S.sel ? `<span class="b fb on tk compact ic" aria-label="Done">✓</span>` : `<span class="b fb compact ic">✓</span>`) ] },
+  info:{ n:"Setup ⓘ", v:[ V("ⓘ", S => `<span class="bi ic">ⓘ</span>`) ] },
+  menu:{ n:"Show ⋯", v:[ V("44 px (today)", S => mbtn(0)), V("Compact 34 px", S => mbtn(1)) ] },
+  play:{ n:"Stage ▶", v:[ V("▶ icon (today)", S => `<span class="b main playb ic">▶</span>`), V("▶ Stage", S => `<span class="b main">▶ Stage</span>`), V("▶ compact", S => `<span class="b main playb compact ic">▶</span>`) ] },
+  date:{ n:"Date and time", v:[ V("Sat 19 Dec 20:00 (today)", S => `<span>Sat 19 Dec 20:00</span>`), V("19 Dec", S => `<span>19 Dec</span>`), V("20:00", S => `<span>20:00</span>`) ] },
+  time:{ n:"Music played", v:[ V("42:10 of 90:00 (today)", S => `<b>42:10 of 90:00</b>`), V("42:10", S => `<b>42:10</b>`) ] },
+  breaks:{ n:"Breaks", v:[ V("2 × 6:30 breaks (today)", S => `<span>2 × 6:30 breaks</span>`), V("2 × 6:30", S => `<span>2 × 6:30</span>`), V("2 br", S => `<span>2 br</span>`) ] },
+  tabs:{ n:"Tab strip", grow:1, v:[ V("Names + counts (today)", S => tabs(0)), V("Names", S => tabs(1)), V("Numbers", S => tabs(2)) ] },
+  Ladd:{ n:"Col 1 ＋ add songs", v:[ V("＋", S => `<span class="bm compact ic" style="color:var(--amb);font-size:24px" aria-label="Add songs to the show">＋</span>`) ] },
+  Radd:{ n:"Col 2 ＋ add songs", v:[ V("＋", S => `<span class="bm compact ic" style="color:var(--acc);font-size:24px" aria-label="Add songs to this set">＋</span>`) ] },
+  C2add:{ n:"Col 3 ＋ add songs", v:[ V("＋", S => `<span class="bm compact ic" style="color:var(--acc);font-size:24px" aria-label="Add songs to this set">＋</span>`) ] },
+  Lsel:{ n:"Col 1 tick ☐", so:1, v:[ V("Tick", S => tick(0, 1)) ] },
+  LT:{ n:"Col 1 title + status", grow:1, v:TV(0).slice(0,3).map((v, k) => V(v.n, S => { const x = setOf(0); if (!x) return titleHtml(0, k); const w = warnN(x); return titleHtml(0, S.vi.RT || 0).replace("</small>", (w ? ` <span style="color:var(--warn);font-weight:600">⚠${w}</span>` : "") + "</small>"); })) },
+  LM:{ n:"Col 1 ⋯", v:[ V("44 px (today)", S => `<span class="bm ic">⋯</span>`), V("Compact 34 px", S => `<span class="bm compact ic">⋯</span>`) ] },
+  Rsel:{ n:"Col 2 tick ☐", so:1, v:[ V("Tick", S => tick(1)) ] },
+  RT:{ n:"Col 2 title + status", grow:1, v:TV(1) },
+  RW:{ n:"Col 2 ⚠", v:[ V("⚠ n", S => { const x = setOf(1), n = x ? warnN(x) : 0; return x ? `<span class="warnb${n ? "" : " zero"}">⚠ ${n}</span>` : ""; }) ] },
+  RM:{ n:"Col 2 ⋯", v:[ V("44 px (today)", S => `<span class="bm ic">⋯</span>`), V("Compact 34 px", S => `<span class="bm compact ic">⋯</span>`) ] },
+  RFIT:{ n:"Col 2 fit line", grow:1, v:FV(1) },
+  C2sel:{ n:"Col 3 tick ☐", so:1, v:[ V("Tick", S => tick(2)) ] },
+  C2T:{ n:"Col 3 title + status", grow:1, v:TV(2) },
+  C2M:{ n:"Col 3 ⋯", v:[ V("44 px", S => `<span class="bm ic">⋯</span>`), V("Compact 34 px", S => `<span class="bm compact ic">⋯</span>`) ] },
+  C2FIT:{ n:"Col 3 fit line", grow:1, v:FV(2) },
+  SYNCT:{ n:"Sync text / dot", v:[ V("Full text (today)", S => `<span class="stx">${syncText(0)}</span>`, 1), V("Short text", S => `<span class="stx">${syncText(1)}</span>`, 1), V("Dot only", S => `<span class="dotw ic"><i class="dot s${T.sync}"></i></span>`, 0) ] },
+  SYNCB:{ n:"Sync now", v:[ V("Sync now (today)", S => `<span class="b sm">Sync now</span>`), V("↻ icon", S => `<span class="b sm ic">↻</span>`) ] }
+};
+function tabs(m){
+  const tb = (cls, a, small, d) => `<span class="laytab ${cls}" ${d}>${a}${small && m === 0 ? `<small>${small}</small>` : ""}</span>`;
+  const right = T.shown.slice(0, Math.max(S.cols - 1, 0)), cls = v => T.left === v ? "pin " : right.includes(v) ? "on" : "";
+  let h = tb("st " + cls("st"), m === 2 ? "S" : "Staging", T.staging.length - placedIds().size, 'data-tab="st"');
+  T.sets.forEach((x, i) => { h += tb(cls(i), m === 2 ? i + 1 : esc(x.name), x.slots.filter(Boolean).length + "/" + x.slots.length, `data-tab="${i}"`); });
+  return `<div class="laytabs">${h}${tb("pl", "＋", "", 'data-tab="new"')}</div>`;
+}
+
+/* ============ the space model (a tree) ============
+   S.areas[area] is a list of spaces stacked top to bottom. A space is either a LEAF (it holds elements: lay[id]) or a CONTAINER
+   (kids split it into columns "h" or into rows "v"). A column can hold rows and a row can hold columns, as deep as you like. */
+const AREAS = [["top", "Top of the page"], ["c0", "Column 1 head (Staging)"], ["c1", "Column 2 head (Set 1)"], ["c2", "Column 3 head (Set 2)"], ["below", "Below the lists"], ["bar", "Bottom bar (fixed)"], ["rail", "Side rail (beside the lists)"]];
+const LOOKS = [["row", "normal"], ["info", "small grey line"], ["sub", "white sub-line"], ["head", "tinted head"]];
+const MODES = [["equal", "equal widths"], ["fit", "fit content"], ["fill", "grow to fill"]];
+const N = (id, name, style, kids, dir, mode) => ({ id, name, style:style || "row", kids:kids || null, dir:dir || "h", mode:mode || "equal" });
+const L = o => o;
+const TODAY = () => ({
+  areas:{ top:[N("HA","Header"), N("HB","Header, 2nd row"), N("INFO","Info line","info"), N("TABS","Tabs")], below:[], bar:[N("BOT","Bottom bar")],
+    c0:[N("LH","Head","head"), N("LS","Sub-line","sub")], c1:[N("RH","Head","head"), N("RS","Sub-line","sub")], c2:[N("CH","Head","head"), N("CS","Sub-line","sub")], rail:[N("RL","Rail")] },
+  lay:{ HA:["back","name","pick","info","menu","play"], HB:[], INFO:["date","time","breaks"], TABS:["tabs"], BOT:["SYNCT","SYNCB"], LH:["Lsel","LT","LM"], LS:[], RH:["Rsel","RT","RW","RM"], RS:["RFIT"], CH:["C2sel","C2T","C2M"], CS:["C2FIT"], RL:[], PARK:["mode"] },
+  vi:{}, cols:2, rail:"none", rows:"two", nid:1
+});
+const PRESETS = {
+  "Today": () => TODAY(),
+  "Two-row header": () => { const s = TODAY(); Object.assign(s.lay, { HA:["back","name","play","menu"], HB:["date","time","breaks","pick","info"], INFO:[], BOT:[], PARK:["mode","SYNCT","SYNCB"] }); s.vi = { date:1, breaks:1 }; return s; },
+  "Your layout, Dec 20 (360×740 app)": () => { const s = TODAY();
+    s.areas.top = [N("HDR","Header","row",[N("hr1","Row 2"), N("hr2","Row 1")],"v"), N("TABS","Tabs")];
+    for (const k of ["HA","HB","INFO"]) delete s.lay[k];
+    Object.assign(s.lay, { hr1:["back","name","info","menu"], hr2:["date","time","breaks","pick","play"], TABS:["tabs"], LH:["Lsel","LT"], LS:[], RH:["Rsel","RT"], RS:["RW","RFIT"], BOT:["SYNCT","SYNCB"], PARK:["mode","RM","LM"] });
+    s.vi = { pick:1, tabs:1, LT:1, RFIT:2, SYNCB:1 }; s.dev = { w:360, h:740, pwa:true, sel:false }; return s; },
+  "Your layout, tightened (360×740 app)": () => { const s = TODAY();
+    s.areas.top = [N("HDR","Header","row",[N("hr1","Row 2"), N("hr2","Row 1")],"v"), N("TABS","Tabs")];
+    for (const k of ["HA","HB","INFO"]) delete s.lay[k];
+    Object.assign(s.lay, { hr1:["back","name","info","menu"], hr2:["date","time","breaks","SYNCT","pick","play"], TABS:["tabs"], LH:["Lsel","LT","Ladd"], LS:[], RH:["Rsel","RT","RW","Radd"], CH:["C2sel","C2T","C2add"], RS:[], BOT:[], PARK:["mode","RM","LM","RFIT","SYNCB"] });
+    s.vi = { name:1, menu:1, date:1, time:1, breaks:1, SYNCT:2, pick:1, tabs:1, RT:3 }; s.dev = { w:360, h:740, pwa:true, sel:false }; return s; },
+  "Name over info (column in a row)": () => { const s = TODAY();
+    s.areas.top = [N("HA","Header",  "row", [N("hb","Back"), N("hn","Name + info","row",[N("hn1","Name"), N("hn2","Info line","info")],"v"), N("hr","Buttons")], "h", "fill"), N("TABS","Tabs")];
+    Object.assign(s.lay, { hb:["back"], hn1:["name"], hn2:["date","time","breaks"], hr:["pick","menu","play"], TABS:["tabs"], BOT:[], PARK:["mode","info","SYNCT","SYNCB"] }); delete s.lay.HA; delete s.lay.HB; delete s.lay.INFO; s.vi = { name:1, date:1, time:1, breaks:2, pick:1, menu:1 }; return s; },
+  "Actions at the bottom": () => { const s = TODAY(); s.areas.top = s.areas.top.filter(a => a.id !== "TABS"); s.areas.below = [N("TB","Tabs row")]; Object.assign(s.lay, { TB:["tabs"], HA:["back","name","play"], BOT:["pick","info","menu","SYNCT","SYNCB"] }); s.vi = { SYNCT:2, SYNCB:1 }; return s; },
+  "Side rail": () => { const s = TODAY(); s.rail = "right"; Object.assign(s.lay, { RL:["pick","info","menu","play"], HA:["back","name"], BOT:[], INFO:["date","time","breaks","SYNCT"], PARK:["mode","SYNCB"] }); s.vi = { SYNCT:2 }; return s; },
+  "Most songs on screen": () => { const s = TODAY(); Object.assign(s.lay, { HA:["back","name","pick","menu","play"], INFO:["date","time","breaks","SYNCT"], BOT:[], PARK:["mode","info","SYNCB"] }); s.vi = { name:1, pick:1, menu:1, date:1, breaks:1, SYNCT:2, LM:1, RM:1 }; s.rows = "one"; return s; }
+};
+let S = Object.assign(TODAY(), { w:390, h:844, outl:true, pwa:false, sel:false, selId:null });
+try { const j = JSON.parse(localStorage.getItem("wbLab3") || "null"); if (j && j.areas && j.lay) S = Object.assign(S, j); } catch {}
+// a layout saved before the ＋ existed gets one in each column head
+for (const [id, leaf] of [["Ladd","LH"], ["Radd","RH"], ["C2add","CH"]]) if (!Object.values(S.lay).some(a => a.includes(id))) (S.lay[leaf] || (S.lay[leaf] = [])).push(id);
+const save = () => { try { localStorage.setItem("wbLab3", JSON.stringify(S)); } catch {} };
+function walk(list, id, ak, parent){ for (let i = 0; i < list.length; i++){ const n = list[i]; if (n.id === id) return { n, list, i, ak, parent }; if (n.kids){ const r = walk(n.kids, id, ak, n); if (r) return r; } } return null; }
+function find(id){ for (const ak in S.areas){ const r = walk(S.areas[ak], id, ak, null); if (r) return r; } return null; }
+const leavesOf = n => n.kids ? n.kids.flatMap(leavesOf) : [n];
+const zoneName = key => { if (key === "PARK") return "Parking"; const r = find(key); return r ? (r.parent ? r.parent.name + " › " : "") + r.n.name : key; };
+
+/* ============ build ============ */
+const mk = (t, c, h) => { const e = document.createElement(t); if (c) e.className = c; if (h != null) e.innerHTML = h; return e; };
+const vis = (id, st) => !(CH[id].so && !st.sel) && !(st.sel && ["Ladd", "Radd", "C2add"].includes(id));   // no adding while picking: the tick takes its room
+function chipEl(id, st, park){
+  const c = CH[id], v = c.v[Math.min(st.vi[id] || 0, c.v.length - 1)];
+  const d = mk("div", "chip" + (park ? " park" : (c.grow || v.g === 1 ? " grow" : ""))); d.dataset.id = id;
+  if (park) d.textContent = c.n; else d.innerHTML = v.h(st);
+  return d;
+}
+function fillZone(z, key, st, park){
+  z.dataset.z = key; z.classList.add("zone");
+  for (const id of (st.lay[key] || [])) if (vis(id, st)) z.append(chipEl(id, st, park));
+  z.classList.toggle("empty", !z.querySelector(".chip"));
+  return z;
+}
+function nodeEl(n, st, area, top){
+  const e = mk("div", "node st-" + n.style + (top ? " top" : "") + (n.kids ? " box " + n.dir : " zone leaf")); e.dataset.node = n.id; e.dataset.name = n.name; if (top) e.dataset.area = area;
+  let any = false;
+  if (n.kids){
+    const cs = n.kids.map(k => nodeEl(k, st, area, false)); cs.forEach(c => { e.append(c); if (!c.classList.contains("empty")) any = true; });
+    if (n.dir === "h"){
+      e.style.setProperty("--n", n.kids.length);
+      if (n.mode === "fill") e.style.gridTemplateColumns = cs.map(c => c.querySelector(".chip.grow") ? "minmax(0,1fr)" : "auto").join(" ");
+      else if (n.mode === "fit") e.classList.add("fit");
+    }
+  } else {
+    e.dataset.z = n.id;
+    for (const id of (st.lay[n.id] || [])) if (vis(id, st)) e.append(chipEl(id, st, false));
+    any = !!e.querySelector(":scope > .chip");
+  }
+  e.classList.toggle("empty", !any); return e;
+}
+function rowsFor(ci, st){
+  const out = mk("div", "rows");
+  let items;
+  if (at(ci) === "st"){ const pl = placedIds(); items = T.staging.map(id => ({ id, dim:pl.has(id) })); }
+  else { const x = setOf(ci); items = x ? x.slots.map(id => ({ id })) : []; }
+  items.forEach((it, i) => {
+    const id = it.id, empty = !id, nm = id ? SONGS_DB[id] : ["", 0], picked = st.sel && id && T.picks.has(id);
+    const r = mk("div", "wrow" + (st.rows === "one" ? " one" : "") + (empty ? " empty" : "") + (it.dim ? " inset" : "") + (picked ? " picked" : "")); r.dataset.sid = id || "";
+    r.innerHTML = (st.sel && !empty ? `<span class="wchk"></span>` : "") + (at(ci) !== "st" ? `<span class="n">${i + 1}</span>` : "") +
+      `<div class="t"><b>${empty ? "Empty slot" : esc(nm[0])}</b>${empty ? "" : `<small>${mmss(nm[1])} · ${KEYS[id]}</small>`}</div>` + (empty ? "" : `<span class="tm">${mmss(nm[1])}</span>`);
+    out.append(r);
+  });
+  return out;
+}
+function buildPhone(st, root){
+  root.replaceChildren();
+  const ph = mk("div", "ph"); ph.style.width = st.w + "px"; ph.style.height = st.h + "px"; ph.style.setProperty("--ic", (st.ic || 100) / 100);
+  if (st.pwa) ph.append(Object.assign(mk("div", "inset", "app inset 47px"), { style:"height:47px" }));
+  const main = mk("main");
+  for (const a of st.areas.top) main.append(nodeEl(a, st, "top", true));
+  const mid = mk("div", "mid"), cols = mk("div", "cols"); cols.style.setProperty("--nc", st.cols);
+  for (let c = 0; c < st.cols; c++){
+    const col = mk("section", "col c" + c), head = mk("div", "head");
+    for (const a of st.areas["c" + c]) head.append(nodeEl(a, st, "c" + c, true));
+    col.append(head, rowsFor(c, st)); cols.append(col);
+  }
+  const rail = mk("div", "rail"); let rAny = false;
+  for (const a of st.areas.rail){ const e = nodeEl(a, st, "rail", true); rail.append(e); if (!e.classList.contains("empty")) rAny = true; }
+  rail.classList.toggle("empty", !rAny);
+  if (st.rail === "left") mid.append(rail); mid.append(cols); if (st.rail === "right") mid.append(rail);
+  main.append(mid);
+  for (const a of st.areas.below) main.append(nodeEl(a, st, "below", true));
+  ph.append(main);
+  const bar = mk("div", "bar"); let barAny = false;
+  for (const a of st.areas.bar){ const e = nodeEl(a, st, "bar", true); bar.append(e); if (!e.classList.contains("empty")) barAny = true; }
+  bar.classList.toggle("empty", !barAny); ph.append(bar);
+  if (st.pwa) ph.append(Object.assign(mk("div", "inset", "home bar 34px"), { style:"height:34px" }));
+  if (st.live && st.sel && T.picks.size) ph.append(selbarEl(st));
+  if (st.live && T.sheet){ const sc = mk("div", "scrim"), full = true; sc.append(mk("div", "sheet" + (full ? " full" : ""), sheetHtml())); if (full && st.pwa) sc.querySelector(".stop").classList.add("pwa"); ph.append(sc); }
+  if (st.live && T.menu){ const sc = mk("div", "mscrim"), m = mk("div", "cmenu", ["st", ...T.sets.keys()].map(v => `<div class="copt${T.left === v ? " on" : ""}" data-opt="${v}"><span>${v === "st" ? "Staging" : esc(T.sets[v].name)}</span><small>${T.left === v ? "✓" : T.shown[0] === v ? "on the right, swaps" : ""}</small></div>`).join("")); sc.append(m); ph.append(sc); }
+  root.append(ph); return ph;
+}
+function selbarEl(st){
+  const e = mk("div", "selbar"); e.style.bottom = (st.pwa ? 42 : 8) + "px";
+  let h = `<div class="sbrow"><b>${T.picks.size} picked</b><button class="sbtn" data-sact="move">Move to ▸</button><button class="sbtn" data-sact="remove">Remove ▸</button><button class="sbtn" data-sact="clear" aria-label="Clear picks">✕</button></div>`;
+  if (T.chooser === "move") h += `<div class="sbrow">` + T.sets.map((x, i) => `<button class="sbtn" data-mv="${i}">${esc(x.name)}</button>`).join("") + `<button class="sbtn" data-mv="new">＋ New set</button></div>`;
+  if (T.chooser === "remove") h += `<div class="sbrow"><button class="sbtn" data-rm="back">Back to Shortlist</button><button class="sbtn" data-rm="out">Out of show</button></div>`;
+  e.innerHTML = h; return e;
+}
+function measure(ph, st){
+  const q = s => ph.querySelector(s), qa = s => [...ph.querySelectorAll(s)];
+  const sum = area => qa(`.node.top[data-area="${area}"]:not(.empty)`).reduce((a, e) => a + e.offsetHeight, 0);
+  const rowsH = Math.min(...qa(".col .rows").map(e => e.clientHeight)), r1 = q(".col .wrow"), rowH = r1 ? r1.offsetHeight : 40;
+  const bar = q(".bar"), barH = bar && !bar.classList.contains("empty") ? bar.offsetHeight : 0;
+  const m = { "Top rows": sum("top"), "Column heads": Math.max(...qa(".col .head").map(e => e.offsetHeight)), Songs: rowsH, "Rows below lists": sum("below"), "Bottom bar": barH, "Phone insets": st.pwa ? 81 : 0 };
+  m.rowH = rowH; m.nRows = Math.floor(rowsH / rowH); m.colW = Math.round((q(".col") || { offsetWidth:0 }).offsetWidth);
+  m["Padding, gaps, frame"] = st.h - ["Top rows", "Column heads", "Songs", "Rows below lists", "Bottom bar", "Phone insets"].reduce((a, k) => a + m[k], 0);
+  m.px = {}; qa(".node[data-node]").forEach(e => { m.px[e.dataset.node] = e.classList.contains("empty") ? null : [e.offsetWidth, e.offsetHeight]; });
+  return m;
+}
+const COLORS = { "Top rows":"#2f6fb3", "Column heads":"#9a6418", Songs:"#2e8a4f", "Rows below lists":"#8a4fb0", "Bottom bar":"#b24a3b", "Phone insets":"#8d968f", "Padding, gaps, frame":"#c9d0cb" };
+let BASE = null;
+function baseline(){
+  const host = mk("div"); host.style.cssText = "position:absolute;left:-9999px;top:0;visibility:hidden"; document.body.append(host);
+  const t = Object.assign(TODAY(), { w:S.w, h:S.h, pwa:S.pwa, sel:S.sel });
+  const m = measure(buildPhone(t, host), t); host.remove(); return m;
+}
+
+/* ============ render ============ */
+let M = null, lastLay = null;
+// the split's rule (layout.js fix()): each column shows something that exists, and never the same as the other
+function fixCols(){ const ok = v => v === "st" || !!T.sets[v]; if (!ok(T.left)) T.left = "st";
+  const all = ["st", ...T.sets.keys()]; T.shown = T.shown.map((v, k) => ok(v) && (k > 0 || v !== T.left) ? v : (all.filter(x => x !== T.left)[k] ?? all.filter(x => x !== T.left)[0])); }
+function render(){
+  fixCols();
+  const box = document.getElementById("phoneBox"), tops = [...box.querySelectorAll(".col .rows")].map(e => e.scrollTop), st0 = (box.querySelector(".sheet") || {}).scrollTop || 0, ph = buildPhone(S, box);
+  ph.querySelectorAll(".col .rows").forEach((e, i) => { e.scrollTop = tops[i] || 0; });
+  const cm = ph.querySelector(".cmenu"); if (cm){ const r = ph.querySelector(".col.c0 .head"); let y = r.offsetHeight + 2, x = 0; for (let n = r; n && n !== ph; n = n.offsetParent){ y += n.offsetTop; x += n.offsetLeft; } cm.style.top = y + "px"; cm.style.left = x + "px"; } const sh0 = ph.querySelector(".sheet"); if (sh0) sh0.scrollTop = st0;
+  document.body.classList.toggle("show-outl", S.outl);
+  const host = document.getElementById("parkHost"); host.replaceChildren();
+  const pz = fillZone(mk("div"), "PARK", S, true); host.append(pz);
+  const avail = document.getElementById("left").clientWidth, k = Math.min(1, avail / (S.w + 4));
+  box.style.transform = k < 1 ? `scale(${k})` : ""; document.getElementById("fit").style.height = ((S.h + 4) * k) + "px";
+  if (S.outl) ph.querySelectorAll(".node.top:not(.empty)").forEach(z => z.append(mk("span", "ztag", `${z.dataset.name} · ${Math.round(z.offsetHeight)}px`)));
+  if (S.selId){ const c = box.querySelector(`.chip[data-id="${S.selId}"]`) || host.querySelector(`.chip[data-id="${S.selId}"]`); if (c) c.classList.add("sel"); }
+  document.getElementById('icr').value = S.ic || 100; document.getElementById('icv').textContent = (S.ic || 100) + '%'; document.getElementById('unpark').hidden = !lastLay; document.body.classList.toggle('live', !!S.live); const lh = document.getElementById('livehint'); lh.hidden = !S.live; lh.innerHTML = '<b>Try it is on.</b> Tap ✓ to turn on select mode, then tap songs or a list\'s tick box. Hold a set tab or its title, then <b>let go</b> to rename it, or <b>move</b> to drag it: onto the tab strip to reorder the sets, onto a column to show it there. <b>Tap an empty slot</b> to fill or remove it. <b>＋</b> in a list\'s header adds songs to it. ⓘ has slots, the fit number and delete set. Tap the dot for sync. Tap the show name to rename it. Switch to Arrange to drag elements again.';
+  BASE = baseline(); M = measure(ph, S); metrics(M); inspector(); spaces(); options(); save();
+}
+function metrics(m){
+  const keys = Object.keys(COLORS);
+  const dRows = m.nRows - BASE.nRows, dPx = m.Songs - BASE.Songs, sign = n => (n > 0 ? "+" : n < 0 ? "−" : "±") + Math.abs(n);
+  let h = `<div class="big"><b>${m.nRows}</b> song rows visible <span class="delta ${dRows < 0 ? "neg" : ""}">${sign(dRows)} vs today</span></div><div class="small">The shorter song list gets ${m.Songs} px of ${S.h} (${Math.round(m.Songs / S.h * 100)}%), ${sign(dPx)} px vs today. One row is ${m.rowH} px. Each song column is ${m.colW} px wide (today ${BASE.colW}).</div>` +
+    `<div class="sbar">${keys.map(k => `<i style="flex:${Math.max(m[k], 0)};background:${COLORS[k]}" title="${k}"></i>`).join("")}</div><div class="leg">`;
+  for (const k of keys){ const hl = k === "Songs" ? " hl" : ""; h += `<span class="sw" style="background:${COLORS[k]}"></span><span class="${hl}">${k}</span><span class="px${hl}">${m[k]} px</span><span class="pc">${Math.round(m[k] / S.h * 100)}%</span>`; }
+  h += `</div><p class="small" style="margin:8px 0 0">Heights are measured live in this mockup from the app's own CSS sizes. Real fonts on your phone can differ by a few px, so trust the comparison more than the exact numbers.</p>`;
+  document.getElementById("metrics").innerHTML = h;
+}
+function inspector(){
+  const box = document.getElementById("insp"), id = S.selId;
+  if (!id || !CH[id]){ box.innerHTML = `<p class="intro" style="margin:0">Tap an element on the phone or in Parking to change its form.</p>`; return; }
+  const c = CH[id], vi = Math.min(S.vi[id] || 0, c.v.length - 1), key = Object.keys(S.lay).find(k => S.lay[k].includes(id)) || "PARK";
+  box.innerHTML = `<div><b>${c.n}</b> <span class="small">· in ${zoneName(key)}</span></div><div class="vars">` +
+    c.v.map((v, i) => `<button data-v="${i}" class="${i === vi ? "on" : ""}">${v.n}</button>`).join("") +
+    `</div><div class="ctl"><button class="pbtn" data-park="1">${key === "PARK" ? "Already in Parking" : "Take it off the screen"}</button></div>`;
+  box.querySelectorAll("[data-v]").forEach(b => b.onclick = () => { S.vi[id] = +b.dataset.v; render(); });
+  box.querySelector("[data-park]").onclick = () => { moveTo(id, "PARK", null); render(); };
+}
+/* ----- spaces panel: split into columns or rows, nest, add, remove, reorder ----- */
+function spaces(){
+  const box = document.getElementById("spaces"); let h = "";
+  const rowH = (n, ak, d, i, len) => {
+    const px = M && M.px[n.id] ? M.px[n.id][0] + "×" + M.px[n.id][1] : "empty", leaf = !n.kids;
+    return `<div class="srow" data-a="${ak}" data-id="${n.id}" style="margin-left:${d * 14}px"><input value="${n.name.replace(/"/g, "&quot;")}" data-act="name" aria-label="Name"><span class="px">${px}</span>` +
+      (leaf ? `<button data-act="sh" title="Split into columns side by side">⫴ columns</button><button data-act="sv" title="Split into rows stacked">☰ rows</button>`
+            : `<button data-act="flip" title="Switch between columns and rows">${n.dir === "h" ? "⫴ columns" : "☰ rows"} ⇄</button>` +
+              (n.dir === "h" ? `<button data-act="mode" title="How widths are shared">${MODES.find(m => m[0] === n.mode)[1]}</button>` : "") +
+              `<button data-act="add" title="Add another piece">＋ piece</button><button data-act="merge" title="Join the pieces back into one space">join</button>`) +
+      `<button data-act="look" title="Look of this space">${(LOOKS.find(l => l[0] === n.style) || LOOKS[0])[1]}</button>` +
+      `<button data-act="up" ${i === 0 ? "disabled" : ""}>↑</button><button data-act="dn" ${i === len - 1 ? "disabled" : ""}>↓</button><button class="del" data-act="del" title="Remove (its elements go to Parking)">✕</button></div>`;
+  };
+  const tree = (list, ak, d) => list.map((n, i) => rowH(n, ak, d, i, list.length) + (n.kids ? tree(n.kids, ak, d + 1) : "")).join("");
+  for (const [ak, an] of AREAS){
+    if (ak === "c1" && S.cols < 2 || ak === "c2" && S.cols < 3 || ak === "rail" && S.rail === "none") continue;
+    h += `<div class="arh"><span>${an}</span><button class="pbtn" style="padding:3px 9px;font-size:12px" data-a="${ak}" data-act="addtop">+ Add row</button></div>`;
+    h += S.areas[ak].length ? tree(S.areas[ak], ak, 0) : `<div class="small">No rows.</div>`;
+  }
+  box.innerHTML = h;
+  box.querySelectorAll("button[data-act]").forEach(b => b.onclick = () => { const r = b.closest(".srow"); edit(b.dataset.act, b.dataset.a || r.dataset.a, r && r.dataset.id); });
+  box.querySelectorAll("input[data-act=name]").forEach(i => i.onchange = () => { find(i.closest(".srow").dataset.id).n.name = i.value.trim() || "Space"; render(); });
+}
+function norm(list){
+  const out = [];
+  for (const n of list){
+    if (n.kids){ n.kids = norm(n.kids); if (!n.kids.length) continue; if (n.kids.length === 1){ out.push(Object.assign(n.kids[0], { name:n.name, style:n.style })); continue; } }
+    out.push(n);
+  }
+  return out;
+}
+function edit(act, area, id){
+  lastLay = null;
+  const newId = () => "n" + (S.nid++);
+  if (act === "addtop"){ S.areas[area].push(N(newId(), "New row", area.startsWith("c") ? "sub" : "row")); return render(); }
+  const r = find(id); if (!r) return; const { n, list, i } = r;
+  if (act === "sh" || act === "sv"){
+    const a = N(newId(), act === "sh" ? "Column 1" : "Row 1"), b = N(newId(), act === "sh" ? "Column 2" : "Row 2");
+    S.lay[a.id] = S.lay[n.id] || []; S.lay[b.id] = []; delete S.lay[n.id]; n.kids = [a, b]; n.dir = act === "sh" ? "h" : "v"; n.mode = "equal";
+  }
+  else if (act === "flip") n.dir = n.dir === "h" ? "v" : "h";
+  else if (act === "mode"){ const k = MODES.findIndex(m => m[0] === n.mode); n.mode = MODES[(k + 1) % MODES.length][0]; }
+  else if (act === "add") n.kids.push(N(newId(), n.dir === "h" ? "Column " + (n.kids.length + 1) : "Row " + (n.kids.length + 1)));
+  else if (act === "merge"){ const ls = leavesOf(n); S.lay[n.id] = ls.flatMap(l => S.lay[l.id] || []); ls.forEach(l => { if (l.id !== n.id) delete S.lay[l.id]; }); n.kids = null; }
+  else if (act === "look"){ const k = LOOKS.findIndex(l => l[0] === n.style); n.style = LOOKS[(k + 1) % LOOKS.length][0]; }
+  else if (act === "up" && i > 0) [list[i - 1], list[i]] = [list[i], list[i - 1]];
+  else if (act === "dn" && i < list.length - 1) [list[i + 1], list[i]] = [list[i], list[i + 1]];
+  else if (act === "del"){ leavesOf(n).forEach(l => { (S.lay[l.id] || []).forEach(c => S.lay.PARK.push(c)); delete S.lay[l.id]; }); list.splice(i, 1); }
+  for (const ak in S.areas) S.areas[ak] = norm(S.areas[ak]);
+  render();
+}
+function seg(label, key, opts, cur){
+  return `<div class="ctl"><label>${label}</label><span class="seg" data-k="${key}">` + opts.map(([v, t]) => `<button data-val="${v}" class="${String(cur) === String(v) ? "on" : ""}">${t}</button>`).join("") + `</span></div>`;
+}
+function options(){
+  const o = document.getElementById("opts");
+  o.innerHTML = seg("Mode", "live", [[false, "Arrange"], [true, "Try it"]], S.live) + seg("Select mode", "sel", [[false, "Off"], [true, "On"]], S.sel) +
+    seg("Song columns", "cols", [[1, "1"], [2, "2"], [3, "3"]], S.cols) +
+    seg("Side rail", "rail", [["none", "None"], ["left", "Left"], ["right", "Right"]], S.rail) +
+    seg("Song rows", "rows", [["two", "Two lines"], ["one", "One line"]], S.rows) +
+    seg("Phone width", "w", [[360, "360"], [390, "390"], [430, "430"]], S.w) +
+    seg("Phone height", "h", [[740, "740"], [844, "844"], [932, "932"]], S.h) +
+    seg("As home-screen app", "pwa", [[false, "No"], [true, "Yes"]], S.pwa) +
+    seg("Space tags", "outl", [[true, "Show"], [false, "Hide"]], S.outl);
+  o.querySelectorAll(".seg").forEach(sg => sg.querySelectorAll("button").forEach(b => b.onclick = () => {
+    const k = sg.dataset.k, v = b.dataset.val; S[k] = (v === "true" ? true : v === "false" ? false : isNaN(+v) ? v : +v); render(); }));
+  const p = document.getElementById("presets");
+  if (!p.children.length) Object.keys(PRESETS).forEach(n => { const b = mk("button", "pbtn", n); b.onclick = () => { lastLay = null; const x = PRESETS[n](); Object.assign(S, { areas:x.areas, lay:x.lay, vi:x.vi, cols:x.cols, rail:x.rail, rows:x.rows, nid:x.nid, selId:null }, x.dev || {}); render(); }; p.append(b); });
+}
+
+/* ============ moving elements ============ */
+function moveTo(id, key, before){
+  for (const k in S.lay) S.lay[k] = S.lay[k].filter(x => x !== id);
+  const arr = S.lay[key] || (S.lay[key] = []), i = before ? arr.indexOf(before) : -1;
+  if (i >= 0) arr.splice(i, 0, id); else arr.push(id);
+}
+let drag = null, last = { x:0, y:0 }, raf = 0;
+document.addEventListener("pointerdown", e => {
+  if (S.live) return; const c = e.target.closest(".chip"); if (!c || e.button > 0) return;
+  drag = { id:c.dataset.id, el:c, x0:e.clientX, y0:e.clientY, on:false, ghost:null, tgt:null }; last = { x:e.clientX, y:e.clientY };
+});
+document.addEventListener("pointermove", e => {
+  if (!drag) return; last = { x:e.clientX, y:e.clientY };
+  if (!drag.on){ if (Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) < 7) return; startDrag(); }
+  e.preventDefault(); move();
+}, { passive:false });
+document.addEventListener("pointerup", end); document.addEventListener("pointercancel", () => { cleanup(); drag = null; });
+function startDrag(){
+  drag.on = true; document.body.classList.add("dragging");
+  const g = drag.el.cloneNode(true); g.classList.add("ghost"); g.classList.remove("sel", "lifted"); g.style.width = Math.min(drag.el.offsetWidth, 260) + "px";
+  document.body.append(g); drag.ghost = g; drag.el.classList.add("lifted");
+  const loop = () => { if (!drag || !drag.on) return; if (last.y < 70) scrollBy(0, -14); else if (last.y > innerHeight - 70) scrollBy(0, 14); raf = requestAnimationFrame(loop); }; loop();
+}
+function findZone(x, y){
+  const e = document.elementFromPoint(x, y); let z = e && e.closest(".zone");
+  if (!z){
+    const w = e && e.closest(".node, .bar, .rail"); if (w){ z = w.querySelector(".leaf") || null; }
+    if (!z){ let best = null, bd = 28; document.querySelectorAll(".zone").forEach(zz => { const r = zz.getBoundingClientRect(); if (!r.height || !r.width) return; const dx = Math.max(r.left - x, 0, x - r.right), dy = Math.max(r.top - y, 0, y - r.bottom), d = Math.hypot(dx, dy); if (d < bd){ bd = d; best = zz; } }); z = best; }
+  }
+  return z;
+}
+function move(){
+  const g = drag.ghost; g.style.left = last.x + "px"; g.style.top = last.y + "px";
+  document.querySelectorAll(".zone.hot").forEach(z => z.classList.remove("hot")); document.querySelectorAll(".ins").forEach(n => n.remove());
+  const z = findZone(last.x, last.y); drag.tgt = null; if (!z) return;
+  z.classList.add("hot");
+  const vertical = !!z.closest(".rail"), kids = [...z.children].filter(n => n.classList.contains("chip") && n !== drag.el);
+  let before = null;
+  for (const n of kids){ const r = n.getBoundingClientRect(); if (vertical ? last.y < r.top + r.height / 2 : (last.y < r.top || (last.y < r.bottom && last.x < r.left + r.width / 2))){ before = n; break; } }
+  const ins = mk("div", "ins"); if (vertical) ins.style.cssText = "width:100%;height:4px;min-height:0;margin:-3px 0"; if (before) z.insertBefore(ins, before); else z.append(ins);
+  drag.tgt = { zone:z.dataset.z, before:before ? before.dataset.id : null };
+}
+function cleanup(){
+  if (!drag) return; cancelAnimationFrame(raf);
+  document.body.classList.remove("dragging"); document.querySelectorAll(".ins").forEach(n => n.remove()); document.querySelectorAll(".zone.hot").forEach(z => z.classList.remove("hot"));
+  if (drag.ghost) drag.ghost.remove(); if (drag.el) drag.el.classList.remove("lifted");
+}
+function end(){
+  if (!drag) return; const d = drag; cleanup(); drag = null;
+  if (!d.on){ S.selId = d.id; render(); return; }
+  if (d.tgt){ moveTo(d.id, d.tgt.zone, d.tgt.before); S.selId = d.id; }
+  render();
+}
+
+/* ============ export ============ */
+function layoutText(){
+  const chips = key => { const ids = (S.lay[key] || []).filter(id => vis(id, S)); return ids.length ? ids.map(id => { const c = CH[id], v = c.v[Math.min(S.vi[id] || 0, c.v.length - 1)]; return `${c.n} [${v.n}]`; }).join(", ") : "-"; };
+  const out = [`Work Bench layout, ${S.w}×${S.h}${S.pwa ? " as home-screen app" : ""}; select mode ${S.sel ? "on" : "off"}; ${S.cols} song column${S.cols > 1 ? "s" : ""}; side rail: ${S.rail}; song rows ${S.rows === "one" ? "one line" : "two lines"}`,
+    `Song rows visible: ${M.nRows} (today ${BASE.nRows}); the shorter list gets ${M.Songs} px (today ${BASE.Songs} px); each column ${M.colW} px wide`, ""];
+  const dump = (n, d) => { const px = M.px[n.id] ? M.px[n.id][0] + "×" + M.px[n.id][1] + " px" : "empty", pad = "  ".repeat(d + 1);
+    if (n.kids){ out.push(`${pad}${n.name} [split into ${n.dir === "h" ? "columns, " + MODES.find(m => m[0] === n.mode)[1] : "rows"}, ${px}]`); n.kids.forEach(k => dump(k, d + 1)); }
+    else out.push(`${pad}${n.name} [${px}]: ${chips(n.id)}`); };
+  for (const [ak, an] of AREAS){
+    if (ak === "c1" && S.cols < 2 || ak === "c2" && S.cols < 3 || ak === "rail" && S.rail === "none") continue;
+    out.push(an + ":"); if (!S.areas[ak].length) out.push("  (no rows)"); S.areas[ak].forEach(n => dump(n, 0));
+  }
+  out.push(`Parking: ${chips("PARK")}`);
+  return out.join("\n");
+}
+document.getElementById("copyb").onclick = async () => {
+  const t = layoutText(), pre = document.getElementById("txt"); pre.textContent = t; pre.hidden = false;
+  try { await navigator.clipboard.writeText(t); document.getElementById("copyb").textContent = "Copied. Paste it into the chat"; }
+  catch { const r = document.createRange(); r.selectNodeContents(pre); const s = getSelection(); s.removeAllRanges(); s.addRange(r); document.getElementById("copyb").textContent = "Select and copy the text below"; }
+  setTimeout(() => document.getElementById("copyb").textContent = "Copy this layout as text", 2500);
+};
+document.getElementById("resetb").onclick = () => { lastLay = null; const x = TODAY(); Object.assign(S, { areas:x.areas, lay:x.lay, vi:{}, cols:2, rail:"none", rows:"two", nid:1, selId:null, ic:100 }); render(); };
+document.getElementById("icr").oninput = e => { S.ic = +e.target.value; render(); };
+document.getElementById("icreset").onclick = () => { S.ic = 100; render(); };
+document.getElementById("parkall").onclick = () => {
+  lastLay = JSON.stringify(S.lay); const ids = [], leaves = [];
+  for (const [ak] of AREAS) for (const n of S.areas[ak]) leaves.push(...leavesOf(n));
+  leaves.forEach(l => { ids.push(...(S.lay[l.id] || [])); S.lay[l.id] = []; });
+  S.lay.PARK = (S.lay.PARK || []).concat(ids); S.selId = null; render();
+};
+document.getElementById("unpark").onclick = () => { if (lastLay){ S.lay = JSON.parse(lastLay); lastLay = null; render(); } };
+/* ============ Try it: taps, long press, rename ============ */
+function toast(msg){ const ph = document.querySelector("#phoneBox .ph"); if (!ph) return; ph.querySelectorAll(".toast").forEach(n => n.remove()); const t = mk("div", "toast", esc(msg)); ph.append(t); setTimeout(() => t.remove(), 2200); }
+function editInPlace(el, cur, save){
+  const ph = document.querySelector("#phoneBox .ph"), pr = ph.getBoundingClientRect(), r = el.getBoundingClientRect(), k = pr.width / ph.offsetWidth;
+  const w = Math.max(r.width / k + 4, 160), l = Math.min(Math.max((r.left - pr.left) / k - 2, 4), ph.offsetWidth - w - 4);
+  const inp = mk("input", "renamebox"); inp.value = cur; inp.maxLength = 40; inp.setAttribute("aria-label", "Rename");
+  Object.assign(inp.style, { left:l + "px", top:((r.top - pr.top) / k - 2) + "px", width:w + "px", height:(r.height / k + 4) + "px", fontSize:"16px" });
+  ph.append(inp); inp.focus(); inp.select(); let done = false;
+  const fin = ok => { if (done) return; done = true; const v = inp.value.trim(); inp.remove(); if (ok && v && v !== cur) save(v); else render(); };
+  inp.onkeydown = e => { if (e.key === "Enter") fin(true); else if (e.key === "Escape") fin(false); }; inp.onblur = () => fin(true);
+}
+const rmFromSets = id => T.sets.forEach(x => { x.slots = x.slots.filter(y => y !== id); });
+function addSet(){ T.sets.push({ name:"Set " + (T.sets.length + 1), slots:Array(6).fill(null) }); showRight(T.sets.length - 1); render(); toast("Added " + T.sets[T.sets.length - 1].name); }
+function doMove(target){
+  const ids = [...T.picks]; let i = target; if (target === "new"){ T.sets.push({ name:"Set " + (T.sets.length + 1), slots:Array(6).fill(null) }); i = T.sets.length - 1; }
+  ids.forEach(rmFromSets); const x = T.sets[i]; ids.forEach(id => { const k = x.slots.indexOf(null); if (k >= 0) x.slots[k] = id; else x.slots.push(id); });
+  showRight(i); T.picks.clear(); T.chooser = null; render(); toast(`Moved ${ids.length} to ${x.name}`);
+}
+function doRemove(mode){ const ids = [...T.picks]; ids.forEach(rmFromSets); if (mode === "out") T.staging = T.staging.filter(id => !ids.includes(id)); T.picks.clear(); T.chooser = null; render(); toast(mode === "out" ? `${ids.length} out of the show` : `${ids.length} back to Shortlist`); }
+let TAP = null, LP = null;
+document.addEventListener("pointerdown", e => {
+  if (!S.live || !e.target.closest("#phoneBox")) return;
+  TAP = { x:e.clientX, y:e.clientY };
+  const t = e.target.closest("[data-tab],[data-settitle]");
+  if (t){ const L = LP = { el:t, isTab:t.dataset.tab !== undefined, idx:t.dataset.tab !== undefined ? t.dataset.tab : t.dataset.settitle, x:e.clientX, y:e.clientY, held:false, moved:false };
+    L.timer = setTimeout(() => { if (LP !== L || L.moved) return; L.held = true; t.classList.add("holdlift"); try { navigator.vibrate && navigator.vibrate(15); } catch {} }, 350); }
+});
+const clearAim = () => { document.querySelectorAll("#phoneBox .ins").forEach(n => n.remove()); document.querySelectorAll("#phoneBox .col.aim").forEach(n => n.classList.remove("aim")); };
+const endDrag = L => { clearAim(); if (L && L.ghost) L.ghost.remove(); };
+function aimAt(x, y){
+  clearAim(); const e = document.elementFromPoint(x, y); if (!e || !e.closest("#phoneBox")) return null;
+  const strip = e.closest(".laytabs");
+  if (strip){ const tabs = [...strip.querySelectorAll("[data-tab]")].filter(t => !isNaN(+t.dataset.tab)); let to = tabs.findIndex(t => { const r = t.getBoundingClientRect(); return x < r.left + r.width / 2; }); if (to < 0) to = tabs.length;
+    strip.insertBefore(mk("div", "ins"), tabs[to] || strip.querySelector('[data-tab="new"]')); return { to }; }
+  const col = e.closest(".col"); if (col){ col.classList.add("aim"); return { col:[...col.parentNode.children].indexOf(col) }; }
+  return null;
+}
+// put a list in a column; if another column already shows it, the two swap
+function putIn(ci, v){ const was = at(ci), set = (c, x) => { if (c === 0) T.left = x; else T.shown[c - 1] = x; };
+  for (let c = 0; c < S.cols; c++) if (c !== ci && at(c) === v) set(c, was);
+  set(ci, v); T.menu = false; render(); }
+function dropSet(i, t){
+  if (!t) return render();
+  if (t.to !== undefined){ const to = t.to > i ? t.to - 1 : t.to; if (to === i) return render(); const x = T.sets[i]; keepShown(() => { T.sets.splice(i, 1); T.sets.splice(to, 0, x); }); render(); return toast(`${x.name} is now ${to + 1} of ${T.sets.length}`); }
+  putIn(t.col, i);
+}
+document.addEventListener("pointermove", e => {
+  const L = LP; if (!L) return; const far = Math.hypot(e.clientX - L.x, e.clientY - L.y) > 8;
+  if (!L.held){ if (far){ L.moved = true; clearTimeout(L.timer); } return; }
+  if (isNaN(+L.idx)) return;
+  if (!L.ghost){ if (!far) return; L.ghost = mk("div", "tghost", esc(T.sets[+L.idx].name)); document.body.append(L.ghost); }
+  L.ghost.style.left = e.clientX + "px"; L.ghost.style.top = e.clientY + "px"; L.tgt = aimAt(e.clientX, e.clientY);
+});
+document.addEventListener("contextmenu", e => { if (S.live && e.target.closest("#phoneBox")) e.preventDefault(); });
+document.addEventListener("keydown", e => { if (e.key === "Escape" && T.sheet){ T.sheet = null; render(); } });
+document.addEventListener("pointercancel", () => { if (LP){ clearTimeout(LP.timer); LP.el.classList.remove("holdlift"); endDrag(LP); } LP = null; TAP = null; });
+document.addEventListener("pointerup", e => {
+  if (!S.live || !TAP){ LP = null; return; }
+  const moved = Math.hypot(e.clientX - TAP.x, e.clientY - TAP.y) > 8; TAP = null; const L = LP; LP = null;
+  if (L){ clearTimeout(L.timer); L.el.classList.remove("holdlift"); if (L.ghost){ endDrag(L); return dropSet(+L.idx, L.tgt); } if (moved || L.moved) return;
+    if (L.held){ if (L.idx === "st") return toast("Staging keeps its name"); if (L.idx === "new") return; const i = +L.idx; return editInPlace(L.el, T.sets[i].name, v => { T.sets[i].name = v; render(); }); }
+    if (!L.isTab){ if (L.el.matches("[data-left]")){ T.menu = true; render(); } return; }
+    if (L.isTab){ if (L.idx === "new") return addSet(); const v = L.idx === "st" ? "st" : +L.idx; if (T.left === v) return toast("That one is on the left"); showRight(v); return render(); }
+    return; }
+  if (moved) return; const t = e.target; if (!t.closest("#phoneBox")) return;
+  if (T.sheet){ const b = t.closest("[data-sh]"); if (b) return sheetAct(b.dataset.sh); if (t.classList.contains("scrim")){ T.sheet = null; render(); } return; }
+  const er = t.closest(".wrow.empty"); if (er){ const col = er.closest(".col"), ci = [...col.parentNode.children].indexOf(col); T.pick = { i:at(ci), pos:[...er.parentNode.children].indexOf(er), sel:[], q:"" }; T.sheet = "slot"; return render(); }
+  if (T.menu){ const o = t.closest("[data-opt]"); if (o) return putIn(0, o.dataset.opt === "st" ? "st" : +o.dataset.opt); T.menu = false; return render(); }
+  if (t.closest("[data-left]")){ T.menu = true; return render(); }
+  const sb = t.closest("[data-sact],[data-mv],[data-rm]");
+  if (sb){ if (sb.dataset.sact === "clear"){ T.picks.clear(); T.chooser = null; return render(); } if (sb.dataset.sact){ T.chooser = T.chooser === sb.dataset.sact ? null : sb.dataset.sact; return render(); }
+    if (sb.dataset.mv !== undefined) return doMove(sb.dataset.mv === "new" ? "new" : +sb.dataset.mv); if (sb.dataset.rm) return doRemove(sb.dataset.rm); }
+  const tk = t.closest("[data-tick]"); if (tk){ const ci = +tk.dataset.tick, ids = pickable(ci), all = tickState(ci) === "all"; ids.forEach(id => all ? T.picks.delete(id) : T.picks.add(id)); return render(); }
+  const row = t.closest(".wrow"); if (row && S.sel){ const id = row.dataset.sid; if (id){ T.picks.has(id) ? T.picks.delete(id) : T.picks.add(id); return render(); } return; }
+  const chip = t.closest(".chip"); if (chip){ const id = chip.dataset.id;
+    if (id === "pick"){ S.sel = !S.sel; if (!S.sel){ T.picks.clear(); T.chooser = null; } return render(); }
+    if (id === "name"){ const h = chip.querySelector("h1"); return editInPlace(h, T.showName, v => { T.showName = v; render(); }); }
+    if (id === "Ladd" && T.left === "st"){ T.pick = { i:null, pos:0, sel:[], q:"" }; T.sheet = "add"; return render(); }
+    if (id === "Ladd" || id === "Radd" || id === "C2add"){ const ci = id === "Ladd" ? 0 : id === "Radd" ? 1 : 2, i = at(ci); if (i === "st"){ T.pick = { i:null, pos:0, sel:[], q:"" }; T.sheet = "add"; return render(); } if (!T.sets[i]) return; const e = T.sets[i].slots.indexOf(null); T.pick = { i, pos:e < 0 ? T.sets[i].slots.length : e, head:true, sel:[], q:"" }; T.sheet = "add"; return render(); }
+    if (id === "SYNCT"){ T.sheet = "sync"; return render(); }
+    if (id === "SYNCB"){ T.sync = 0; render(); return toast(syncText(0)); }
+    if (["info", "date", "time", "breaks"].includes(id)){ T.sheet = "setup"; return render(); }
+    toast(CH[id].n + ": not wired in this mockup"); }
+});
+let lastW = innerWidth; addEventListener("resize", () => { if (innerWidth !== lastW){ lastW = innerWidth; render(); } });   // height alone = the phone keyboard or address bar
+render();
+</script>
+</body></html>
