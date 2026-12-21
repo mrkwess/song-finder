@@ -808,6 +808,32 @@ From the column picker (roller.js as a wheel), pickers everywhere behind `?wt`, 
 - **Test:** Before a question that starts "what if the same X appears in two places", grep the invariants (`docs/05`, `docs/02-state.md`) and the primitives.
 - **Pass if:** The question is asked only when the code leaves it open.
 
+## Notions from the Work Bench layout mockup (Dec 21)
+
+### 107. Judge a layout with live numbers against today's
+- **Notion:** A layout is compared by rows and pixels measured on the same device size, not by eye.
+- **Came from:** Dec 21: the layout lab measured +106 px of list that a screenshot would not have shown.
+- **Test:** Before choosing between two layouts, measure both.
+- **Pass if:** The choice quotes the numbers.
+
+### 108. Look at a layout in every mode it has
+- **Notion:** A header that fits at rest can grow or squeeze in another mode.
+- **Came from:** Dec 21: select mode wrapped the header to a third row, and tick plus ＋ erased a set's name.
+- **Test:** Check each new header in select mode, with a warning showing, at the narrowest width.
+- **Pass if:** Nothing wraps or disappears that wasn't decided.
+
+### 109. Typing is tested with the keyboard's resize
+- **Notion:** The phone keyboard changes the page height; a redraw on resize throws away the box being typed in.
+- **Came from:** Dec 21: rename in the mockup closed before Yes could type; a height change in the test reproduced it.
+- **Test:** For any text box, shrink the viewport after it opens.
+- **Pass if:** The box, its text and the cursor are still there.
+
+### 110. Before giving a tap a new meaning, find what it does now
+- **Notion:** A hint or shortcut added to a tap can take navigation away.
+- **Came from:** Dec 21: a "hold to rename" message on the set title replaced the app's tap-to-switch-column.
+- **Test:** Grep the app for the tap before changing it in a mockup or a build.
+- **Pass if:** The old action is kept or its replacement is named.
+
 ## Where to test next
 
 - **Household plan:** notions 1, 5, 9, 14, 34, 36, 41, 51, 52, 56, 58, 59
