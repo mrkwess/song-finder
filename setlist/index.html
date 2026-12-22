@@ -141,14 +141,14 @@ body.wt{height:100dvh;overflow:hidden;display:flex;flex-direction:column}body.wt
 <dialog id="dlg" autofocus tabindex="-1"></dialog>
 <!-- ?v= is the release number, the same as the cache name in sw.js (setbuilder-vNN): a new number means new file addresses,
      so no cache can serve an old copy. Bump both on every change (lab/tests/sw_fresh.py checks they match). -->
-<script src="../filter.js?v=52"></script>
-<script src="../gestures.js?v=52"></script>
-<script src="../roller.js?v=52"></script>
-<script src="../box.js?v=52"></script>
-<script src="../layout.js?v=52"></script>
-<script src="../icons.js?v=52"></script>
-<script src="../tempo.js?v=52"></script>
-<script src="../select.js?v=52"></script>
+<script src="../filter.js?v=53"></script>
+<script src="../gestures.js?v=53"></script>
+<script src="../roller.js?v=53"></script>
+<script src="../box.js?v=53"></script>
+<script src="../layout.js?v=53"></script>
+<script src="../icons.js?v=53"></script>
+<script src="../tempo.js?v=53"></script>
+<script src="../select.js?v=53"></script>
 <script>
 "use strict";
 /* ======================================================================================================
@@ -841,6 +841,9 @@ function worktable(app, id, sets, tot, gap){ const scope = "show:" + id, host = 
     return { key:"set:" + no, label:setName(id, no), lead:Box.mark(no), small:`${list.filter(x => x["Entry ID"]).length}/${list.length}`, warn:iss.get(no).warn.length > 0 }; })];
   WTH = Layout.split(host, { scope, panes, render:col, first:{ left:"stage", right:sets.length ? "set:" + sets[0].Set : null },
     onPinnedTap:() => toast("That one's on the left: hold another tab and drop it there to swap"),
+    // drag a set's tab along the strip = the sets change order; Staging stays first
+    reorder:{ movable:k => k.startsWith("set:"), move:(k, to) => { const no = +k.slice(4), order = sets.map(st => +st.Set).sort((x, y) => x - y);
+      order.splice(order.indexOf(no), 1); order.splice(to, 0, no); renumberSets(id, order, `${setName(id, no)} moved to place ${to + 1}`); } },
     add:{ title:"Add a set", run:() => { const no = sets.reduce((a, x) => Math.max(a, +x.Set || 0), 0) + 1, v = WTH.sides();
       try { localStorage.setItem(wtKey(id), JSON.stringify({ left:v.left, right:"set:" + no })); } catch {} addSetTo(id); } } }); }
 function show(app){
