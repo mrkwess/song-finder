@@ -856,3 +856,11 @@ From the column picker (roller.js as a wheel), pickers everywhere behind `?wt`, 
 - **Came from:** Dec 21: the brief turned "master list position in the picker" (where the section sits) into "each song's master list position"; Yes answered the wrong question.
 - **Test:** Before asking, compare the question with its recorded line.
 - **Pass if:** The answer settles the question that was recorded.
+
+## Notions from the picker follow-ups (Dec 22)
+
+### 113. Show what can't be chosen as unavailable; don't hide a move under a pick
+- **Notion:** In an "add" picker, an item already used is visible, greyed, unpickable and says where it is. A pick never silently moves something.
+- **Came from:** Dec 22: a song in another set could be picked, which moved it; only a small note said so, and Yes read it as "nothing to prevent picking same song again".
+- **Test:** For each row in a picker, ask what tapping it changes besides adding.
+- **Pass if:** Nothing already placed can be changed by ticking.
