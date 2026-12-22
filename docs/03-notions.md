@@ -840,3 +840,11 @@ From the column picker (roller.js as a wheel), pickers everywhere behind `?wt`, 
 - **MDU estimating:** notions 1, 2, 6, 11, 34, 35, 52, 55
 - **Set builder / Song finder:** notions 99 (demo clock), 100 (tempo marking), 101 (sound by sample count), 1 (worktable story), 4, 8, 12, 16 (real cards), 24–32, 38 (Jon Batiste), 45, 46 (gestures step 3, the worktable port), 48, 49, 50, 53 (what the show page does before the port), 57, 58 (explore profile, board profile), 59, 60, 63, 66, 67, 68 (set names, import sets), 69 (Song finder's ?v=), 70, 72 (fresh look), 74 (setup screen), 104 (picking shows its state), 105 (audit menus when a layout replaces another), 106 (read the invariants first)
 - **Any new project:** 71 (decide by feel), 72 (options pile up), 73 (layout editors), 33 (one thread), 34 (start from what's proven), 38 (identity splits in outside data), 43 (the rule underneath requests), 46 (build alongside, switch, remove), 47 (a known way back), 51 (screen before data), 52 (a rule's purpose), 56 (name the phase), 57 (precedent at two levels), 58 (engines with profiles), 61 (nothing lives only in a chat), 63 (what code's old place did), 64 (layout follows the tree), 66 (scoped restores), 67 (build the situation), 69 (cache layers)
+
+## Notions from the port's first steps (Dec 21, night)
+
+### 111. Rebuild a missing record from the commits first
+- **Notion:** A lost debrief is rebuilt from the docs commit and git log; the old chat is read only for what they don't hold.
+- **Came from:** Dec 21: the morning debrief was written this way, though two pages of the old chat were also read, which the commit mostly covered.
+- **Test:** Before opening an old chat, `git show` its docs commit.
+- **Pass if:** The record is written without paging the whole chat.
