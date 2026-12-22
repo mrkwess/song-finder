@@ -29,7 +29,8 @@ t.undo(); t.ok(names() == ["Opener", "Middle", "Last"] and first() == ["e0", "e2
 see("set:1"); drag(tab("set:1"), *at("stage", 0.3))
 t.ok(names() == ["Opener", "Middle", "Last"] and pg.locator("#wt .laytab").first.get_attribute("data-pane") == "stage", "dropped over Staging: still the first set, Staging stays first", names())
 see("set:2"); x, y = at("set:2"); drag(tab("set:2"), x + 8, y)
-t.ok(names() == ["Opener", "Middle", "Last"], "a small wiggle on its own place changes nothing", names())
+t.ok(names() == ["Opener", "Middle", "Last"] and pg.locator("#wt input.inplace").count() == 1, "a small wiggle then letting go is a hold: rename opens, the order stays", names())
+pg.locator("#wt input.inplace").press("Escape"); pg.wait_for_timeout(200)
 see("set:2"); b = pg.locator(R).bounding_box(); drag(tab("set:2"), b["x"] + b["width"] / 2, b["y"] + b["height"] / 2)
 t.ok(sides() == ["stage", "set:2"] and names() == ["Opener", "Middle", "Last"], "dropped on a column: it shows there, the order stays", (sides(), names()))
 # a strip wider than the screen scrolls while the finger waits at its end

@@ -137,19 +137,30 @@ body.wt{height:100dvh;overflow:hidden;display:flex;flex-direction:column}body.wt
 .reslab{display:inline-flex;align-items:center;gap:2px}.reslab .ico{font-size:18px}.sfrow{flex-wrap:nowrap}.sfrow input{flex:1;min-width:0}.fbtn:has(>.ico){font-size:20px;padding:8px 10px;line-height:1;display:inline-flex;align-items:center;gap:4px;flex:none}.icount{font-size:12px;font-weight:700}
 .fbtn.on{background:var(--soft);border-color:var(--acc);color:var(--acc);font-weight:600}
 .apps{display:flex;gap:16px;justify-content:flex-end;align-items:baseline;font-size:14px;max-width:760px;margin:0 auto -14px;padding:10px 14px 0}.apps a{color:var(--acc);padding:8px 0}.apps b{color:var(--mut);font-weight:600}
+/* the song picker and Setup names (step 3, behind ?wt) */
+dialog.nox>.dlgx{display:none}.pbar{display:flex;align-items:center;gap:8px}.pbar h2{flex:1;margin:0;text-align:center;font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.picker>.sfrow{margin-top:10px;display:flex;flex-direction:row}.picker>.sfrow input{flex:1;min-width:0}.picker .list{flex:1 1 0}.plist h3{font-size:13px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em;margin:14px 0 2px}
+.phead{display:flex;align-items:baseline;justify-content:space-between;gap:8px}.prow{align-items:center}.pcb{width:24px;height:24px;flex:none;border:2px solid var(--line);border-radius:6px;display:grid;place-items:center;font-size:13px;font-weight:700}
+.prow.picked .pcb{background:var(--acc);border-color:var(--acc);color:#fff}.overtag[hidden]{display:none}.prow .overtag{margin-left:6px}
+.sname{display:flex;align-items:center;gap:4px;flex:1;min-width:0}.sname input{flex:1;min-width:0;font-weight:700}
+.laytabs input.inplace{width:8em;height:34px;flex:none}
+/* a column header with ＋ (step 3): the buttons sit on the name's line, so the status line keeps the full width */
+.box.column>.boxh:has(>.boxadd)>.boxt{width:100%;padding-right:2px}.box.column>.boxh:has(>.boxadd)>.boxt b{margin-right:58px}.box.column>.boxh:has(>.boxadd):has(>.boxw)>.boxt b{margin-right:86px}
+.box.column>.boxh>.boxadd,.box.column>.boxh:has(>.boxadd)>.boxm,.box.column>.boxh:has(>.boxadd)>.boxw{position:absolute;top:0;height:30px;min-height:30px;width:28px;padding:0}
+.box.column>.boxh:has(>.boxadd)>.boxm{right:1px}.box.column>.boxh>.boxadd{right:30px}.box.column>.boxh:has(>.boxadd)>.boxw{right:59px}
 </style></head><body><nav class="apps" aria-label="Switch app"><a href="../">Song finder</a><b aria-current="page">Set builder</b></nav><main id="app"></main>
 <div id="sselbar" class="sselbar" hidden></div><div id="undo" class="undo" hidden role="status"></div><div id="status"><span id="stx">Starting…</span><span style="flex:1"></span><button class="sm" id="syncb" type="button">Sync now</button></div>
 <dialog id="dlg" autofocus tabindex="-1"></dialog>
 <!-- ?v= is the release number, the same as the cache name in sw.js (setbuilder-vNN): a new number means new file addresses,
      so no cache can serve an old copy. Bump both on every change (lab/tests/sw_fresh.py checks they match). -->
-<script src="../filter.js?v=54"></script>
-<script src="../gestures.js?v=54"></script>
-<script src="../roller.js?v=54"></script>
-<script src="../box.js?v=54"></script>
-<script src="../layout.js?v=54"></script>
-<script src="../icons.js?v=54"></script>
-<script src="../tempo.js?v=54"></script>
-<script src="../select.js?v=54"></script>
+<script src="../filter.js?v=55"></script>
+<script src="../gestures.js?v=55"></script>
+<script src="../roller.js?v=55"></script>
+<script src="../box.js?v=55"></script>
+<script src="../layout.js?v=55"></script>
+<script src="../icons.js?v=55"></script>
+<script src="../tempo.js?v=55"></script>
+<script src="../select.js?v=55"></script>
 <script>
 "use strict";
 /* ======================================================================================================
@@ -466,8 +477,9 @@ function editInPlace(node, value, save, label){ if (!node || !node.isConnected) 
   let done = false; const end = keep => { if (done) return; done = true; const v = inp.value.trim(); inp.replaceWith(node); if (keep && v && v !== value) save(v); };
   inp.addEventListener("keydown", e => { e.stopPropagation(); if (e.key === "Enter"){ e.preventDefault(); end(true); } else if (e.key === "Escape"){ e.preventDefault(); end(false); } });
   inp.addEventListener("blur", () => end(true)); node.replaceWith(inp); inp.focus(); inp.select(); return true; }
+const saveSetName = (id, no, v) => editIndex(id, S => { nameSets(S); S.find(s => +s.Set === no).Name = v; }, `Renamed to ${v}`);
 function renameSet(id, no){
-  if (WT() && editInPlace(document.querySelector(`#wt [data-setbox="${no}"] > .boxh > .boxt`), setName(id, no), v => editIndex(id, S => { nameSets(S); S.find(s => +s.Set === no).Name = v; }, `Renamed to ${v}`), "Set name")) return;
+  if (WT() && editInPlace(document.querySelector(`#wt [data-setbox="${no}"] > .boxh > .boxt`), setName(id, no), v => saveSetName(id, no, v), "Set name")) return;
   const inp = el("input", { value:setName(id, no), "aria-label":"Set name", autocomplete:"off" });
   const ok = () => { const v = inp.value.trim(); closeDlg(); if (v && v !== setName(id, no)) editIndex(id, S => { nameSets(S); S.find(s => +s.Set === no).Name = v; }, `Renamed to ${v}`); };
   inp.addEventListener("keydown", e => { if (e.key === "Enter") ok(); });
@@ -772,11 +784,13 @@ function setupDlg(id, hi){ const d = $("dlg"), keep = d.open && d.querySelector(
   const row = st => { const no = +st.Set, list = slotsOf(id, no);
     // one block per set (a table didn't fit three rollers on a phone): name and × on top, its numbers under it
     return el("div", { class:"setrow" + (hi === no ? " hi" : ""), "data-setrow":no },
-      el("div", { class:"top", style:"margin:0" }, el("b", { style:"flex:1" }, Box.mark(no), setName(id, no)), el("span", { class:"mut" }, `${list.filter(x => x["Entry ID"]).length}/${list.length} filled`),
+      el("div", { class:"top", style:"margin:0" }, WT() ? el("span", { class:"sname" }, Box.mark(no), el("input", { value:setName(id, no), maxlength:"40", "aria-label":`Name of set ${no}`, autocomplete:"off", enterkeyhint:"done",
+          onchange:e => { const v = e.target.value.trim(); if (v && v !== setName(id, no)) saveSetName(id, no, v); else e.target.value = setName(id, no); },
+          onkeydown:e => { if (e.key === "Enter"){ e.preventDefault(); e.target.blur(); } } })) : el("b", { style:"flex:1" }, Box.mark(no), setName(id, no)), el("span", { class:"mut" }, `${list.filter(x => x["Entry ID"]).length}/${list.length} filled`),
         el("button", { type:"button", class:"sm", "aria-label":`Delete Set ${no}`, style:"color:var(--bad);border:0;background:none;font-size:20px;padding:2px 6px", onclick:() => { deleteSets(id, [no]); again(); } }, "×")),
       el("div", { class:"setnums" }, el("span", { class:"pk" }, "Length", setLenRoll(id, no, num(st["Target (min)"], 0), gap, again), el("span", { class:"mut unit" }, "min")),
         el("span", { class:"pk" }, "±", setFlexRoll(id, no, num(st["Flex (min)"], 0), again), el("span", { class:"mut unit" }, "min")),
-        el("span", { class:"pk sep" }, "Slots", setSlotsRoll(id, no, list.length, again)))); };
+        el("span", { class:"pk sep" }, "Slots", setSlotsRoll(id, no, list.length, again), WT() && num(st["Target (min)"], 0) ? el("span", { class:"mut unit fitsn" }, "fits " + fitCount(id, no, num(st["Target (min)"], 0), gap)) : null))); };
   const box = el("div", { class:"setup full" }, el("h2", { style:"margin:0 40px 6px 0" }, "Setup"),
     el("h3", null, "Show"), ...showFields(id),
     el("h3", null, "Sets"),
@@ -785,6 +799,8 @@ function setupDlg(id, hi){ const d = $("dlg"), keep = d.open && d.querySelector(
     el("p", null, el("button", { type:"button", onclick:() => { addSetTo(id); again(); } }, "＋ Add a set")),
     el("p", { class:"hint" }, "Length drives the slots of a set with no songs yet; with songs, the set shows a Fit suggestion instead. ± is how far over or under still counts as on time (0 = strict). Fewer slots only drops empty ones."));
   dialog(box); box.scrollTop = keep;
+  // a name still being typed when Setup closes (Back, Esc) is kept
+  DLG.onClose = () => { const a = document.activeElement; if (a && a.closest && a.closest(".sname")) a.dispatchEvent(new Event("change")); };
   if (hi) requestAnimationFrame(() => { const r = box.querySelector(`[data-setrow="${hi}"]`); r && r.scrollIntoView({ block:"center" }); }); }
 // a set's numbers, as rollers (in Setup)
 const setLenRoll = (id, no, v, gap, after) => roll(v, { min:5, max:240, label:`Set ${no} length in minutes`, onChange:x => { editIndex(id, (S, L) => { S.find(s => +s.Set === no)["Target (min)"] = x; refitEmpty(id, L, no, x, gap); }, `Set ${no}: ${x} min`); after && after(); } });
@@ -812,11 +828,11 @@ function worktable(app, id, sets, tot, gap){ const scope = "show:" + id, host = 
     Box.menu(b, panes().map(p => ({ label:[p.lead || null, p.label + (p.key === v.left ? " ✓" : p.key === v.right ? " · swaps sides" : "")], run:() => WTH.show("left", p.key) }))); };
   const chk = () => el("span", { class:"wchk", "aria-hidden":"true" });   // a song's checkbox while picking
   function stageCol(side){
-    return Box.make({ scope, id:"stage", profile:"column", name:SLW("Staging"), lead:WSEL.on ? colCheck(id, "stage", SLW("Staging")) : null, status:`${plural(pool.length, "song")} · ${loose} unplaced`, onHeader:pickLeft(side),
+    return Box.make({ scope, id:"stage", profile:"column", name:SLW("Staging"), add:WSEL.on || SSEL.on ? null : { label:"Add songs to the shortlist", run:() => songPicker(id) }, lead:WSEL.on ? colCheck(id, "stage", SLW("Staging")) : null, status:`${plural(pool.length, "song")} · ${loose} unplaced`, onHeader:pickLeft(side),
       menu:() => [{ label:"Add or remove songs…", run:() => addToStaging(id) }, { label:"Copy from a show…", run:() => copyStaging(id) }, { label:"Select songs", run:() => startSel(id, "stage") }],
       body:() => { const rows = pool.slice().sort((a, b) => (where.get(a.key).length > 0) - (where.get(b.key).length > 0) || (parseFloat(b.d.Energy) || 0) - (parseFloat(a.d.Energy) || 0) || a.title.localeCompare(b.title));
         const zone = el("div", { class:"drop", "data-set":0 });
-        if (!rows.length) zone.append(el("p", { class:"mut droptip" }, "No songs yet: ⋯ → Add or remove songs, or drop one from a set here."));
+        if (!rows.length) zone.append(el("p", { class:"mut droptip" }, "No songs yet: tap ＋, or drop one from a set here."));
         for (const sg of rows){ const p = where.get(sg.key);
           zone.append(el("div", { class:"wrow" + (p.length ? " inset" : "") + (WSEL.has(sg.key) ? " picked" : ""), "data-drag":"stage", "data-set":0, "data-key":sg.key },
             WSEL.on ? chk() : null,
@@ -828,7 +844,7 @@ function worktable(app, id, sets, tot, gap){ const scope = "show:" + id, host = 
     const want = target ? fitCount(id, no, target, gap) : list.length, more = want - filled, empty = list.length - filled;
     const fitLabel = want !== list.length ? `Fit: ${empty > more ? "remove " + plural(empty - Math.max(0, more), "empty slot") : "add " + plural(more - empty, "slot")}` : null;
     const k = sets.indexOf(st);
-    return Box.make({ scope, id:"set:" + no, profile:"column", mark:no, name:setName(id, no), lead:WSEL.on ? colCheck(id, "set:" + no, setName(id, no)) : null, attrs:{ "data-setbox":no }, onHeader:pickLeft(side),
+    return Box.make({ scope, id:"set:" + no, profile:"column", mark:no, name:setName(id, no), add:WSEL.on || SSEL.on ? null : { label:`Add songs to ${setName(id, no)}`, run:() => songPicker(id, no) }, lead:WSEL.on ? colCheck(id, "set:" + no, setName(id, no)) : null, attrs:{ "data-setbox":no }, onHeader:pickLeft(side),
       status:`${filled}/${list.length} · ${mmss(t.total)}${target ? "/" + target : ""}`,   // short, so it stays on one line in a phone column (Dec 15 evening)
       warn:{ n:I.warn.length, label:`${setName(id, no)}: ${plural(I.warn.length, "thing")} to check`, run:() => issuesDlg(id, no) },
       menu:() => [{ label:"Add or remove songs…", run:() => setPicker(id, no) }, { label:"Select slots", run:() => startSel(id, "set:" + no) },
@@ -1087,7 +1103,7 @@ function slotMenu(id, no, s){
   dialog(el("div", null, el("div", { class:"top" }, el("h2", { style:"flex:1;margin:0" }, sg ? sg.title : "Empty slot")),
     el("p", { class:"top", style:"margin:10px 0" },
       // an empty slot fills through the set's own tick list, starting here; a filled one swaps through the one-pick list
-      el("button", { type:"button", class:sg ? "" : "main", onclick:() => { closeDlg(); sg ? pickFor(id, no, s) : setPicker(id, no, s); } }, sg ? SLW("Swap from staging") : SLW("Fill from staging")),
+      el("button", { type:"button", class:sg ? "" : "main", onclick:() => { closeDlg(); sg ? pickFor(id, no, s) : WT() ? songPicker(id, no, s) : setPicker(id, no, s); } }, sg ? SLW("Swap from staging") : SLW("Fill from staging")),
       el("button", { type:"button", onclick:() => { closeDlg(); targetSlot(id, no, s); } }, "Flow target"),
       sg ? el("button", { type:"button", onclick:() => { closeDlg(); go({ v:"song", key:sg.key, from:{ v:"show", id } }); } }, "Song details") : null,
       el("button", { type:"button", onclick:() => { closeDlg(); editIndex(id, (S, L) => { const x = find(L); if (!x) return; if (x["Entry ID"]){ toStaging(L, x["Entry ID"]); x["Entry ID"] = ""; } else L.splice(L.indexOf(x), 1); }, sg ? sg.title + SLW(" back to staging") : "Slot removed"); } }, sg ? SLW("Back to staging") : "Remove slot")),
@@ -1203,6 +1219,65 @@ function setPicker(id, no, slot){
     pool.length ? box : el("p", { class:"mut" }, SLW("Staging is empty. Add songs to staging first.")), budget,
     el("p", { class:"top", style:"margin:4px 0 0" }, saveb, el("button", { type:"button", onclick:closeDlg }, "Cancel"), el("span", { style:"flex:1" }), el("button", { type:"button", class:"sm", onclick:() => { closeDlg(); addToStaging(id); } }, SLW("Add to staging…")))));
   DLG.guard = () => saveb.disabled ? null : () => saveb.click(); }
+/* The one song picker behind ?wt (port step 3, Dec 21; decided in lab/workbench.html): full screen, Cancel / Add on top, add only
+   (taking songs out is swipe left or Select). Where it was opened decides where the songs land: the shortlist's ＋ adds to the
+   show; a set's ＋ or an empty slot lists the show's songs, then the rest of the master list, and a master pick joins the show
+   and the set in one step. Search, filter and sort cover both lists. The keyboard waits for a tap in Search. */
+function songPicker(id, no, slot){
+  const gap = num(showOf(id)["Gap (sec)"], 30), inShow = new Set(poolOf(id)), inSet = new Set(no ? slotsOf(id, no).map(x => x["Entry ID"]).filter(Boolean) : []);
+  const sel = [];   // in the order ticked: the order they fill slots
+  const q = el("input", { type:"search", placeholder:"Search", "aria-label":"Search songs", autocomplete:"off" }), box = el("div", { class:"list plist" });
+  const budget = el("p", { class:"budget", hidden:!no }), st = no ? setsOf(id).find(x => +x.Set === no) : null, room = st ? (num(st["Target (min)"], 0) + num(st["Flex (min)"], 0)) * 60 : 0;
+  const addb = el("button", { type:"button", class:"main" });
+  // where the set stands with these picks in it: empty slots fill first, picks past them get new slots (tagged Over)
+  const empties = () => slotsOf(id, no).filter(x => !x["Entry ID"] && x.Optional !== "yes").length;
+  const paint = () => {
+    addb.textContent = sel.length ? "Add " + sel.length : "Add"; addb.disabled = !sel.length;
+    const empty = no ? empties() : 0;
+    for (const r of box.querySelectorAll("[data-k]")){ const i = sel.indexOf(r.dataset.k); r.classList.toggle("picked", i >= 0); r.setAttribute("aria-checked", String(i >= 0));
+      r.querySelector(".pcb").textContent = i < 0 ? "" : no ? i + 1 : "✓"; const o = r.querySelector(".overtag"); if (o) o.hidden = !no || i < empty || i < 0; }
+    if (!no) return;
+    let total = setTotals(id, no).total; sel.forEach((k, i) => { total += songTime(k, gap).s - (i < empty ? GUESS + gap : 0); });
+    const left = empty - sel.length, tl = room - total;
+    budget.className = "budget" + (left < 0 || (room && tl < 0) ? " warn" : "");
+    budget.textContent = (left > 0 ? `−${plural(left, "song")}` : left < 0 ? `+${plural(-left, "song")}` : "Slots full") + (room ? " · " + (tl > 0 ? "−" + mmss(tl) : tl < 0 ? "+" + mmss(-tl) : "on time") : ""); };
+  const toggle = k => { const i = sel.indexOf(k); i < 0 ? sel.push(k) : sel.splice(i, 1); paint(); };
+  const row = (s, note, also) => el("div", { class:"row tap prow", role:"checkbox", tabindex:"0", "data-k":s.key, onclick:() => toggle(s.key),
+      onkeydown:e => { if (e.key === " " || e.key === "Enter"){ e.preventDefault(); toggle(s.key); } } },
+    el("span", { class:"pcb", "aria-hidden":"true" }),
+    el("div", { class:"t" }, el("b", null, s.title, no ? el("span", { class:"overtag", hidden:true }, "Over") : null),
+      el("small", null, [songTime(s.key, gap).label, s.d.Key, note].filter(Boolean).join(" · ")), also ? alsoNote(also) : null));
+  const addSel = () => { if (!sel.length) return false;
+    const keys = [...sel], name = no ? setName(id, no) : "";
+    editIndex(id, (S, L) => { for (const k of keys){ if (!no) toStaging(L, k); else { unplace(L, k, no); intoSet(L, no, k, slot ? +slot.Pos : null); } } },
+      no ? `${keys.length} into ${name}` : `${keys.length} added to the shortlist`);
+    sel.length = 0; return true; };
+  const save = () => { closeDlg(); addSel(); };
+  addb.addEventListener("click", save);
+  let n = 0, shown = [];
+  const draw = async () => { const me = ++n, res = await pickSongs(q.value, fc.ui); if (me !== n) return;
+    const found = new Set(res.map(s => s.key));
+    // the show's songs (for a set): those not in a set yet first; from an empty slot, closest to its flow target first
+    const mine = no ? [...inShow].filter(k => !inSet.has(k) && found.has(k)).map(k => BYKEY.get(k)).filter(Boolean)
+      .sort((a, b) => (slot ? fit(a, slot) - fit(b, slot) : 0) || (placesOf(id, a.key).length > 0) - (placesOf(id, b.key).length > 0) || a.title.localeCompare(b.title)) : [];
+    const rest = res.filter(s => !inShow.has(s.key)); shown = rest.slice(0, 200);
+    box.replaceChildren();
+    if (mine.length){ box.append(el("h3", null, "In this show")); for (const s of mine){ const p = placesOf(id, s.key); box.append(row(s, p.length ? "in " + placeLabel(p) + ", picking moves it" : "")); } }
+    if (rest.length){ box.append(el("div", { class:"phead" }, el("h3", null, no ? "Master list: not in this show yet" : "Master list"),
+        el("button", { type:"button", class:"lk", onclick:() => { for (const s of shown) if (!sel.includes(s.key)) sel.push(s.key); paint(); } }, "Pick all shown")));
+      if (rest.length > 200) box.append(el("p", { class:"mut" }, `${rest.length} songs, first 200 shown: search to narrow.`));
+      paintRows(box, rest, (s, also) => row(s, s.writers, also), 200, draw); }
+    if (!mine.length && !rest.length) box.append(el("p", { class:"mut" }, q.value || Filter.count(FQ, FIELDS) ? "Nothing matches." : "Nothing left to add."));
+    if (!no) box.append(el("div", { class:"row tap", "data-copy":"", onclick:() => { closeDlg(); addSel(); copyStaging(id); } }, el("div", { class:"t" }, el("b", null, "Copy from a show…"))));
+    paint(); };
+  const fc = filterControls(draw);
+  q.addEventListener("input", draw); draw();
+  dialog(el("div", { class:"full nox picker" },
+    el("div", { class:"pbar" }, el("button", { type:"button", onclick:() => { sel.length = 0; closeDlg(); } }, "Cancel"),
+      el("h2", null, !no ? "Add songs" : slot ? `Fill from slot ${slot.Pos}` : `Add to ${setName(id, no)}`), addb),
+    el("div", { class:"sfrow fctl" }, q, fc.fb, fc.sb), fc.box, budget, box));
+  searchFocus(q);
+  DLG.guard = () => sel.length ? save : null; }
 // Ticked means "in this show's staging". Tap a row to tick or untick it; nothing changes until Save.
 function addToStaging(id){
   const have = new Set(poolOf(id)), now = new Set(have), q = el("input", { type:"search", placeholder:"Search your master list", autocomplete:"off" }), box = el("div", { class:"list" });
@@ -1389,8 +1464,12 @@ function gesturesInit(){
     store:"sb.gestures" });
   // the worktable's tabs and column headers: hold, then drop on a column (layout.js split); tabs keep their sideways scroll
   let wtd = { h:null, d:null }; const D = () => { if (WTH !== wtd.h) wtd = { h:WTH, d:WTH && WTH.dragFor() }; return wtd.d; };
-  Gestures.attach({ profile:"construct", gestures:{ swipeLeft:null }, item:"#wt .laytab[data-pane], #wt .laycols > [data-side] > .boxh", holdOn:".boxt, .laytab", pan:"x",
-    enabled:() => view.v === "show" && WT() && !SSEL.on, actions:{},
+  // held and let go without moving = rename it where it is (step 3)
+  const renameHeld = r => { const id = view.id, k = r.dataset.pane || r.closest("[data-side]").dataset.key;
+    if (k === "stage") return toast(SLW("Staging") + " keeps its name"); const no = +k.slice(4);
+    if (!r.dataset.pane) return renameSet(id, no); editInPlace(r, setName(id, no), v => saveSetName(id, no, v), "Set name"); };
+  Gestures.attach({ profile:"construct", gestures:{ swipeLeft:null, hold:"rename" }, item:"#wt .laytab[data-pane], #wt .laycols > [data-side] > .boxh", holdOn:".boxt, .laytab", pan:"x",
+    enabled:() => view.v === "show" && WT() && !SSEL.on, actions:{ rename:{ run:renameHeld } },
     drag:{ aim:(r, x, y) => D() && D().aim(r, x, y), clear:() => D() && D().clear(), drop:(r, t) => D() && D().drop(r, t) } });
   if (TRY_MODULE){ const say = traceInit(); const g = window.__g = { say }; say("module attached"); } }
 
@@ -1474,6 +1553,7 @@ const searchFocus = box => { try { if (matchMedia("(pointer: fine)").matches) bo
 // DLG.onClose runs on every close (the slot menu saves its fields there, so nothing typed is lost).
 function dialog(node){ const d = $("dlg"); DLG.guard = null; DLG.onClose = null;
   d.classList.toggle("full", !!(node.classList && node.classList.contains("full")));   // a screen of its own (Setup), not a box over the page
+  d.classList.toggle("nox", !!(node.classList && node.classList.contains("nox")));   // it has its own Cancel: no corner ×
   d.replaceChildren(el("button", { type:"button", class:"dlgx", "aria-label":"Close", onclick:() => requestClose() }, "×"), node);
   if (!d.open){ d.showModal(); DLG.hist = true; pushHist({ ...view, dlg:1 }); }
   d._redraw = null; paintUndo(); }   // new content replaced the pill: put it back if there's something to undo

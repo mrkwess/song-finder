@@ -75,7 +75,7 @@ const css = el("style", null, `
 .box.sheet.open>.boxb{overflow:auto;overscroll-behavior:contain;height:calc(50dvh - 60px - var(--sheet-bottom,0px))}.box.sheet.open[data-snap=full]>.boxb{height:calc(100dvh - var(--sheet-bottom,0px) - 150px)}
 .box.column{box-sizing:border-box;display:flex;flex-direction:column;min-height:0;height:100%;margin:0;overflow:hidden}.box.column>.boxh{flex:none;position:relative;top:auto;background:var(--hd,var(--soft,#e3efed));color:var(--hdink,inherit);border-radius:10px 10px 0 0}
 .box.column .boxt{flex-direction:column;align-items:flex-start;justify-content:center;gap:0;min-height:48px;padding:4px 6px 4px 8px}.box.column .boxt .chev{display:none}.box.column .boxt b{font-size:16px;max-width:100%;white-space:normal;overflow-wrap:anywhere}.box.column .boxt .boxs{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:inherit;opacity:.8;font-size:12px}
-.box.column>.boxh>.boxw{min-height:40px;padding:0 4px}.box.column>.boxh>.boxm{width:36px;height:40px}.box.column>.boxb{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:2px 8px 12px}
+.box.column>.boxh>.boxw{min-height:40px;padding:0 4px}.boxadd{border:0;border-radius:8px;background:none;color:var(--acc,#1f6f6b);font-size:22px;padding:0;width:30px;height:40px;flex:none;cursor:pointer}.box.column>.boxh>.boxm{width:36px;height:40px}.box.column>.boxb{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:2px 8px 12px}
 .boxpop button:hover{background:var(--soft,#e3efed)}.boxpop button.bad{color:var(--bad,#b24a3b)}.boxpop button.sep{border-top:1px solid var(--line,#d9dfdb);border-radius:0}`);
 let styled = false;
 const CHEV = '<svg class="chev" viewBox="0 0 14 14" aria-hidden="true"><path d="M5 3l4 4-4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -118,6 +118,7 @@ function make(o){ style();
   t.innerHTML = CHEV; t.append(el("b", null, o.mark != null && o.mark !== "" ? mark(o.mark) : "", o.name), o.status ? el("span", { class:"boxs" }, o.status) : "");
   const head = el("div", { class:"boxh" }, o.lead || "", t);
   if (o.warn && o.warn.n) head.append(el("button", { type:"button", class:"boxw", "aria-label":o.warn.label || o.warn.n + " to check", onclick:o.warn.run }, "⚠" + o.warn.n));
+  if (o.add) head.append(el("button", { type:"button", class:"boxadd", "aria-label":o.add.label, title:o.add.label, onclick:o.add.run }, "＋"));
   const items = typeof o.menu === "function" ? null : o.menu || [];
   if (typeof o.menu === "function" || items.length){ const b = el("button", { type:"button", class:"boxm", "aria-label":"Actions on " + o.name, "aria-haspopup":"menu", "aria-expanded":"false" }, "⋯");
     b.addEventListener("click", () => openMenu(b, head, typeof o.menu === "function" ? o.menu() : items)); head.append(b); }
