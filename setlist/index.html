@@ -142,6 +142,7 @@ dialog.nox>.dlgx{display:none}.pbar{display:flex;align-items:center;gap:8px}.pba
 .picker>.sfrow{margin-top:10px;display:flex;flex-direction:row}.picker>.sfrow input{flex:1;min-width:0}.picker .list{flex:1 1 0}.plist h3{font-size:13px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em;margin:14px 0 2px}
 .phead{display:flex;align-items:baseline;justify-content:space-between;gap:8px}.prow{align-items:center}.pcb{width:24px;height:24px;flex:none;border:2px solid var(--line);border-radius:6px;display:grid;place-items:center;font-size:13px;font-weight:700}
 .prow.picked .pcb{background:var(--acc);border-color:var(--acc);color:#fff}.overtag[hidden]{display:none}.prow .overtag{margin-left:6px}
+.srcsw{display:flex;margin-top:10px}.srcsw[hidden]{display:none}.srcsw button{flex:1}
 .sname{display:flex;align-items:center;gap:4px;flex:1;min-width:0}.sname input{flex:1;min-width:0;font-weight:700}
 .laytabs input.inplace{width:8em;height:34px;flex:none}
 /* a column header with ＋ (step 3): the buttons sit on the name's line, so the status line keeps the full width */
@@ -153,14 +154,14 @@ dialog.nox>.dlgx{display:none}.pbar{display:flex;align-items:center;gap:8px}.pba
 <dialog id="dlg" autofocus tabindex="-1"></dialog>
 <!-- ?v= is the release number, the same as the cache name in sw.js (setbuilder-vNN): a new number means new file addresses,
      so no cache can serve an old copy. Bump both on every change (lab/tests/sw_fresh.py checks they match). -->
-<script src="../filter.js?v=55"></script>
-<script src="../gestures.js?v=55"></script>
-<script src="../roller.js?v=55"></script>
-<script src="../box.js?v=55"></script>
-<script src="../layout.js?v=55"></script>
-<script src="../icons.js?v=55"></script>
-<script src="../tempo.js?v=55"></script>
-<script src="../select.js?v=55"></script>
+<script src="../filter.js?v=56"></script>
+<script src="../gestures.js?v=56"></script>
+<script src="../roller.js?v=56"></script>
+<script src="../box.js?v=56"></script>
+<script src="../layout.js?v=56"></script>
+<script src="../icons.js?v=56"></script>
+<script src="../tempo.js?v=56"></script>
+<script src="../select.js?v=56"></script>
 <script>
 "use strict";
 /* ======================================================================================================
@@ -1221,8 +1222,8 @@ function setPicker(id, no, slot){
   DLG.guard = () => saveb.disabled ? null : () => saveb.click(); }
 /* The one song picker behind ?wt (port step 3, Dec 21; decided in lab/workbench.html): full screen, Cancel / Add on top, add only
    (taking songs out is swipe left or Select). Where it was opened decides where the songs land: the shortlist's ＋ adds to the
-   show; a set's ＋ or an empty slot lists the show's songs, then the rest of the master list, and a master pick joins the show
-   and the set in one step. Search, filter and sort cover both lists. The keyboard waits for a tap in Search. */
+   show; a set's ＋ or an empty slot shows one source at a time, This show or Master list (the switch's counts cover both), and a master
+   pick joins the show and the set in one step. Ticks are kept across the switch. The keyboard waits for a tap in Search. */
 function songPicker(id, no, slot){
   const gap = num(showOf(id)["Gap (sec)"], 30), inShow = new Set(poolOf(id)), inSet = new Set(no ? slotsOf(id, no).map(x => x["Entry ID"]).filter(Boolean) : []);
   const sel = [];   // in the order ticked: the order they fill slots
@@ -1254,20 +1255,24 @@ function songPicker(id, no, slot){
     sel.length = 0; return true; };
   const save = () => { closeDlg(); addSel(); };
   addb.addEventListener("click", save);
-  let n = 0, shown = [];
+  let n = 0, shown = [], src = no && [...inShow].some(k => !inSet.has(k) && BYKEY.has(k)) ? "show" : "master";   // a set starts on the show's songs while any are left
+  const srcsw = el("span", { class:"seg srcsw", role:"group", "aria-label":"Songs from", hidden:!no });
+  const allb = () => el("button", { type:"button", class:"lk", onclick:() => { for (const s of shown) if (!sel.includes(s.key)) sel.push(s.key); paint(); } }, "Pick all shown");
   const draw = async () => { const me = ++n, res = await pickSongs(q.value, fc.ui); if (me !== n) return;
     const found = new Set(res.map(s => s.key));
     // the show's songs (for a set): those not in a set yet first; from an empty slot, closest to its flow target first
     const mine = no ? [...inShow].filter(k => !inSet.has(k) && found.has(k)).map(k => BYKEY.get(k)).filter(Boolean)
       .sort((a, b) => (slot ? fit(a, slot) - fit(b, slot) : 0) || (placesOf(id, a.key).length > 0) - (placesOf(id, b.key).length > 0) || a.title.localeCompare(b.title)) : [];
-    const rest = res.filter(s => !inShow.has(s.key)); shown = rest.slice(0, 200);
+    const rest = res.filter(s => !inShow.has(s.key)), fromShow = src === "show", list = fromShow ? mine : rest;
+    srcsw.replaceChildren(...(no ? [["show", "This show", mine.length], ["master", "Master list", rest.length]] : []).map(([v, name, count]) =>
+      el("button", { type:"button", class:src === v ? "on" : "", "data-src":v, "aria-pressed":String(src === v), onclick:() => { if (src !== v){ src = v; box.scrollTop = 0; draw(); } } }, `${name} ${count}`)));
+    shown = fromShow ? mine : rest.slice(0, 200);
     box.replaceChildren();
-    if (mine.length){ box.append(el("h3", null, "In this show")); for (const s of mine){ const p = placesOf(id, s.key); box.append(row(s, p.length ? "in " + placeLabel(p) + ", picking moves it" : "")); } }
-    if (rest.length){ box.append(el("div", { class:"phead" }, el("h3", null, no ? "Master list: not in this show yet" : "Master list"),
-        el("button", { type:"button", class:"lk", onclick:() => { for (const s of shown) if (!sel.includes(s.key)) sel.push(s.key); paint(); } }, "Pick all shown")));
-      if (rest.length > 200) box.append(el("p", { class:"mut" }, `${rest.length} songs, first 200 shown: search to narrow.`));
-      paintRows(box, rest, (s, also) => row(s, s.writers, also), 200, draw); }
-    if (!mine.length && !rest.length) box.append(el("p", { class:"mut" }, q.value || Filter.count(FQ, FIELDS) ? "Nothing matches." : "Nothing left to add."));
+    if (list.length){ box.append(el("div", { class:"phead" }, el("span", { style:"flex:1" }), allb()));
+      if (fromShow) for (const s of mine){ const p = placesOf(id, s.key); box.append(row(s, p.length ? "in " + placeLabel(p) + ", picking moves it" : "")); }
+      else { if (rest.length > 200) box.append(el("p", { class:"mut" }, `${rest.length} songs, first 200 shown: search to narrow.`));
+        paintRows(box, rest, (s, also) => row(s, s.writers, also), 200, draw); } }
+    else box.append(el("p", { class:"mut" }, q.value || Filter.count(FQ, FIELDS) ? "Nothing matches." : "Nothing left to add."));
     if (!no) box.append(el("div", { class:"row tap", "data-copy":"", onclick:() => { closeDlg(); addSel(); copyStaging(id); } }, el("div", { class:"t" }, el("b", null, "Copy from a show…"))));
     paint(); };
   const fc = filterControls(draw);
@@ -1275,7 +1280,7 @@ function songPicker(id, no, slot){
   dialog(el("div", { class:"full nox picker" },
     el("div", { class:"pbar" }, el("button", { type:"button", onclick:() => { sel.length = 0; closeDlg(); } }, "Cancel"),
       el("h2", null, !no ? "Add songs" : slot ? `Fill from slot ${slot.Pos}` : `Add to ${setName(id, no)}`), addb),
-    el("div", { class:"sfrow fctl" }, q, fc.fb, fc.sb), fc.box, budget, box));
+    el("div", { class:"sfrow fctl" }, q, fc.fb, fc.sb), fc.box, srcsw, budget, box));
   searchFocus(q);
   DLG.guard = () => sel.length ? save : null; }
 // Ticked means "in this show's staging". Tap a row to tick or untick it; nothing changes until Save.
