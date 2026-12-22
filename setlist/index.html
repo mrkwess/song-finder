@@ -118,8 +118,11 @@ body.wtapp .apps{display:none}.top .navb{font-size:22px;line-height:1;padding:6p
 .setup{overflow-y:auto}.setup h3{font-size:13px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em;margin:16px 0 4px}
 .setrow{padding:8px 6px;border-top:1px solid var(--line);border-radius:6px}.setrow:first-child{border-top:0}.setrow.hi{background:var(--soft)}
 /* the worktable (Dec 15, port step 3, behind ?wt): the page never scrolls; tabs on top, two columns, only columns scroll */
-body.wt{height:100dvh;overflow:hidden;display:flex;flex-direction:column}body.wt main#app{flex:1;min-height:0;width:100%;box-sizing:border-box;display:flex;flex-direction:column;gap:6px;padding:10px 8px calc(var(--sheet-bottom,0px) + 6px)}
-.laytab.dropon{background:var(--soft);box-shadow:inset 0 0 0 2px var(--acc)}body.wt main#app>.top,body.wt main#app>.showstat{flex:none}body.wt .showstat{flex-wrap:nowrap;white-space:nowrap;overflow:hidden;gap:10px}body.wt .showstat>:last-child{overflow:hidden;text-overflow:ellipsis;min-width:0}#wt{flex:1;min-height:0}
+.wtrow2{display:flex;align-items:center;gap:6px;margin:-2px 0 0 2px}.wtrow2>button{flex:none}
+.syncdot{width:32px;height:38px;padding:0;border:0;background:none;display:inline-flex;align-items:center;justify-content:center}.syncdot i{width:11px;height:11px;border-radius:50%;background:#2e8a4f}.syncdot[data-s=wait] i{background:#d99a1f}.syncdot[data-s=bad] i{background:#c0392b}
+body.wt #status{display:none}body.wt .wselbar{padding-bottom:calc(8px + env(safe-area-inset-bottom))}
+body.wt{height:100dvh;overflow:hidden;display:flex;flex-direction:column}body.wt main#app{flex:1;min-height:0;width:100%;box-sizing:border-box;display:flex;flex-direction:column;gap:6px;padding:10px 8px calc(var(--sheet-bottom,0px) + 6px + env(safe-area-inset-bottom))}
+.laytab.dropon{background:var(--soft);box-shadow:inset 0 0 0 2px var(--acc)}body.wt main#app>.top,body.wt main#app>.wtrow2{flex:none}body.wt .showstat{margin:0;flex:1;min-width:0;min-height:38px;align-items:center;align-content:center;flex-wrap:nowrap;white-space:nowrap;overflow:hidden;gap:10px}body.wt .showstat>:last-child{overflow:hidden;text-overflow:ellipsis;min-width:0}#wt{flex:1;min-height:0}
 .wrow{display:flex;gap:6px;align-items:center;padding:8px 2px;border-top:1px solid var(--line);font-size:14px;background:var(--s)}.drop>.wrow:first-child{border-top:0}
 .wrow .n{flex:none;width:18px;color:var(--mut);font-size:12px;text-align:right}.wrow .t{flex:1;min-width:0}.wrow .t b{display:block;font-weight:600;overflow-wrap:anywhere}.wrow .t small{display:block;color:var(--mut);font-size:12px}
 /* selected in Select: the app's picked look (it was only on .row / .slot, so Work Bench rows showed nothing; Dec 16, Yes) */
@@ -158,14 +161,14 @@ body.wt.wsbar main#app{padding-bottom:calc(var(--sheet-bottom,0px) + 62px)}body.
 <dialog id="dlg" autofocus tabindex="-1"></dialog>
 <!-- ?v= is the release number, the same as the cache name in sw.js (setbuilder-vNN): a new number means new file addresses,
      so no cache can serve an old copy. Bump both on every change (lab/tests/sw_fresh.py checks they match). -->
-<script src="../filter.js?v=62"></script>
-<script src="../gestures.js?v=62"></script>
-<script src="../roller.js?v=62"></script>
-<script src="../box.js?v=62"></script>
-<script src="../layout.js?v=62"></script>
-<script src="../icons.js?v=62"></script>
-<script src="../tempo.js?v=62"></script>
-<script src="../select.js?v=62"></script>
+<script src="../filter.js?v=63"></script>
+<script src="../gestures.js?v=63"></script>
+<script src="../roller.js?v=63"></script>
+<script src="../box.js?v=63"></script>
+<script src="../layout.js?v=63"></script>
+<script src="../icons.js?v=63"></script>
+<script src="../tempo.js?v=63"></script>
+<script src="../select.js?v=63"></script>
 <script>
 "use strict";
 /* ======================================================================================================
@@ -222,10 +225,19 @@ async function refresh(){
     DB = fresh; persist(); lastErr = ""; reindex(); safeRender();
   } catch (e){ lastErr = e.message; } finally { busy = false; paintStatus(); flush(); }
 }
-function paintStatus(){ const s = $("stx"), n = ops.length;
-  if (!sheetUrl){ s.replaceChildren("Not connected to your sheet. Open Song finder from your sheet's “Open the app” link once on this device, then come back."); return; }
+function statusKids(){ const n = ops.length;
+  if (!sheetUrl) return ["Not connected to your sheet. Open Song finder from your sheet's “Open the app” link once on this device, then come back."];
   const when = DB.at ? "copy from " + new Date(DB.at).toLocaleString([], { month:"short", day:"numeric", hour:"numeric", minute:"2-digit" }) : "no copy yet";
-  s.replaceChildren(busy ? "Syncing… " : "", n ? `${n} change${n === 1 ? "" : "s"} waiting to send. ` : "Everything sent. ", el("span", { class:lastErr ? "bad" : "" }, lastErr ? "(" + lastErr + ") " : ""), when); }
+  return [busy ? "Syncing… " : "", n ? `${n} change${n === 1 ? "" : "s"} waiting to send. ` : "Everything sent. ", el("span", { class:lastErr ? "bad" : "" }, lastErr ? "(" + lastErr + ") " : ""), when]; }
+// Work Bench: the bar is a dot in the header (release 63): green all sent, amber sending or waiting, red not connected or failed
+const syncState = () => !sheetUrl || lastErr ? "bad" : busy || ops.length ? "wait" : "ok";
+const SYNCWORD = { ok:"everything sent", wait:"changes waiting", bad:"problem" };
+function paintDot(b){ const k = syncState(); b.dataset.s = k; b.setAttribute("aria-label", "Sync: " + SYNCWORD[k]); b.title = "Sync: " + SYNCWORD[k]; }
+function paintStatus(){ $("stx").replaceChildren(...statusKids());
+  for (const b of document.querySelectorAll(".syncdot")) paintDot(b);
+  for (const x of document.querySelectorAll(".synctext")) x.replaceChildren(...statusKids()); }
+function syncDlg(){ dialog(el("div", null, el("h2", null, "Sync"), el("p", { class:"synctext" }, ...statusKids()),
+  el("p", { class:"top" }, el("button", { type:"button", class:"main", onclick:() => refresh() }, "Sync now"), el("button", { type:"button", onclick:closeDlg }, "Close")))); }
 function status(msg, bad){ lastErr = bad ? msg : ""; paintStatus(); }
 
 /* ---------- SONGS: the master list joined with Details, plus measured durations from the Runs log ---------- */
@@ -874,16 +886,22 @@ function show(app){
   const brk = nb ? (len - played) / nb : null;
   // header: the name is the rename button; ⋯ = actions on the whole show; its status line sits right under it (notion 59)
   const nameH = el("h1", { class:"tap", title:"Rename", onclick:() => WT() ? editInPlace(nameH, sh.Name || "", v => { saveShow({ ...showOf(id), Name:v }); reindex(); render(); }, "Show name") : renameShow(id), style:"border-radius:6px" }, sh.Name || "(unnamed)", el("span", { class:"mut", style:"font-size:15px;font-weight:400" }, " ✎"));
-  app.append(el("div", { class:"top" }, ...(WT() ? [back("Set Builder", { v:"home" }), el("div", { class:"wtname" }, el("small", null, WSEL.on ? (WSEL.count ? WSEL.count + " picked" : "Pick songs") : "Work Bench"), nameH)] : [back("Shows", { v:"home" }), nameH]),
-    WT() ? el("button", { type:"button", class:"fbtn wselb" + (WSEL.on ? " on" : ""), "aria-label":WSEL.on ? "Done picking" : "Pick songs", "aria-pressed":String(WSEL.on), title:"Pick songs", onclick:() => WSEL.on ? wselOff() : wselOn(id) }, WSEL.on ? "Done" : Icons.el("select")) : null,
+  app.append(el("div", { class:"top" }, ...(WT() ? [back("Set Builder", { v:"home" }), el("div", { class:"wtname" }, nameH)] : [back("Shows", { v:"home" }), nameH]),
     el("button", { type:"button", class:"info", "aria-label":"Setup", title:"Setup", onclick:() => setupDlg(id) }, "ⓘ"),
-    el("button", { type:"button", "aria-label":"Actions on this show", "aria-haspopup":"menu", onclick:e => Box.menu(e.currentTarget, showActions(id, scope)) }, "⋯"), WT() ? el("button", { type:"button", class:"main playb", "aria-label":"Stage", title:"Stage", onclick:() => go({ v:"stage", id }) }, Icons.el("play")) : el("button", { type:"button", class:"main", onclick:() => go({ v:"stage", id }) }, "Stage")));
+    el("button", { type:"button", "aria-label":"Actions on this show", "aria-haspopup":"menu", onclick:e => Box.menu(e.currentTarget, showActions(id, scope)) }, "⋯"), WT() ? null : el("button", { type:"button", class:"main", onclick:() => go({ v:"stage", id }) }, "Stage")));
   const when = sh.Date ? new Date(sh.Date + "T12:00").toLocaleDateString(undefined, { weekday:"short", day:"numeric", month:"short" }) : "";
-  // Work Bench: the status line says it in fewer words so it stays one line on a phone (details are in Setup, a tap away)
-  if (WT()) app.append(el("div", { class:"showstat tap", title:"Setup", onclick:() => setupDlg(id) },
-    [when, sh.Start, sh.Type === "rehearsal" ? "rehearsal" : ""].filter(Boolean).length ? el("span", null, [[when, sh.Start].filter(Boolean).join(" "), sh.Type === "rehearsal" ? "rehearsal" : ""].filter(Boolean).join(" · ")) : null,
-    el("b", null, len ? `${mmss(played)} of ${mmss(len)}` : mmss(played) + " of music"),
-    nb && len ? el("span", { class:brk < 5 * 60 ? "over" : "ok" }, `${nb} × ${mmss(brk)} break${nb === 1 ? "" : "s"}`) : !nb && len ? el("span", { class:verdict(played, len / 60, 0)[0] }, verdict(played, len / 60, 0)[1]) : null));
+  // Work Bench, header row 2 (release 63): date, music played, breaks in their shortest form (the rest is in Setup, a tap away),
+  // then the sync dot, the pick tick and Stage
+  if (WT()){
+    const day = sh.Date ? new Date(sh.Date + "T12:00").toLocaleDateString(undefined, { day:"numeric", month:"short" }) : "";
+    const dot = el("button", { type:"button", class:"syncdot", onclick:syncDlg }, el("i")); paintDot(dot);
+    app.append(el("div", { class:"wtrow2" },
+      el("div", { class:"showstat tap", title:"Setup", onclick:() => setupDlg(id) }, day ? el("span", null, day) : null,
+        el("b", { class:!nb && len ? verdict(played, len / 60, 0)[0] : "" }, mmss(played)),
+        nb && len ? el("span", { class:brk < 5 * 60 ? "over" : "ok" }, `${nb} × ${mmss(brk)}`) : null),
+      dot,
+      el("button", { type:"button", class:"fbtn wselb" + (WSEL.on ? " on" : ""), "aria-label":WSEL.on ? "Done picking" : "Pick songs", "aria-pressed":String(WSEL.on), title:WSEL.on ? "Done picking" : "Pick songs", onclick:() => WSEL.on ? wselOff() : wselOn(id) }, Icons.el("select")),
+      el("button", { type:"button", class:"main playb", "aria-label":"Stage", title:"Stage", onclick:() => go({ v:"stage", id }) }, Icons.el("play")))); }
   else app.append(el("div", { class:"showstat tap", title:"Setup", onclick:() => setupDlg(id) },
     [when, sh.Start, sh.Type === "rehearsal" ? "rehearsal" : ""].filter(Boolean).length ? el("span", null, [when, sh.Start, sh.Type === "rehearsal" ? "rehearsal" : ""].filter(Boolean).join(" · ")) : null, el("b", null, mmss(played) + " of music"), len ? el("span", null, "length " + mmss(len)) : null,
     nb && len ? el("span", { class:brk < 5 * 60 ? "over" : "ok" }, `${nb} break${nb === 1 ? "" : "s"} of ${mmss(brk)} each`) : !nb && len ? el("span", { class:verdict(played, len / 60, 0)[0] }, verdict(played, len / 60, 0)[1]) : null));
@@ -934,7 +952,6 @@ function paintWSel(){ const live = WSEL.on && WT() && view.v === "show"; documen
   WSEL.prune(poolOf(view.id));
   for (const r of document.querySelectorAll("#wt .wrow[data-key]")) r.classList.toggle("picked", !!r.dataset.key && WSEL.has(r.dataset.key));
   for (const b of document.querySelectorAll("#wt .boxpick[data-col]")) paintColCheck(b, wselColKeys(view.id, b.dataset.col));
-  const sub = document.querySelector(".wtname small"); if (sub) sub.textContent = WSEL.count ? WSEL.count + " picked" : "Pick songs";
   paintWBar(true); }
 function wselTapInit(){ document.addEventListener("click", e => { if (!(WSEL.on && WT() && view.v === "show")) return; const r = e.target.closest && e.target.closest("#wt .wrow"); if (!r) return;
   e.stopPropagation(); e.preventDefault(); if (r.dataset.key) WSEL.toggle(r.dataset.key); }, true); }

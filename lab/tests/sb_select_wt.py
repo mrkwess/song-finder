@@ -23,21 +23,20 @@ SEL = '.wselb'
 picked = lambda: pg.evaluate("WSEL.keys().join(',')")
 mark = lambda side, k: pg.locator(SONG(side, k)).first.evaluate("e => e.classList.contains('picked')")
 tabtxt = lambda key: pg.locator(f'#wt .laytab[data-pane="{key}"]').inner_text().replace("\n", " ")
-sub = lambda: pg.locator(".wtname small").text_content()
 slots = lambda n: ",".join((s["Entry ID"] or "_") for s in sorted([s for s in t.db()["Slots"] if s["Show ID"] == "sh-a" and str(s["Set"]) == str(n)], key=lambda s: float(s["Pos"])))
 
-t.ok(sides() == ["stage", "set:1"] and sub() == "Work Bench", "starts as the Work Bench, Staging left, Set 1 right", (sides(), sub()))
+t.ok(sides() == ["stage", "set:1"], "starts as the Work Bench, Staging left, Set 1 right", sides())
 t.ok(pg.locator(SEL).count() == 1 and pg.locator(SEL).get_attribute("aria-label") == "Pick songs", "a tick icon in the header")
 t.ok(tabtxt("set:1").endswith("2/3") and tabtxt("set:2").endswith("2/2"), "tabs show filled/slots before picking", (tabtxt("set:1"), tabtxt("set:2")))
 
 # turn it on
 tap(SEL, 10)
-t.ok(pg.locator(SEL).inner_text() == "Done" and sub() == "Pick songs" and pg.evaluate("document.body.classList.contains('wselecting')"), "the icon becomes Done, the header says Pick songs", (pg.locator(SEL).inner_text(), sub()))
+t.ok(pg.locator(SEL).get_attribute("aria-label") == "Done picking" and pg.evaluate("document.body.classList.contains('wselecting')"), "the tick shows it is on")
 t.ok(sides() == ["stage", "set:1"], "the columns stay where they were")
 
 # a tap picks, and doesn't open the song or a menu
 tap(SONG(L, "e2") + " .t")
-t.ok(picked() == "e2" and mark(L, "e2") and sub() == "1 picked", "a tap on a staged song picks it; the header counts", (picked(), sub()))
+t.ok(picked() == "e2" and mark(L, "e2"), "a tap on a staged song picks it", picked())
 t.ok(pg.evaluate("view.v") == "show" and pg.locator(".boxpop").count() == 0, "the tap did not open the song")
 tap(SONG(L, "e0") + " .t")
 t.ok(picked() == "e2,e0", "picks come back in tick order", picked())
@@ -86,7 +85,7 @@ tap(SONG(L, "e4") + " .t"); tap(SONG(R, "e3") + " .t")
 
 # Done leaves; nothing stays picked
 tap(SONG(L, "e4") + " .t"); tap(SEL, 10)
-t.ok(pg.locator(SEL).get_attribute("aria-label") == "Pick songs" and picked() == "" and sub() == "Work Bench" and pg.locator("#wt .wrow.picked").count() == 0 and not pg.evaluate("document.body.classList.contains('wselecting')"), "Done: icon back, no picks, no ticks, header back", (sub(), picked()))
+t.ok(pg.locator(SEL).get_attribute("aria-label") == "Pick songs" and picked() == "" and pg.locator("#wt .wrow.picked").count() == 0 and not pg.evaluate("document.body.classList.contains('wselecting')"), "Done: icon back, no picks, no ticks, header back", picked())
 t.ok(pg.locator("#wt .wchk, #wt .boxh .boxpick").count() == 0, "Done: no checkboxes left on rows or titles")
 t.ok("✓" not in tabtxt("stage") + tabtxt("set:1") + tabtxt("set:2"), "tabs show their usual labels", (tabtxt("stage"), tabtxt("set:1")))
 tap(SONG(L, "e2") + " .t")

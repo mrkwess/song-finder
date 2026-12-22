@@ -14,7 +14,7 @@ pg.keyboard.press("Control+a"); pg.keyboard.type("Friday pub"); pg.keyboard.pres
 t.ok(name("sh-a") == "Friday pub" and "Friday pub" in pg.locator(".wtname h1").inner_text() and pg.locator(inp).count() == 0, "Enter saves and the title shows it", name("sh-a"))
 pg.locator(".wtname h1").click(); pg.keyboard.type("zzz"); pg.keyboard.press("Escape"); pg.wait_for_timeout(300)
 t.ok(name("sh-a") == "Friday pub" and pg.locator(inp).count() == 0, "Esc cancels")
-pg.locator(".wtname h1").click(); pg.keyboard.press("Control+a"); pg.keyboard.type("Friday pub 2"); pg.locator(".wtname small").click(); pg.wait_for_timeout(300)
+pg.locator(".wtname h1").click(); pg.keyboard.press("Control+a"); pg.keyboard.type("Friday pub 2"); pg.evaluate("document.activeElement.blur()"); pg.wait_for_timeout(300)
 t.ok(name("sh-a") == "Friday pub 2", "leaving the box saves", name("sh-a"))
 # a set: hold its column's title and let go (release 62: the column ⋯ is gone)
 R = '#wt .laycols > [data-side="right"]'

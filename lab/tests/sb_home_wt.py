@@ -32,8 +32,8 @@ pg.locator("main .top button").first.click(); pg.wait_for_timeout(300)
 t.ok(pg.locator(box).count() == 1, "back returns to Set Builder")
 # Work Bench
 pg.locator('[data-show="sh-a"] .t').click(); pg.wait_for_timeout(400)
-t.ok(pg.locator('main .top button.playb[aria-label="Stage"] svg[data-icon="play"]').count() == 1, "the Work Bench's Stage is ▶")
-t.ok(pg.locator(".wtname small").inner_text().strip().lower() == "work bench" and "Pub night" in pg.locator(".wtname h1").inner_text(), "a show opens on the Work Bench, named over the show's name")
+t.ok(pg.locator('main .wtrow2 button.playb[aria-label="Stage"] svg[data-icon="play"]').count() == 1, "the Work Bench's Stage is ▶")
+t.ok("Pub night" in pg.locator(".wtname h1").inner_text(), "a show opens on the Work Bench, named over the show's name")
 pg.locator('button[aria-label="Back to Set Builder"]').click(); pg.wait_for_timeout(300)
 t.ok(pg.locator(box).count() == 1, "‹ on the Work Bench goes back to Set Builder")
 # Stage: back is ‹ alone too

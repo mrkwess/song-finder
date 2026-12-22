@@ -27,8 +27,8 @@ t.ok(bar.count() == 1 and not bar.is_visible(), "no bar before anything is picke
 pick("e4", "e0")
 t.ok(bar.count() == 1 and bar.is_visible() and "Move to" in bar.inner_text(), "a pick brings the bar")
 if bar.is_visible():
-    a, s = bar.bounding_box(), pg.locator("#status").bounding_box(); low = max(pg.locator("#wt .boxb").nth(i).bounding_box()["y"] + pg.locator("#wt .boxb").nth(i).bounding_box()["height"] for i in range(2))
-    t.ok(a["y"] + a["height"] <= s["y"] + 1 and low <= a["y"] + 1, "the bar sits above the status line and covers no list", (low, a, s["y"]))
+    a, s = bar.bounding_box(), {"y": 760}; low = max(pg.locator("#wt .boxb").nth(i).bounding_box()["y"] + pg.locator("#wt .boxb").nth(i).bounding_box()["height"] for i in range(2))
+    t.ok(a["y"] + a["height"] <= s["y"] + 1 and low <= a["y"] + 1, "the bar sits at the foot of the screen and covers no list", (low, a, s["y"]))
 act("Move to")
 heads = pg.locator("dialog[open] .row b").all_inner_texts()
 t.ok(heads[:2] == ["Set 1 · 11:30", "Set 2 · 7:00"], "each set shows its time", heads)

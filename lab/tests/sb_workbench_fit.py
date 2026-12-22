@@ -7,7 +7,7 @@ db["Slots"] += [{"Show ID": "sh-a", "Set": "2", "Pos": str(p), "Entry ID": ""} f
 t = T(path="/setlist/?wt", view={"v": "show", "id": "sh-a"}, db=db); pg = t.pg
 pg.evaluate("localStorage.setItem('split.show:sh-a', JSON.stringify({left:'stage', right:'set:2'}))"); pg.reload(); pg.wait_for_timeout(500)
 lines = lambda sel: pg.locator(sel).evaluate("e => { const lh = parseFloat(getComputedStyle(e).lineHeight) || parseFloat(getComputedStyle(e).fontSize) * 1.3; return Math.round(e.getBoundingClientRect().height / lh); }")
-t.ok(lines(".showstat") == 1 and "190:00" in pg.locator(".showstat").inner_text() and "×" in pg.locator(".showstat").inner_text(), "the status line is one line: date start · music of length · breaks", pg.locator(".showstat").inner_text())
+t.ok(pg.locator(".showstat").evaluate("e => new Set([...e.children].map(c => Math.round(c.getBoundingClientRect().bottom / 6))).size === 1") and "65:30" in pg.locator(".showstat").inner_text() and "2 ×" in pg.locator(".showstat").inner_text(), "the status line is one line: date · music · breaks", pg.locator(".showstat").inner_text())
 t.ok(pg.locator(".showstat").evaluate("e => e.scrollWidth <= e.clientWidth + 1"), "and nothing on it is cut off on a phone")
 for side in ("left", "right"):
     sel = f'#wt .laycols > [data-side="{side}"] > .boxh .boxs'
