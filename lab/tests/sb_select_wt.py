@@ -81,18 +81,8 @@ tap(SONG(R, "e2") + " .t")
 t.ok(cs(R) == "some" and cs(L) == "some", "picking a row updates the title checkboxes of every list that holds it")
 tap(f'{L} .boxh .boxpick', 8); tap(f'{L} .boxh .boxpick', 8)
 t.ok(cs(L) == "none" and picked() == "", "Staging's title checkbox: all, then none (placed songs are in Staging, so clearing it clears them everywhere)", (cs(L), picked()))
-tap(f'{R} .boxm', 10)
-items = pg.evaluate("[...document.querySelectorAll('.boxpop button')].map(b => b.textContent)")
-t.ok(items and not any("Pick all" in i or "Clear picks" in i for i in items), "no Pick all items left in the column menus", items)
-pg.keyboard.press("Escape"); pg.wait_for_timeout(200)
+t.ok(pg.locator("#wt .boxm").count() == 0, "no ⋯ on the columns (release 62)")
 tap(SONG(L, "e4") + " .t"); tap(SONG(R, "e3") + " .t")
-
-# the old Select and this one don't run at once
-tap(f'{L} .boxm', 10); pg.locator(".boxpop button", has_text="Select songs").click(); pg.wait_for_timeout(400)
-t.ok(not pg.evaluate("WSEL.on") and pg.evaluate("SSEL.on") and pg.locator(".selbar.inbox").count() == 1 and pg.locator(SEL).inner_text() != "Done", "the box's own Select turns this mode off", pg.evaluate("[WSEL.on, SSEL.on]"))
-pg.locator(".selbar.inbox button", has_text="Done").click(); pg.wait_for_timeout(300)
-tap(SEL, 10)
-t.ok(pg.evaluate("WSEL.on && !SSEL.on"), "and this one turns the old one off")
 
 # Done leaves; nothing stays picked
 tap(SONG(L, "e4") + " .t"); tap(SEL, 10)

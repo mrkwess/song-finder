@@ -51,27 +51,19 @@ drag('#wt .laytab[data-pane="stage"]', f"{R} .boxb")
 t.ok(sides() == ["set:2", "stage"], "Staging's tab dropped on the right column: it's there", sides())
 pg.reload(); pg.wait_for_timeout(400)
 t.ok(sides() == ["set:2", "stage"], "remembered per show after a reload", sides())
-# the set's ⋯: Move right; the columns follow their sets to their new numbers
-pg.locator(f"{L} > .boxh .boxm").click(); pg.click('.boxpop >> text="Move left"'); pg.wait_for_timeout(300)
+# reorder (the drag itself is sb_tabs_wt.py): the columns follow their sets to their new numbers
+pg.evaluate("moveSets('sh-a', [2], -1)"); pg.wait_for_timeout(300)
 t.ok(sides() == ["set:1", "stage"] and "Set 2" in pg.locator(f"{L} > .boxh b").inner_text() and pg.locator(f"{L} > .boxh .boxmark").inner_text() == "1",
-     "⋯ → Move left: the set is first now (circled 1), keeps its name, and stays in its column", (sides(), pg.locator(f"{L} > .boxh b").inner_text()))
-# Select inside a column
-pg.locator(f"{R} > .boxh .boxm").click(); pg.click('.boxpop >> text="Select songs"'); pg.wait_for_timeout(250)
-t.ok(pg.locator(f"{R} .selbar.inbox").count() == 1, "Staging ⋯ → Select songs: its bar is inside the column")
-# a tapped row shows it's selected: the picked look, not only the class (Dec 16: rows were marked but looked the same)
+     "the set moved first (circled 1), keeps its name, and stays in its column", (sides(), pg.locator(f"{L} > .boxh b").inner_text()))
+# select mode shades a tapped row: the picked look, not only the class (Dec 16: rows were marked but looked the same)
+pg.locator(".wselb").tap(); pg.wait_for_timeout(300)
 k0 = pg.locator(f"{R} [data-drag]").first.get_attribute("data-key"); tap(SONG(R, k0))
 look = pg.evaluate(f"""(() => {{ const rs = [...document.querySelectorAll('{R} [data-drag]')], p = rs.find(r => r.classList.contains('picked')), q = rs.find(r => !r.classList.contains('picked'));
   return p && q ? [getComputedStyle(p).backgroundColor, getComputedStyle(q).backgroundColor, getComputedStyle(p).boxShadow] : null; }})()""")
 t.ok(look and look[0] != look[1] and "inset" in look[2], "a selected row is shaded with a bar; the others aren't", look)
-pg.click(f'{R} .selbar >> text="Done"'); pg.wait_for_timeout(200)
+pg.locator(".wselb").tap(); pg.wait_for_timeout(300)
 t.ok(pg.evaluate("Gestures && document.querySelector('#wt .laytab') && getComputedStyle(document.querySelector('#wt .laytab')).touchAction") == "pan-x", "tabs keep their sideways scroll (pan-x)")
-# menus float in front (box.js, Dec 15 evening): each column's ⋯ menu is whole on screen and its left edge is the menu, not what's under it
-for side in (L, R):
-    pg.locator(f"{side} > .boxh .boxm").click(); pg.wait_for_timeout(150)
-    seen = pg.evaluate("""() => { const m = document.querySelector('.boxpop'), r = m.getBoundingClientRect(), b = m.querySelector('button').getBoundingClientRect();
-      const hit = document.elementFromPoint(r.left + 6, b.top + b.height / 2); return { inside: r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight, hit: !!(hit && m.contains(hit)) }; }""")
-    t.ok(seen["inside"] and seen["hit"], f"{'left' if side == L else 'right'} column's menu: whole on screen and not clipped by its column", seen)
-    pg.keyboard.press("Escape"); pg.wait_for_timeout(100)
+t.ok(pg.locator("#wt .boxm, #wt .wfit").count() == 0, "no ⋯ and no fit line on the columns (release 62)")
 t.ok(t.screen_ok(), "nothing reads undefined or NaN")
 # without ?wt the page is the old one
 pg.goto("http://localhost:8765/setlist/"); pg.wait_for_timeout(400)

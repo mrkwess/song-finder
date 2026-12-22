@@ -1,4 +1,4 @@
-# Rename in place behind ?wt (Dec 16, Yes #8): the show's title on the Work Bench, a set from its ⋯ (in its column header, no dialog),
+# Rename in place behind ?wt (Dec 16, Yes #8): the show's title on the Work Bench, a set by holding its column's title (no dialog),
 # a template from its ✎ in New show. Enter saves, leaving the box saves, Esc cancels. Without ?wt the dialogs stay.
 from harness import T, seed_db
 db = seed_db(); db["Shows"].append({"Show ID": "tp-1", "Name": "Pub 3x45", "Type": "template", "Gap (sec)": "30"})
@@ -16,10 +16,10 @@ pg.locator(".wtname h1").click(); pg.keyboard.type("zzz"); pg.keyboard.press("Es
 t.ok(name("sh-a") == "Friday pub" and pg.locator(inp).count() == 0, "Esc cancels")
 pg.locator(".wtname h1").click(); pg.keyboard.press("Control+a"); pg.keyboard.type("Friday pub 2"); pg.locator(".wtname small").click(); pg.wait_for_timeout(300)
 t.ok(name("sh-a") == "Friday pub 2", "leaving the box saves", name("sh-a"))
-# a set, from its ⋯, in its column header
+# a set: hold its column's title and let go (release 62: the column ⋯ is gone)
 R = '#wt .laycols > [data-side="right"]'
-pg.locator(f"{R} > .boxh .boxm").click(); pg.click('.boxpop >> text="Rename…"'); pg.wait_for_timeout(200)
-t.ok(pg.locator(f"{R} > .boxh {inp}").count() == 1 and not pg.evaluate("document.getElementById('dlg').open"), "⋯ → Rename… edits the name in the column's header, no dialog")
+h = pg.locator(f"{R} > .boxh .boxt").bounding_box(); t.touch("touchStart", h["x"] + 20, h["y"] + h["height"] / 2); pg.wait_for_timeout(450); t.touch("touchEnd"); pg.wait_for_timeout(300)
+t.ok(pg.locator(f"{R} > .boxh {inp}").count() == 1 and not pg.evaluate("document.getElementById('dlg').open"), "hold and let go renames in the column's header, no dialog")
 b = pg.locator(f"{R} > .boxh {inp}").bounding_box(); t.touch("touchStart", b["x"] + 20, b["y"] + b["height"] / 2); pg.wait_for_timeout(40); t.touch("touchEnd"); pg.wait_for_timeout(250)
 t.ok(pg.locator(f"{R} > .boxh {inp}").count() == 1 and pg.locator(f"{R}").count() == 1, "a tap inside the box keeps editing; the column stays")
 pg.keyboard.press("Control+a"); pg.keyboard.type("Opener"); pg.keyboard.press("Enter"); pg.wait_for_timeout(400)

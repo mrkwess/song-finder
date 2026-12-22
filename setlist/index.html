@@ -127,7 +127,6 @@ body.wt{height:100dvh;overflow:hidden;display:flex;flex-direction:column}body.wt
 .wchk{flex:none;width:22px;height:22px;margin-left:4px;border:2px solid var(--mut);border-radius:5px;background:var(--s);box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;color:#fff;font-size:14px;font-weight:700;line-height:1}.wrow.picked .wchk{background:var(--acc);border-color:var(--acc)}.wrow.picked .wchk::after{content:"✓"}
 .boxpick[data-s=some]{border-color:var(--acc);color:var(--acc);background:var(--s)}.boxpick:disabled{opacity:.35}
 .wrow.empty .t b{font-weight:400;font-style:italic;color:var(--mut)}.wrow.inset .t b{opacity:.65;font-weight:500}.wrow.opt .t b::after{content:" (opt)";font-weight:400;color:var(--mut)}
-.wfit{font-size:12px;color:var(--mut);padding:6px 2px 4px;border-bottom:1px solid var(--line);margin-bottom:2px}.wfit .over{font-size:12px}
 .fitline{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:14px;margin:4px 0 2px}
 .playb{font-size:20px;line-height:1;display:inline-flex;align-items:center;justify-content:center;min-width:48px}.playb .ico{fill:currentColor}
 /* the Shortlist's own colours on the Work Bench (Dec 15 evening): warm amber, so it never reads as a set (sets stay teal) */
@@ -147,9 +146,9 @@ dialog.nox>.dlgx{display:none}.pbar{display:flex;align-items:center;gap:8px}.pba
 .sname{display:flex;align-items:center;gap:4px;flex:1;min-width:0}.sname input{flex:1;min-width:0;font-weight:700}
 .laytabs input.inplace{width:8em;height:34px;flex:none}
 /* a column header with ＋ (step 3): the buttons sit on the name's line, so the status line keeps the full width */
-.box.column>.boxh:has(>.boxadd)>.boxt{width:100%;padding-right:2px}.box.column>.boxh:has(>.boxadd)>.boxt b{margin-right:58px}.box.column>.boxh:has(>.boxadd):has(>.boxw)>.boxt b{margin-right:86px}
-.box.column>.boxh>.boxadd,.box.column>.boxh:has(>.boxadd)>.boxm,.box.column>.boxh:has(>.boxadd)>.boxw{position:absolute;top:0;height:30px;min-height:30px;width:28px;padding:0}
-.box.column>.boxh:has(>.boxadd)>.boxm{right:1px}.box.column>.boxh>.boxadd{right:30px}.box.column>.boxh:has(>.boxadd)>.boxw{right:59px}
+.box.column>.boxh:has(>.boxadd)>.boxt{width:100%;padding-right:2px}.box.column>.boxh:has(>.boxadd)>.boxt b{margin-right:30px}.box.column>.boxh:has(>.boxadd):has(>.boxw)>.boxt b{margin-right:58px}
+.box.column>.boxh:has(>.boxadd)>.boxadd,.box.column>.boxh:has(>.boxadd)>.boxw{position:absolute;top:0;height:30px;min-height:30px;width:28px;padding:0}
+.box.column>.boxh>.boxadd{right:1px}.box.column>.boxh:has(>.boxadd)>.boxw{right:30px}
 /* Select mode's actions (release 58): a bar at the foot once something is picked; the lists make room for it */
 .wselbar[hidden]{display:none}.wselbar{bottom:var(--sheet-bottom,46px);justify-content:space-around;flex-wrap:nowrap}.wselbar button{flex:1;white-space:nowrap}
 body.wt.wsbar main#app{padding-bottom:calc(var(--sheet-bottom,0px) + 62px)}body.wsbar .undo{bottom:calc(var(--sheet-bottom,46px) + 66px + env(safe-area-inset-bottom))}
@@ -159,14 +158,14 @@ body.wt.wsbar main#app{padding-bottom:calc(var(--sheet-bottom,0px) + 62px)}body.
 <dialog id="dlg" autofocus tabindex="-1"></dialog>
 <!-- ?v= is the release number, the same as the cache name in sw.js (setbuilder-vNN): a new number means new file addresses,
      so no cache can serve an old copy. Bump both on every change (lab/tests/sw_fresh.py checks they match). -->
-<script src="../filter.js?v=61"></script>
-<script src="../gestures.js?v=61"></script>
-<script src="../roller.js?v=61"></script>
-<script src="../box.js?v=61"></script>
-<script src="../layout.js?v=61"></script>
-<script src="../icons.js?v=61"></script>
-<script src="../tempo.js?v=61"></script>
-<script src="../select.js?v=61"></script>
+<script src="../filter.js?v=62"></script>
+<script src="../gestures.js?v=62"></script>
+<script src="../roller.js?v=62"></script>
+<script src="../box.js?v=62"></script>
+<script src="../layout.js?v=62"></script>
+<script src="../icons.js?v=62"></script>
+<script src="../tempo.js?v=62"></script>
+<script src="../select.js?v=62"></script>
 <script>
 "use strict";
 /* ======================================================================================================
@@ -818,7 +817,7 @@ function addSetTo(id){ const gap = num((showOf(id) || {})["Gap (sec)"], 30);
    Tabs on top (Staging, then each set by name with its place circled, then "+"); two columns: the left stays put, the
    right shows the tapped tab; hold a tab or a column's header and drop it on a column; a tap on a header closes that
    column and the next tab not showing takes its place (layout.js split; which tab sits where is view state, per show).
-   Each column is a box (box.js column): name · status · ⚠ · ⋯ on top, its list scrolls. Rows are compact: title and
+   Each column is a box (box.js column): name · status · ⚠ · ＋ on top, its list scrolls. Rows are compact: title and
    time, one short line (↑↓, the C L R D dots and staging's ✕ are gone: drag reorders, swipe left and Select remove).
    Songs drag between columns and onto tabs with the same aim / drop as the old page (.drop zones, set headers). */
 const WT = () => new URLSearchParams(location.search).has("wt");
@@ -835,7 +834,6 @@ function worktable(app, id, sets, tot, gap){ const scope = "show:" + id, host = 
   const chk = () => el("span", { class:"wchk", "aria-hidden":"true" });   // a song's checkbox while picking
   function stageCol(side){
     return Box.make({ scope, id:"stage", profile:"column", name:SLW("Staging"), add:WSEL.on || SSEL.on ? null : { label:"Add songs to the shortlist", run:() => songPicker(id) }, lead:WSEL.on ? colCheck(id, "stage", SLW("Staging")) : null, status:`${plural(pool.length, "song")} · ${loose} unplaced`, onHeader:pickLeft(side),
-      menu:() => [{ label:"Add or remove songs…", run:() => addToStaging(id) }, { label:"Copy from a show…", run:() => copyStaging(id) }, { label:"Select songs", run:() => startSel(id, "stage") }],
       body:() => { const rows = pool.slice().sort((a, b) => (where.get(a.key).length > 0) - (where.get(b.key).length > 0) || (parseFloat(b.d.Energy) || 0) - (parseFloat(a.d.Energy) || 0) || a.title.localeCompare(b.title));
         const zone = el("div", { class:"drop", "data-set":0 });
         if (!rows.length) zone.append(el("p", { class:"mut droptip" }, "No songs yet: tap ＋, or drop one from a set here."));
@@ -845,20 +843,12 @@ function worktable(app, id, sets, tot, gap){ const scope = "show:" + id, host = 
             el("div", { class:"t tap", onclick:() => go({ v:"song", key:sg.key, from:{ v:"show", id } }) }, el("b", null, sg.title),
               el("small", null, songTime(sg.key, gap).label, p.length ? el("span", { class:"setmark" }, " · " + placeLabel(p)) : null)))); }
         return zone; } }); }
-  function setCol(no, side){ const st = sets.find(x => +x.Set === no), list = slotsOf(id, no), t = tot[sets.indexOf(st)], target = num(st["Target (min)"], 0), flex = num(st["Flex (min)"], 0);
-    const filled = list.filter(x => x["Entry ID"]).length, I = iss.get(no), [cls, txt] = verdict(t.total, target, flex);
-    const want = target ? fitCount(id, no, target, gap) : list.length, more = want - filled, empty = list.length - filled;
-    const fitLabel = want !== list.length ? `Fit: ${empty > more ? "remove " + plural(empty - Math.max(0, more), "empty slot") : "add " + plural(more - empty, "slot")}` : null;
-    const k = sets.indexOf(st);
+  function setCol(no, side){ const st = sets.find(x => +x.Set === no), list = slotsOf(id, no), t = tot[sets.indexOf(st)], target = num(st["Target (min)"], 0);
+    const filled = list.filter(x => x["Entry ID"]).length, I = iss.get(no);
     return Box.make({ scope, id:"set:" + no, profile:"column", mark:no, name:setName(id, no), add:WSEL.on || SSEL.on ? null : { label:`Add songs to ${setName(id, no)}`, run:() => songPicker(id, no) }, lead:WSEL.on ? colCheck(id, "set:" + no, setName(id, no)) : null, attrs:{ "data-setbox":no }, onHeader:pickLeft(side),
       status:`${filled}/${list.length} · ${mmss(t.total)}${target ? "/" + target : ""}`,   // short, so it stays on one line in a phone column (Dec 15 evening)
       warn:{ n:I.warn.length, label:`${setName(id, no)}: ${plural(I.warn.length, "thing")} to check`, run:() => issuesDlg(id, no) },
-      menu:() => [{ label:"Add or remove songs…", run:() => setPicker(id, no) }, { label:"Select slots", run:() => startSel(id, "set:" + no) },
-        { label:"Add an empty slot", run:() => targetSlot(id, no, null) }, ...(fitLabel ? [{ label:fitLabel, run:() => setSlots(id, no, want, `${setName(id, no)}: fitted to ${want} slots`) }] : []),
-        { label:"Move left", sep:true, run:() => k > 0 ? moveSets(id, [no], -1) : toast("Already first") }, { label:"Move right", run:() => k < sets.length - 1 ? moveSets(id, [no], 1) : toast("Already last") },
-        { label:"Rename…", run:() => renameSet(id, no) }, { label:"Length and slots…", run:() => setupDlg(id, no) },
-        { label:"Delete set", tone:"bad", sep:true, run:() => deleteSets(id, [no]) }],
-      body:() => [el("div", { class:"wfit" }, el("span", { class:cls }, txt), flex === 0 ? " · strict" : "", target && filled ? ` · ${fitLabel ? fitLabel.slice(5) : "slots fit"}` : ""),
+      body:() => [
         el("div", { class:"drop", "data-set":no }, list.map((x, i) => { const sg = BYKEY.get(x["Entry ID"]);
           return el("div", { class:"wrow" + (sg ? "" : " empty") + (x.Optional === "yes" ? " opt" : "") + (sg && WSEL.has(sg.key) ? " picked" : ""), "data-drag":"slot", "data-set":no, "data-pos":x.Pos, "data-key":x["Entry ID"] || "" }, WSEL.on && sg ? chk() : null, el("span", { class:"n" }, i + 1),
             el("div", { class:"t tap", onclick:() => slotMenu(id, no, x) }, el("b", null, sg ? sg.title : "Empty slot"), sg ? el("small", null, [songTime(sg.key, gap).label, x["Key here"] ? "in " + x["Key here"] : sg.d.Key].filter(Boolean).join(" · ")) : null)); }),
