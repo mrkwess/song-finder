@@ -1,6 +1,6 @@
 // Keeps the set builder page on the device so it opens with no signal. Network first, so updates arrive when there is one.
 // Its scope is this folder only: Song finder at the site's root is not affected.
-const C = "setbuilder-v56", V = C.split("-v")[1], FILES = ["./", "./index.html", "./manifest.json", ...["filter", "gestures", "roller", "box", "layout", "icons", "tempo", "select"].map(f => `../${f}.js?v=${V}`)];   // filter.js is shared with Song finder
+const C = "setbuilder-v57", V = C.split("-v")[1], FILES = ["./", "./index.html", "./manifest.json", ...["filter", "gestures", "roller", "box", "layout", "icons", "tempo", "select"].map(f => `../${f}.js?v=${V}`)];   // filter.js is shared with Song finder
 self.addEventListener("install", e => { e.waitUntil(caches.open(C).then(c => c.addAll(FILES)).then(() => self.skipWaiting())); });
 self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith("setbuilder-") && k !== C).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener("fetch", e => {

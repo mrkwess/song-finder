@@ -142,6 +142,7 @@ dialog.nox>.dlgx{display:none}.pbar{display:flex;align-items:center;gap:8px}.pba
 .picker>.sfrow{margin-top:10px;display:flex;flex-direction:row}.picker>.sfrow input{flex:1;min-width:0}.picker .list{flex:1 1 0}.plist h3{font-size:13px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em;margin:14px 0 2px}
 .phead{display:flex;align-items:baseline;justify-content:space-between;gap:8px}.prow{align-items:center}.pcb{width:24px;height:24px;flex:none;border:2px solid var(--line);border-radius:6px;display:grid;place-items:center;font-size:13px;font-weight:700}
 .prow.picked .pcb{background:var(--acc);border-color:var(--acc);color:#fff}.overtag[hidden]{display:none}.prow .overtag{margin-left:6px}
+.prow.taken{opacity:.45}
 .srcsw{display:flex;margin-top:10px}.srcsw[hidden]{display:none}.srcsw button{flex:1}
 .sname{display:flex;align-items:center;gap:4px;flex:1;min-width:0}.sname input{flex:1;min-width:0;font-weight:700}
 .laytabs input.inplace{width:8em;height:34px;flex:none}
@@ -154,14 +155,14 @@ dialog.nox>.dlgx{display:none}.pbar{display:flex;align-items:center;gap:8px}.pba
 <dialog id="dlg" autofocus tabindex="-1"></dialog>
 <!-- ?v= is the release number, the same as the cache name in sw.js (setbuilder-vNN): a new number means new file addresses,
      so no cache can serve an old copy. Bump both on every change (lab/tests/sw_fresh.py checks they match). -->
-<script src="../filter.js?v=56"></script>
-<script src="../gestures.js?v=56"></script>
-<script src="../roller.js?v=56"></script>
-<script src="../box.js?v=56"></script>
-<script src="../layout.js?v=56"></script>
-<script src="../icons.js?v=56"></script>
-<script src="../tempo.js?v=56"></script>
-<script src="../select.js?v=56"></script>
+<script src="../filter.js?v=57"></script>
+<script src="../gestures.js?v=57"></script>
+<script src="../roller.js?v=57"></script>
+<script src="../box.js?v=57"></script>
+<script src="../layout.js?v=57"></script>
+<script src="../icons.js?v=57"></script>
+<script src="../tempo.js?v=57"></script>
+<script src="../select.js?v=57"></script>
 <script>
 "use strict";
 /* ======================================================================================================
@@ -1235,7 +1236,7 @@ function songPicker(id, no, slot){
   const paint = () => {
     addb.textContent = sel.length ? "Add " + sel.length : "Add"; addb.disabled = !sel.length;
     const empty = no ? empties() : 0;
-    for (const r of box.querySelectorAll("[data-k]")){ const i = sel.indexOf(r.dataset.k); r.classList.toggle("picked", i >= 0); r.setAttribute("aria-checked", String(i >= 0));
+    for (const r of box.querySelectorAll("[data-k]:not(.taken)")){ const i = sel.indexOf(r.dataset.k); r.classList.toggle("picked", i >= 0); r.setAttribute("aria-checked", String(i >= 0));
       r.querySelector(".pcb").textContent = i < 0 ? "" : no ? i + 1 : "✓"; const o = r.querySelector(".overtag"); if (o) o.hidden = !no || i < empty || i < 0; }
     if (!no) return;
     let total = setTotals(id, no).total; sel.forEach((k, i) => { total += songTime(k, gap).s - (i < empty ? GUESS + gap : 0); });
@@ -1248,6 +1249,9 @@ function songPicker(id, no, slot){
     el("span", { class:"pcb", "aria-hidden":"true" }),
     el("div", { class:"t" }, el("b", null, s.title, no ? el("span", { class:"overtag", hidden:true }, "Over") : null),
       el("small", null, [songTime(s.key, gap).label, s.d.Key, note].filter(Boolean).join(" · ")), also ? alsoNote(also) : null));
+  const takenRow = (s, where) => el("div", { class:"row prow taken", role:"checkbox", "aria-checked":"false", "aria-disabled":"true", "data-k":s.key },
+    el("span", { class:"pcb", "aria-hidden":"true" }),
+    el("div", { class:"t" }, el("b", null, s.title), el("small", null, [songTime(s.key, gap).label, s.d.Key, where].filter(Boolean).join(" · "))));
   const addSel = () => { if (!sel.length) return false;
     const keys = [...sel], name = no ? setName(id, no) : "";
     editIndex(id, (S, L) => { for (const k of keys){ if (!no) toStaging(L, k); else { unplace(L, k, no); intoSet(L, no, k, slot ? +slot.Pos : null); } } },
@@ -1255,21 +1259,24 @@ function songPicker(id, no, slot){
     sel.length = 0; return true; };
   const save = () => { closeDlg(); addSel(); };
   addb.addEventListener("click", save);
-  let n = 0, shown = [], src = no && [...inShow].some(k => !inSet.has(k) && BYKEY.has(k)) ? "show" : "master";   // a set starts on the show's songs while any are left
+  let n = 0, shown = [], src = no && [...inShow].some(k => !placesOf(id, k).length && BYKEY.has(k)) ? "show" : "master";   // a set starts on the show's songs while any are left
   const srcsw = el("span", { class:"seg srcsw", role:"group", "aria-label":"Songs from", hidden:!no });
   const allb = () => el("button", { type:"button", class:"lk", onclick:() => { for (const s of shown) if (!sel.includes(s.key)) sel.push(s.key); paint(); } }, "Pick all shown");
   const draw = async () => { const me = ++n, res = await pickSongs(q.value, fc.ui); if (me !== n) return;
     const found = new Set(res.map(s => s.key));
-    // the show's songs (for a set): those not in a set yet first; from an empty slot, closest to its flow target first
-    const mine = no ? [...inShow].filter(k => !inSet.has(k) && found.has(k)).map(k => BYKEY.get(k)).filter(Boolean)
-      .sort((a, b) => (slot ? fit(a, slot) - fit(b, slot) : 0) || (placesOf(id, a.key).length > 0) - (placesOf(id, b.key).length > 0) || a.title.localeCompare(b.title)) : [];
+    // the show's songs (for a set): free ones first (from an empty slot, closest to its flow target first), then the ones
+    // already in a set, greyed and unpickable (Dec 22, Yes); moving a song between sets is a drag
+    const taken = k => placesOf(id, k).length > 0;
+    const mine = no ? [...inShow].filter(k => found.has(k)).map(k => BYKEY.get(k)).filter(Boolean)
+      .sort((a, b) => taken(a.key) - taken(b.key) || (slot ? fit(a, slot) - fit(b, slot) : 0) || a.title.localeCompare(b.title)) : [];
+    const free = mine.filter(s => !taken(s.key));
     const rest = res.filter(s => !inShow.has(s.key)), fromShow = src === "show", list = fromShow ? mine : rest;
-    srcsw.replaceChildren(...(no ? [["show", "This show", mine.length], ["master", "Master list", rest.length]] : []).map(([v, name, count]) =>
+    srcsw.replaceChildren(...(no ? [["show", "This show", free.length], ["master", "Master list", rest.length]] : []).map(([v, name, count]) =>
       el("button", { type:"button", class:src === v ? "on" : "", "data-src":v, "aria-pressed":String(src === v), onclick:() => { if (src !== v){ src = v; box.scrollTop = 0; draw(); } } }, `${name} ${count}`)));
-    shown = fromShow ? mine : rest.slice(0, 200);
+    shown = fromShow ? free : rest.slice(0, 200);
     box.replaceChildren();
-    if (list.length){ box.append(el("div", { class:"phead" }, el("span", { style:"flex:1" }), allb()));
-      if (fromShow) for (const s of mine){ const p = placesOf(id, s.key); box.append(row(s, p.length ? "in " + placeLabel(p) + ", picking moves it" : "")); }
+    if (list.length){ if (shown.length) box.append(el("div", { class:"phead" }, el("span", { style:"flex:1" }), allb()));
+      if (fromShow) for (const s of mine){ const p = placesOf(id, s.key); box.append(p.length ? takenRow(s, "in " + placeLabel(p)) : row(s, "")); }
       else { if (rest.length > 200) box.append(el("p", { class:"mut" }, `${rest.length} songs, first 200 shown: search to narrow.`));
         paintRows(box, rest, (s, also) => row(s, s.writers, also), 200, draw); } }
     else box.append(el("p", { class:"mut" }, q.value || Filter.count(FQ, FIELDS) ? "Nothing matches." : "Nothing left to add."));
