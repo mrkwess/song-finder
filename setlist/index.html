@@ -150,19 +150,23 @@ dialog.nox>.dlgx{display:none}.pbar{display:flex;align-items:center;gap:8px}.pba
 .box.column>.boxh:has(>.boxadd)>.boxt{width:100%;padding-right:2px}.box.column>.boxh:has(>.boxadd)>.boxt b{margin-right:58px}.box.column>.boxh:has(>.boxadd):has(>.boxw)>.boxt b{margin-right:86px}
 .box.column>.boxh>.boxadd,.box.column>.boxh:has(>.boxadd)>.boxm,.box.column>.boxh:has(>.boxadd)>.boxw{position:absolute;top:0;height:30px;min-height:30px;width:28px;padding:0}
 .box.column>.boxh:has(>.boxadd)>.boxm{right:1px}.box.column>.boxh>.boxadd{right:30px}.box.column>.boxh:has(>.boxadd)>.boxw{right:59px}
+/* Select mode's actions (release 58): a bar at the foot once something is picked; the lists make room for it */
+.wselbar[hidden]{display:none}.wselbar{bottom:var(--sheet-bottom,46px);justify-content:space-around;flex-wrap:nowrap}.wselbar button{flex:1;white-space:nowrap}
+body.wt.wsbar main#app{padding-bottom:calc(var(--sheet-bottom,0px) + 62px)}body.wsbar .undo{bottom:calc(var(--sheet-bottom,46px) + 66px + env(safe-area-inset-bottom))}
+.row.tap.cant{opacity:.45;pointer-events:none}
 </style></head><body><nav class="apps" aria-label="Switch app"><a href="../">Song finder</a><b aria-current="page">Set builder</b></nav><main id="app"></main>
-<div id="sselbar" class="sselbar" hidden></div><div id="undo" class="undo" hidden role="status"></div><div id="status"><span id="stx">Starting…</span><span style="flex:1"></span><button class="sm" id="syncb" type="button">Sync now</button></div>
+<div id="sselbar" class="sselbar" hidden></div><div id="wselbar" class="sselbar wselbar" hidden></div><div id="undo" class="undo" hidden role="status"></div><div id="status"><span id="stx">Starting…</span><span style="flex:1"></span><button class="sm" id="syncb" type="button">Sync now</button></div>
 <dialog id="dlg" autofocus tabindex="-1"></dialog>
 <!-- ?v= is the release number, the same as the cache name in sw.js (setbuilder-vNN): a new number means new file addresses,
      so no cache can serve an old copy. Bump both on every change (lab/tests/sw_fresh.py checks they match). -->
-<script src="../filter.js?v=57"></script>
-<script src="../gestures.js?v=57"></script>
-<script src="../roller.js?v=57"></script>
-<script src="../box.js?v=57"></script>
-<script src="../layout.js?v=57"></script>
-<script src="../icons.js?v=57"></script>
-<script src="../tempo.js?v=57"></script>
-<script src="../select.js?v=57"></script>
+<script src="../filter.js?v=58"></script>
+<script src="../gestures.js?v=58"></script>
+<script src="../roller.js?v=58"></script>
+<script src="../box.js?v=58"></script>
+<script src="../layout.js?v=58"></script>
+<script src="../icons.js?v=58"></script>
+<script src="../tempo.js?v=58"></script>
+<script src="../select.js?v=58"></script>
 <script>
 "use strict";
 /* ======================================================================================================
@@ -933,11 +937,15 @@ function colCheck(id, key, name){ const b = el("button", { type:"button", class:
     onclick:() => { const ks = wselColKeys(id, key); ks.every(k => WSEL.has(k)) ? WSEL.remove(ks) : WSEL.add(ks); } }); paintColCheck(b, wselColKeys(id, key)); return b; }
 function wselOn(id){ if (SSEL.on){ SSEL.on = false; SSEL.box = null; SSEL.keys.clear(); } WSELID = id; WSEL.start(); render(); }
 function wselOff(){ WSEL.stop(); render(); }
-function paintWSel(){ const live = WSEL.on && WT() && view.v === "show"; document.body.classList.toggle("wselecting", live); if (!live) return;
+function paintWBar(live){ const bar = $("wselbar"), show = live && WSEL.count > 0; bar.hidden = !show; document.body.classList.toggle("wsbar", show); if (!show) return bar.replaceChildren();
+  const id = view.id, btn = (label, fn) => el("button", { type:"button", class:"sm", onclick:fn }, label);
+  bar.replaceChildren(btn("Move to ▸", () => moveDlg(id, WSEL.keys()))); }
+function paintWSel(){ const live = WSEL.on && WT() && view.v === "show"; document.body.classList.toggle("wselecting", live); if (!live) return paintWBar(false);
   WSEL.prune(poolOf(view.id));
   for (const r of document.querySelectorAll("#wt .wrow[data-key]")) r.classList.toggle("picked", !!r.dataset.key && WSEL.has(r.dataset.key));
   for (const b of document.querySelectorAll("#wt .boxpick[data-col]")) paintColCheck(b, wselColKeys(view.id, b.dataset.col));
-  const sub = document.querySelector(".wtname small"); if (sub) sub.textContent = WSEL.count ? WSEL.count + " picked" : "Pick songs"; }
+  const sub = document.querySelector(".wtname small"); if (sub) sub.textContent = WSEL.count ? WSEL.count + " picked" : "Pick songs";
+  paintWBar(true); }
 function wselTapInit(){ document.addEventListener("click", e => { if (!(WSEL.on && WT() && view.v === "show")) return; const r = e.target.closest && e.target.closest("#wt .wrow"); if (!r) return;
   e.stopPropagation(); e.preventDefault(); if (r.dataset.key) WSEL.toggle(r.dataset.key); }, true); }
 // Select lives in each box's ⋯ and picks that box's own children (notion 59); starting it opens the box
@@ -1002,11 +1010,16 @@ function moveSets(id, nos, d){ const order = setsOf(id).map(st => +st.Set).sort(
 function deleteSets(id, nos){ const songs = nos.reduce((a, no) => a + slotsOf(id, no).filter(x => x["Entry ID"]).length, 0);
   if (songs && !confirm(SLW(`Delete ${plural(nos.length, "set")}? ${plural(songs, "song")} in ${nos.length === 1 ? "it go" : "them go"} back to staging.`))) return;
   SSEL.keys.clear(); renumberSets(id, setsOf(id).map(st => +st.Set).sort((x, y) => x - y).filter(no => !nos.includes(no)), `Deleted ${plural(nos.length, "set")}`); }
-function moveDlg(id, keys){ const item = (label, hint, fn) => el("div", { class:"row tap", onclick:() => { closeDlg(); fn(); SSEL.keys.clear(); paintSel(); } }, el("div", { class:"t" }, el("b", null, label), el("small", null, hint)));
+function moveDlg(id, keys){ const w = WSEL.on;   // select mode (?wt) or a box's own Select; the old one's dialog is as it was
+  const item = (label, hint, fn, cant) => el("div", { class:"row tap" + (cant ? " cant" : ""), "aria-disabled":cant ? "true" : null, onclick:() => { if (cant) return; closeDlg(); fn(); SSEL.keys.clear(); paintSel(); if (w) WSEL.remove(keys); } }, el("div", { class:"t" }, el("b", null, label), el("small", null, hint)));
   dialog(el("div", null, el("div", { class:"top" }, el("h2", { style:"flex:1;margin:0" }, `Move ${plural(keys.length, "song")} to…`)),
     el("div", { class:"list" }, setsOf(id).map(st => { const no = +st.Set, free = slotsOf(id, no).filter(x => !x["Entry ID"]).length;
-      return item(setName(id, no), `${plural(slotsOf(id, no).filter(x => x["Entry ID"]).length, "song")}` + (free ? `, ${plural(free, "empty slot")} filled first` : "") + "; in the order you ticked",
-        () => editIndex(id, (S, L) => keys.forEach(k => { unplace(L, k, no); intoSet(L, no, k); }), `${plural(keys.length, "song")} into ${setName(id, no)}`)); })))); }
+      const there = w ? keys.filter(k => slotsOf(id, no).some(x => x["Entry ID"] === k)).length : 0, n = keys.length - there;
+      return item(setName(id, no), !n ? "already all here" : `${plural(slotsOf(id, no).filter(x => x["Entry ID"]).length, "song")}` + (there ? `, ${there} of these already there` : "") + (free ? `, ${plural(free, "empty slot")} filled first` : "") + "; in the order you ticked",
+        () => editIndex(id, (S, L) => keys.forEach(k => { unplace(L, k, no); intoSet(L, no, k); }), `${plural(n, "song")} into ${setName(id, no)}`), !n); }),
+      // one slot per pick, no padding (unlike "Add a set"); the usual 45 ± 5 target
+      w ? item("＋ New set", `${plural(keys.length, "slot")}, one for each, in the order you ticked`, () => { const name = newSetName(id); editIndex(id, (S, L) => { const no = S.reduce((a, x) => Math.max(a, +x.Set || 0), 0) + 1;
+        S.push({ Set:no, Name:name, "Target (min)":45, "Flex (min)":5 }); keys.forEach(k => { unplace(L, k, no); intoSet(L, no, k); }); }, `${plural(keys.length, "song")} into ${name}`); }) : null))); }
 function setCard(id, st, t, gap){
   const no = +st.Set, target = num(st["Target (min)"], 0);
   const list = slotsOf(id, no), iss = setIssues(id, no), filled = list.filter(x => x["Entry ID"]).length;
