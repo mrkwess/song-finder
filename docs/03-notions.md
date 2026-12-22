@@ -848,3 +848,11 @@ From the column picker (roller.js as a wheel), pickers everywhere behind `?wt`, 
 - **Came from:** Dec 21: the morning debrief was written this way, though two pages of the old chat were also read, which the commit mostly covered.
 - **Test:** Before opening an old chat, `git show` its docs commit.
 - **Pass if:** The record is written without paging the whole chat.
+
+## Notions from port step 3 (Dec 21, late night)
+
+### 112. Carry an open question in its own words
+- **Notion:** A pending question is quoted from where it was recorded, not rephrased from memory in the brief.
+- **Came from:** Dec 21: the brief turned "master list position in the picker" (where the section sits) into "each song's master list position"; Yes answered the wrong question.
+- **Test:** Before asking, compare the question with its recorded line.
+- **Pass if:** The answer settles the question that was recorded.
