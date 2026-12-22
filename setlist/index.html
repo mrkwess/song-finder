@@ -131,6 +131,7 @@ body.wt{height:100dvh;overflow:hidden;display:flex;flex-direction:column}body.wt
 .fitline{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:14px;margin:4px 0 2px}
 .playb{font-size:20px;line-height:1;display:inline-flex;align-items:center;justify-content:center;min-width:48px}.playb .ico{fill:currentColor}
 /* the Shortlist's own colours on the Work Bench (Dec 15 evening): warm amber, so it never reads as a set (sets stay teal) */
+#wt .laycols > [data-side="left"] > .boxh .boxt b{position:relative;padding-right:16px}#wt .laycols > [data-side="left"] > .boxh .boxt b::after{content:"▾";position:absolute;right:0;top:0;color:var(--mut)}
 #wt .laytab[data-pane="stage"],#wt .box[data-box="stage"]{--acc:#9a6418;--soft:#f7ebd5}#wt .box[data-box="stage"]>.boxh{background:#f7ebd5}
 .sres{display:inline-flex;gap:6px}body.stage .sresb{filter:brightness(1.6)}.sresb{font-size:22px;line-height:1;padding:8px;border-radius:10px;background:rgba(255,255,255,.08);border:1px solid currentColor;display:inline-flex}
 .reslab{display:inline-flex;align-items:center;gap:2px}.reslab .ico{font-size:18px}.sfrow{flex-wrap:nowrap}.sfrow input{flex:1;min-width:0}.fbtn:has(>.ico){font-size:20px;padding:8px 10px;line-height:1;display:inline-flex;align-items:center;gap:4px;flex:none}.icount{font-size:12px;font-weight:700}
@@ -141,14 +142,14 @@ body.wt{height:100dvh;overflow:hidden;display:flex;flex-direction:column}body.wt
 <dialog id="dlg" autofocus tabindex="-1"></dialog>
 <!-- ?v= is the release number, the same as the cache name in sw.js (setbuilder-vNN): a new number means new file addresses,
      so no cache can serve an old copy. Bump both on every change (lab/tests/sw_fresh.py checks they match). -->
-<script src="../filter.js?v=53"></script>
-<script src="../gestures.js?v=53"></script>
-<script src="../roller.js?v=53"></script>
-<script src="../box.js?v=53"></script>
-<script src="../layout.js?v=53"></script>
-<script src="../icons.js?v=53"></script>
-<script src="../tempo.js?v=53"></script>
-<script src="../select.js?v=53"></script>
+<script src="../filter.js?v=54"></script>
+<script src="../gestures.js?v=54"></script>
+<script src="../roller.js?v=54"></script>
+<script src="../box.js?v=54"></script>
+<script src="../layout.js?v=54"></script>
+<script src="../icons.js?v=54"></script>
+<script src="../tempo.js?v=54"></script>
+<script src="../select.js?v=54"></script>
 <script>
 "use strict";
 /* ======================================================================================================
@@ -805,10 +806,13 @@ function worktable(app, id, sets, tot, gap){ const scope = "show:" + id, host = 
   const pool = poolOf(id).map(k => BYKEY.get(k)).filter(Boolean), where = new Map(pool.map(sg => [sg.key, placesOf(id, sg.key)])), loose = pool.filter(sg => !where.get(sg.key).length).length;
   const iss = new Map(sets.map(st => [+st.Set, setIssues(id, +st.Set)]));
   const col = (k, side) => k === "stage" ? stageCol(side) : setCol(+k.slice(4), side);
-  const close = side => () => WTH && WTH.close(side);
+  // the left column's title opens a list of what it can show (▾); picking the right one's swaps them. The right column follows
+  // the tabs. (Release 54: a header tap no longer closes a column.)
+  const pickLeft = side => side !== "left" ? null : () => { const b = host.querySelector('.laycols > [data-side="left"] > .boxh .boxt'), v = WTH && WTH.sides(); if (!b || !v) return;
+    Box.menu(b, panes().map(p => ({ label:[p.lead || null, p.label + (p.key === v.left ? " ✓" : p.key === v.right ? " · swaps sides" : "")], run:() => WTH.show("left", p.key) }))); };
   const chk = () => el("span", { class:"wchk", "aria-hidden":"true" });   // a song's checkbox while picking
   function stageCol(side){
-    return Box.make({ scope, id:"stage", profile:"column", name:SLW("Staging"), lead:WSEL.on ? colCheck(id, "stage", SLW("Staging")) : null, status:`${plural(pool.length, "song")} · ${loose} unplaced`, onHeader:close(side),
+    return Box.make({ scope, id:"stage", profile:"column", name:SLW("Staging"), lead:WSEL.on ? colCheck(id, "stage", SLW("Staging")) : null, status:`${plural(pool.length, "song")} · ${loose} unplaced`, onHeader:pickLeft(side),
       menu:() => [{ label:"Add or remove songs…", run:() => addToStaging(id) }, { label:"Copy from a show…", run:() => copyStaging(id) }, { label:"Select songs", run:() => startSel(id, "stage") }],
       body:() => { const rows = pool.slice().sort((a, b) => (where.get(a.key).length > 0) - (where.get(b.key).length > 0) || (parseFloat(b.d.Energy) || 0) - (parseFloat(a.d.Energy) || 0) || a.title.localeCompare(b.title));
         const zone = el("div", { class:"drop", "data-set":0 });
@@ -824,7 +828,7 @@ function worktable(app, id, sets, tot, gap){ const scope = "show:" + id, host = 
     const want = target ? fitCount(id, no, target, gap) : list.length, more = want - filled, empty = list.length - filled;
     const fitLabel = want !== list.length ? `Fit: ${empty > more ? "remove " + plural(empty - Math.max(0, more), "empty slot") : "add " + plural(more - empty, "slot")}` : null;
     const k = sets.indexOf(st);
-    return Box.make({ scope, id:"set:" + no, profile:"column", mark:no, name:setName(id, no), lead:WSEL.on ? colCheck(id, "set:" + no, setName(id, no)) : null, attrs:{ "data-setbox":no }, onHeader:close(side),
+    return Box.make({ scope, id:"set:" + no, profile:"column", mark:no, name:setName(id, no), lead:WSEL.on ? colCheck(id, "set:" + no, setName(id, no)) : null, attrs:{ "data-setbox":no }, onHeader:pickLeft(side),
       status:`${filled}/${list.length} · ${mmss(t.total)}${target ? "/" + target : ""}`,   // short, so it stays on one line in a phone column (Dec 15 evening)
       warn:{ n:I.warn.length, label:`${setName(id, no)}: ${plural(I.warn.length, "thing")} to check`, run:() => issuesDlg(id, no) },
       menu:() => [{ label:"Add or remove songs…", run:() => setPicker(id, no) }, { label:"Select slots", run:() => startSel(id, "set:" + no) },
@@ -840,7 +844,7 @@ function worktable(app, id, sets, tot, gap){ const scope = "show:" + id, host = 
   const panes = () => [{ key:"stage", label:SLW("Staging"), small:loose }, ...sets.map(st => { const no = +st.Set, list = slotsOf(id, no);
     return { key:"set:" + no, label:setName(id, no), lead:Box.mark(no), small:`${list.filter(x => x["Entry ID"]).length}/${list.length}`, warn:iss.get(no).warn.length > 0 }; })];
   WTH = Layout.split(host, { scope, panes, render:col, first:{ left:"stage", right:sets.length ? "set:" + sets[0].Set : null },
-    onPinnedTap:() => toast("That one's on the left: hold another tab and drop it there to swap"),
+    onPinnedTap:() => toast("That one's on the left: tap its title to change it"),
     // drag a set's tab along the strip = the sets change order; Staging stays first
     reorder:{ movable:k => k.startsWith("set:"), move:(k, to) => { const no = +k.slice(4), order = sets.map(st => +st.Set).sort((x, y) => x - y);
       order.splice(order.indexOf(no), 1); order.splice(to, 0, no); renumberSets(id, order, `${setName(id, no)} moved to place ${to + 1}`); } },
