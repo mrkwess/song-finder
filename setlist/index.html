@@ -159,14 +159,14 @@ body.wt.wsbar main#app{padding-bottom:calc(var(--sheet-bottom,0px) + 62px)}body.
 <dialog id="dlg" autofocus tabindex="-1"></dialog>
 <!-- ?v= is the release number, the same as the cache name in sw.js (setbuilder-vNN): a new number means new file addresses,
      so no cache can serve an old copy. Bump both on every change (lab/tests/sw_fresh.py checks they match). -->
-<script src="../filter.js?v=60"></script>
-<script src="../gestures.js?v=60"></script>
-<script src="../roller.js?v=60"></script>
-<script src="../box.js?v=60"></script>
-<script src="../layout.js?v=60"></script>
-<script src="../icons.js?v=60"></script>
-<script src="../tempo.js?v=60"></script>
-<script src="../select.js?v=60"></script>
+<script src="../filter.js?v=61"></script>
+<script src="../gestures.js?v=61"></script>
+<script src="../roller.js?v=61"></script>
+<script src="../box.js?v=61"></script>
+<script src="../layout.js?v=61"></script>
+<script src="../icons.js?v=61"></script>
+<script src="../tempo.js?v=61"></script>
+<script src="../select.js?v=61"></script>
 <script>
 "use strict";
 /* ======================================================================================================
@@ -1015,7 +1015,7 @@ function moveDlg(id, keys){ const w = WSEL.on;   // select mode (?wt) or a box's
   dialog(el("div", null, el("div", { class:"top" }, el("h2", { style:"flex:1;margin:0" }, `Move ${plural(keys.length, "song")} to…`)),
     el("div", { class:"list" }, setsOf(id).map(st => { const no = +st.Set, free = slotsOf(id, no).filter(x => !x["Entry ID"]).length;
       const there = w ? keys.filter(k => slotsOf(id, no).some(x => x["Entry ID"] === k)).length : 0, n = keys.length - there;
-      return item(setName(id, no), !n ? "already all here" : `${plural(slotsOf(id, no).filter(x => x["Entry ID"]).length, "song")}` + (there ? `, ${there} of these already there` : "") + (free ? `, ${plural(free, "empty slot")} filled first` : "") + "; in the order you ticked",
+      return item(setName(id, no) + (w ? ` · ${mmss(setTotals(id, no).total)}` : ""), !n ? "already all here" : `${plural(slotsOf(id, no).filter(x => x["Entry ID"]).length, "song")}` + (there ? `, ${there} of these already there` : "") + (free ? `, ${plural(free, "empty slot")} filled first` : "") + "; in the order you ticked",
         () => editIndex(id, (S, L) => keys.forEach(k => { unplace(L, k, no); intoSet(L, no, k); }), `${plural(n, "song")} into ${setName(id, no)}`), !n); }),
       // one slot per pick, no padding (unlike "Add a set"); the usual 45 ± 5 target
       w ? item("＋ New set", `${plural(keys.length, "slot")}, one for each, in the order you ticked`, () => { const name = newSetName(id); editIndex(id, (S, L) => { const no = S.reduce((a, x) => Math.max(a, +x.Set || 0), 0) + 1;

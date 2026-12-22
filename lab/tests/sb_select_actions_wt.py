@@ -29,7 +29,10 @@ t.ok(bar.count() == 1 and bar.is_visible() and "Move to" in bar.inner_text(), "a
 if bar.is_visible():
     a, s = bar.bounding_box(), pg.locator("#status").bounding_box(); low = max(pg.locator("#wt .boxb").nth(i).bounding_box()["y"] + pg.locator("#wt .boxb").nth(i).bounding_box()["height"] for i in range(2))
     t.ok(a["y"] + a["height"] <= s["y"] + 1 and low <= a["y"] + 1, "the bar sits above the status line and covers no list", (low, a, s["y"]))
-act("Move to"); item("Set 2")
+act("Move to")
+heads = pg.locator("dialog[open] .row b").all_inner_texts()
+t.ok(heads[:2] == ["Set 1 · 11:30", "Set 2 · 7:00"], "each set shows its time", heads)
+item("Set 2")
 t.ok(rows(2) == "e2,e3,e4,e0" and rows(1) == "_,e1,_", "Move to a set: tick order, the source slot stays as a hole", (rows(1), rows(2)))
 t.ok(pg.evaluate("WSEL.on && WSEL.count === 0") and not bar.is_visible(), "picks cleared, mode stays, bar gone")
 t.undo(); t.ok(rows(2) == "e2,e3" and rows(1) == "e0,e1,_", "Undo puts it back", (rows(1), rows(2)))
