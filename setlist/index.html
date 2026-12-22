@@ -159,14 +159,14 @@ body.wt.wsbar main#app{padding-bottom:calc(var(--sheet-bottom,0px) + 62px)}body.
 <dialog id="dlg" autofocus tabindex="-1"></dialog>
 <!-- ?v= is the release number, the same as the cache name in sw.js (setbuilder-vNN): a new number means new file addresses,
      so no cache can serve an old copy. Bump both on every change (lab/tests/sw_fresh.py checks they match). -->
-<script src="../filter.js?v=58"></script>
-<script src="../gestures.js?v=58"></script>
-<script src="../roller.js?v=58"></script>
-<script src="../box.js?v=58"></script>
-<script src="../layout.js?v=58"></script>
-<script src="../icons.js?v=58"></script>
-<script src="../tempo.js?v=58"></script>
-<script src="../select.js?v=58"></script>
+<script src="../filter.js?v=59"></script>
+<script src="../gestures.js?v=59"></script>
+<script src="../roller.js?v=59"></script>
+<script src="../box.js?v=59"></script>
+<script src="../layout.js?v=59"></script>
+<script src="../icons.js?v=59"></script>
+<script src="../tempo.js?v=59"></script>
+<script src="../select.js?v=59"></script>
 <script>
 "use strict";
 /* ======================================================================================================
@@ -939,7 +939,7 @@ function wselOn(id){ if (SSEL.on){ SSEL.on = false; SSEL.box = null; SSEL.keys.c
 function wselOff(){ WSEL.stop(); render(); }
 function paintWBar(live){ const bar = $("wselbar"), show = live && WSEL.count > 0; bar.hidden = !show; document.body.classList.toggle("wsbar", show); if (!show) return bar.replaceChildren();
   const id = view.id, btn = (label, fn) => el("button", { type:"button", class:"sm", onclick:fn }, label);
-  bar.replaceChildren(btn("Move to ▸", () => moveDlg(id, WSEL.keys()))); }
+  bar.replaceChildren(btn("Move to ▸", () => moveDlg(id, WSEL.keys())), btn("Remove ▸", () => removeDlg(id, WSEL.keys()))); }
 function paintWSel(){ const live = WSEL.on && WT() && view.v === "show"; document.body.classList.toggle("wselecting", live); if (!live) return paintWBar(false);
   WSEL.prune(poolOf(view.id));
   for (const r of document.querySelectorAll("#wt .wrow[data-key]")) r.classList.toggle("picked", !!r.dataset.key && WSEL.has(r.dataset.key));
@@ -1020,6 +1020,15 @@ function moveDlg(id, keys){ const w = WSEL.on;   // select mode (?wt) or a box's
       // one slot per pick, no padding (unlike "Add a set"); the usual 45 ± 5 target
       w ? item("＋ New set", `${plural(keys.length, "slot")}, one for each, in the order you ticked`, () => { const name = newSetName(id); editIndex(id, (S, L) => { const no = S.reduce((a, x) => Math.max(a, +x.Set || 0), 0) + 1;
         S.push({ Set:no, Name:name, "Target (min)":45, "Flex (min)":5 }); keys.forEach(k => { unplace(L, k, no); intoSet(L, no, k); }); }, `${plural(keys.length, "song")} into ${name}`); }) : null))); }
+// select mode's Remove: one level up (out of its set, stays in the Shortlist) or two (out of the show, stays in the library)
+function removeDlg(id, keys){ const placed = keys.filter(k => placesOf(id, k).length), n = keys.length;
+  const item = (label, hint, fn, cant) => el("div", { class:"row tap" + (cant ? " cant" : ""), "aria-disabled":cant ? "true" : null, onclick:() => { if (cant) return; closeDlg(); if (fn() !== false) WSEL.remove(keys); } }, el("div", { class:"t" }, el("b", null, label), el("small", null, hint)));
+  dialog(el("div", null, el("div", { class:"top" }, el("h2", { style:"flex:1;margin:0" }, `Remove ${plural(n, "song")}…`)),
+    el("div", { class:"list" },
+      item(SLW("Back to staging"), !placed.length ? "none of these is in a set" : `${plural(placed.length, "song")} out of ${placed.length === 1 ? "its set" : "their sets"}; the slots stay, empty`,
+        () => editIndex(id, (S, L) => placed.forEach(k => unplace(L, k, -1)), plural(placed.length, "song") + SLW(" back to staging")), !placed.length),
+      item("Out of show", `${plural(n, "song")}; still in your library`,
+        () => { if (!okToRemove(id, keys)) return false; editIndex(id, (S, L) => dropFromShow(L, keys), plural(n, "song") + " taken out of the show"); })))); }
 function setCard(id, st, t, gap){
   const no = +st.Set, target = num(st["Target (min)"], 0);
   const list = slotsOf(id, no), iss = setIssues(id, no), filled = list.filter(x => x["Entry ID"]).length;

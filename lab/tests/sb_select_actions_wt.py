@@ -46,6 +46,23 @@ t.ok(rows(3) == "e3,e0,e4" and rows(1) == "_,e1,_" and rows(2) == "e2,_", "New s
 st = [s for s in t.db()["Sets"] if s["Show ID"] == "sh-a" and str(s["Set"]) == "3"]
 t.ok(st and str(st[0]["Target (min)"]) == "45" and st[0]["Name"] == "Set 3", "it is Set 3, 45 min", st)
 t.undo(); t.ok(rows(3) == "" and rows(1) == "e0,e1,_" and len([s for s in t.db()["Sets"] if s["Show ID"] == "sh-a"]) == 2, "Undo removes the new set")
+# Remove
+def cant(label):
+    r = pg.locator("dialog[open] .row", has_text=label)
+    return r.count() == 1 and r.get_attribute("aria-disabled") == "true"
+pick("e4", "e5"); act("Remove")
+t.ok(cant("Back to the shortlist") and pg.locator("dialog[open] .row", has_text="Out of show").count() == 1, "none in a set: Back to Shortlist is greyed")
+close(); pick("e4", "e5")
+pick("e0", "e2", "e4"); act("Remove"); item("Back to the shortlist")
+t.ok(rows(1) == "_,e1,_" and rows(2) == "_,e3" and all(k in rows(0) for k in ("e0", "e2", "e4")), "Back to Shortlist: out of their sets, holes stay, kept in the Shortlist", (rows(0), rows(1), rows(2)))
+t.ok(pg.evaluate("WSEL.on && WSEL.count === 0") and not bar.is_visible(), "picks cleared after Remove")
+t.undo(); t.ok(rows(1) == "e0,e1,_" and rows(2) == "e2,e3", "Undo puts them back", (rows(1), rows(2)))
+pick("e0", "e4"); t.answer = False; t.dialogs.clear(); act("Remove"); item("Out of show")
+t.ok(len(t.dialogs) == 1 and "Alpha is in Set 1, #1" in t.dialogs[0] and rows(1) == "e0,e1,_" and pg.evaluate("WSEL.count") == 2, "Out of show warns for a placed song; Cancel changes nothing and keeps the picks", (t.dialogs, rows(1)))
+t.answer = True; act("Remove"); item("Out of show")
+t.ok(rows(1) == "_,e1,_" and "e0" not in rows(0) and "e4" not in rows(0) and pg.evaluate("WSEL.count") == 0, "OK takes them out of the show", (rows(0), rows(1)))
+t.undo(); t.ok(rows(1) == "e0,e1,_" and "e4" in rows(0), "Undo brings them back", (rows(0), rows(1)))
+
 pick("e4"); pg.locator(".wselb").tap(); wait(); t.ok(not bar.is_visible(), "Done takes the bar away")
 pick("e4"); pg.evaluate("go({ v:'home' })"); wait(); t.ok(not bar.is_visible(), "leaving the show takes the bar away")
 pg.evaluate("go({ v:'show', id:'sh-a' })"); wait()
