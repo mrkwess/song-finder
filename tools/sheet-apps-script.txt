@@ -179,11 +179,11 @@ const STABS = {
   Sets: ["Show ID", "Set", "Target (min)", "Flex (min)"],
   Slots: ["Show ID", "Set", "Pos", "Entry ID", "Title", "Tempo target", "Energy target", "Optional", "Key here", "Note"],
   Runs: ["Run ID", "Show ID", "Set", "Pos", "Entry ID", "Event", "Time"],
-  Watch: ["Name", "Added"]   // artists to check out later (the Artists page); writers of your songs are worked out, not stored
+  Watch: ["Name", "Added", "MusicBrainz ID"]   // artists to check out later (the Artists page); writers of your songs are worked out, not stored
 };
 // Kept as plain text so Sheets never turns 3:45 into a time, 2027-01-15 into a date, or an ID into a number.
 const STEXT = { "Entry ID":1, "Show ID":1, "Run ID":1, "Title":1, "Key":1, "Meter":1, "Feel":1, "Duration":1, "Chart":1, "Lyrics":1, "Recording":1, "Demo":1, "Notes":1,
-  "Name":1, "Type":1, "Date":1, "Start":1, "Context":1, "Status":1, "Optional":1, "Key here":1, "Note":1, "Event":1, "Time":1, "Added":1 };
+  "Name":1, "Type":1, "Date":1, "Start":1, "Context":1, "Status":1, "Optional":1, "Key here":1, "Note":1, "Event":1, "Time":1, "Added":1, "MusicBrainz ID":1 };
 function stab_(name) {
   if (!STABS[name]) throw new Error("unknown tab " + name);
   const ss = SpreadsheetApp.getActiveSpreadsheet();

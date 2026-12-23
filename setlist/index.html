@@ -163,6 +163,7 @@ body.wt.wsbar main#app{padding-bottom:calc(var(--sheet-bottom,0px) + 62px)}body.
 <dialog id="dlg" autofocus tabindex="-1"></dialog>
 <!-- ?v= is the release number, the same as the cache name in sw.js (setbuilder-vNN): a new number means new file addresses,
      so no cache can serve an old copy. Bump both on every change (lab/tests/sw_fresh.py checks they match). -->
+<script src="../watch.js?v=65"></script>
 <script src="../filter.js?v=65"></script>
 <script src="../gestures.js?v=65"></script>
 <script src="../roller.js?v=65"></script>
@@ -585,6 +586,11 @@ function watchList(){
 const watchKey = name => norm(name) || name.toLowerCase();
 function watchPut(row){ change({ action:"upsert", tab:"Watch", key:["Name"], rows:[{ ...row }] }, "watch:" + watchKey(row.Name)); }
 function watchDrop(name){ change({ action:"replace", tab:"Watch", match:{ Name:name }, rows:[] }, "watch:" + watchKey(name)); }
+// names Finder left in the inbox (watch.js) go onto the list like any typed here
+function watchTake(){ let added = 0;
+  for (const r of Watch.take()){ const old = (DB.Watch || []).find(x => watchKey(x.Name) === watchKey(r.Name));
+    if (!old) watchPut(r); else if (r["MusicBrainz ID"] && !old["MusicBrainz ID"]) watchPut({ ...old, "MusicBrainz ID":r["MusicBrainz ID"] }); else continue; added++; }
+  return added; }
 function watch(app){
   const q = el("input", { type:"search", placeholder:"Find or add a name…", "aria-label":"Find or add a name", value:view.q || "", autocomplete:"off", enterkeyhint:"done" });
   const box = el("div", { class:"card swipezone" });
@@ -1684,6 +1690,7 @@ const _call = call; call = async body => body && body.action === "songs" ? _call
 $("syncb").addEventListener("click", () => refresh());
 addEventListener("online", () => refresh());
 try { history.replaceState(view, ""); } catch {}
+watchTake(); addEventListener("storage", e => { if (e.key === Watch.IN && watchTake()) safeRender(); }); addEventListener("pageshow", e => { if (e.persisted && watchTake()) safeRender(); });
 reindex(); render(); paintStatus(); refresh(); selectTapInit(); wselTapInit(); homeGesturesInit(); setGridGesturesInit(); sheetGesturesInit(); if (USE_GESTURES_MODULE && window.Gestures){ try { gesturesInit(); } catch (e){ dragInit(); if (TRY_MODULE) traceInit()("gesturesInit failed: " + e.message + " — old code used"); } } else { dragInit(); if (TRY_MODULE) traceInit()("gestures.js NOT loaded — old code used"); }
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 </script></body></html>

@@ -94,6 +94,7 @@ body.fromsb .apps{display:none}.navb[hidden]{display:none}.apps{display:flex;gap
 <div id="kbar" hidden role="status"><span id="ktext"></span><span id="kbtns"></span></div>
 <script>if (new URLSearchParams(location.search).get("from") === "sb"){ document.body.classList.add("fromsb"); document.getElementById("sbback").hidden = false; }</script>
 <script src="filter.js?v=65"></script>
+<script src="watch.js?v=65"></script>
 <script>
 "use strict";
 // The search box takes the cursor by itself only with a mouse or trackpad. On a phone the keyboard waits for a tap on the box,
@@ -550,7 +551,7 @@ function localPersonCard(h, c){
   const list = (ids, what) => b => { allBar(b, () => ids.map(sL), viaNow); const rows = () => ids.map(i => () => songRow(L.T[i], lnote(i), () => open1(lsong(i)), "lw" + i, sL(i)));
     pager(b, rows, () => ids.length)(); b.append(btn(`Show all ${ids.length.toLocaleString()} in a full list`, () => openPanel(`${what} ${h.name}`, ids), false, "allb")); };
   if (inf){ const about = [inf.type, inf.place, band || inf.type !== "Person" ? yrs(inf.by, inf.ey, !inf.ey) : ""].filter(Boolean).join(" · "); if (about) c.append(el("p", about, "mut about")); }
-  c.append(aboutBox("artist", () => lmbid("a", a)));
+  c.append(saveBtn({ type:"artist", id:h.id, name:h.name }, () => lmbid("a", a)), aboutBox("artist", () => lmbid("a", a)));
   const wroteSec = () => section(`Wrote ${wrote.length.toLocaleString()} song${wrote.length === 1 ? "" : "s"}`, !band, wrote.length ? list(wrote, "Songs written by") : b => b.append(el("p", "MusicBrainz doesn't list any songs written by them.", "mut")));
   const playedSec = open => section(`A main performer on ${played.length.toLocaleString()} song${played.length === 1 ? "" : "s"}`, open, list(played, "Songs performed by"));
   if (band){
@@ -959,11 +960,17 @@ function noteVisit(h, details){
   if (now - v.last > 30 * 60e3) v.n++; v.last = now; visits[h.id] = v; if (v.n >= 3) saveArtist(h, details); else saveSaved();
 }
 let saveBox = null;
-function saveBtn(h){ const w = el("div"), b = el("button"), note = el("small"); w.className = "keep"; b.type = "button"; w.append(b, note); saveBox = { h, w, b, note, details:"" };
-  b.addEventListener("click", () => saveArtist(h, saveBox?.details)); paintSave(); return w; }
-function paintSave(){ if (!saveBox || !saveBox.w.isConnected && saveBox.b.textContent) return; const s1 = isSaved(saveBox.h.id), waiting = saveq.some(x => x.mbid === saveBox.h.id);
-  saveBox.b.textContent = s1 ? "Saved ✓" : "Save artist"; saveBox.b.className = s1 ? "kept" : ""; saveBox.b.disabled = s1;
-  saveBox.note.textContent = !s1 ? ((visits[saveBox.h.id]?.n ?? 0) < 0 ? "You removed this artist from your sheet, so it won't be saved automatically." : "Saved automatically after 3 visits.") : waiting ? (sheetUrl && sheetSaves ? "Sending to your sheet…" : sheetUrl ? "On this device. Your sheet's script needs the update to keep it." : "On this device. Connect your sheet to keep it on every device.") : "In your sheet's Saved tab."; }
+/* "＋ Watch list" (Dec 23, took Save artist's place). A tap puts the name on the Artists page's list and, as Save artist
+   did, saves the artist so search finds them. Visits still save by themselves (noteVisit). */
+function saveBtn(h, getId){ const w = el("div"), b = el("button"), note = el("small"); w.className = "keep"; b.type = "button"; w.append(b, note); saveBox = { h, w, b, note, details:"" };
+  const box = saveBox;
+  b.addEventListener("click", async () => { Watch.add(h.name, getId ? "" : h.id); paintSave();
+    let id = h.id; if (getId){ try { id = await getId(); } catch { return; } Watch.add(h.name, id); }
+    saveArtist({ ...h, id }, box.details); });
+  paintSave(); return w; }
+function paintSave(){ if (!saveBox || !saveBox.w.isConnected && saveBox.b.textContent) return; const on = Watch.has(saveBox.h.name);
+  saveBox.b.textContent = on ? "On watch list ✓" : "＋ Watch list"; saveBox.b.className = on ? "kept" : ""; saveBox.b.disabled = on;
+  saveBox.note.textContent = on ? "On Set Builder's Artists page." : ""; }
 // Type-ahead: saved artists that match, ahead of everything else (you saved them for a reason).
 function savedRank(t){
   if (/[,+]/.test(t)) return []; const qw = lfold(t).trim().split(" ").filter(Boolean), last = qw.length - 1; if (!qw.length) return [];
