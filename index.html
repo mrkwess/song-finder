@@ -1252,7 +1252,16 @@ loaded.then(() => render());
 $("clr").addEventListener("click", () => { Cache.clear(); for (const k in pools){ pools[k].clear(); done[k].clear(); recents[k] = []; try { localStorage.removeItem("ms.recent." + k); } catch {} } drawStats(); });
 $("rst").addEventListener("click", () => { calls = []; drawStats(); });
 drawStats(); loaded.then(drawStats);
-// ?artist=Name (from the set builder's Artists page): the name is put in the box and searched as an artist; a tap picks the right one.
-{ const u = new URLSearchParams(location.search), name = (u.get("artist") || "").trim().slice(0, 200);
-  if (name){ u.delete("artist"); history.replaceState(history.state, "", location.pathname + (u.size ? "?" + u : "") + location.hash); q.value = name; goLive("artist"); } }
+// ?artist=Name (from a name in Set Builder) opens that artist's page: by its MusicBrainz ID (&id=) if the list has one,
+// by the name if exactly one artist on the song list has it. Otherwise it's searched as an artist and a tap picks.
+{ const u = new URLSearchParams(location.search), name = (u.get("artist") || "").trim().slice(0, 200), id = u.get("id") || "";
+  if (name){ u.delete("artist"); u.delete("id"); history.replaceState(history.state, "", location.pathname + (u.size ? "?" + u : "") + location.hash); q.value = chosenName = name; openArtist(name, id); } }
+async function openArtist(name, id){
+  if (/^[0-9a-f-]{36}$/.test(id)) return hand({ type:"artist", id, name, fresh:true });
+  await loaded; const have = await lget();
+  if (have){ for (let k = 0; !L.ready && k < 150; k++) await wait(100); if (L.ready) await loadArtists(); }
+  if (q.value !== name) return;   // something else was typed meanwhile
+  if (L.ready){ const f = lfold(name), hits = []; for (let a = 0; a < L.AF.length && hits.length < 2; a++) if (L.AF[a] === f) hits.push(a);
+    if (hits.length === 1) return hand({ ...lartist(hits[0]), fresh:true }); }
+  chosenName = null; goLive("artist"); }
 </script></body></html>

@@ -591,6 +591,9 @@ function watchTake(){ let added = 0;
   for (const r of Watch.take()){ const old = (DB.Watch || []).find(x => watchKey(x.Name) === watchKey(r.Name));
     if (!old) watchPut(r); else if (r["MusicBrainz ID"] && !old["MusicBrainz ID"]) watchPut({ ...old, "MusicBrainz ID":r["MusicBrainz ID"] }); else continue; added++; }
   return added; }
+// a name is a link to that artist's page in Finder
+const artistUrl = (name, id) => "../?from=sb&artist=" + encodeURIComponent(name) + (id ? "&id=" + encodeURIComponent(id) : "");
+const nameLinks = s => s.wr.length ? s.wr.flatMap((w, i) => [i ? ", " : null, /^\[.*\]$/.test(w.name) ? w.name : el("a", { href:artistUrl(w.name) }, w.name)]) : [s.writers || null];
 function watch(app){
   const q = el("input", { type:"search", placeholder:"Find or add a name…", "aria-label":"Find or add a name", value:view.q || "", autocomplete:"off", enterkeyhint:"done" });
   const box = el("div", { class:"card swipezone" });
@@ -599,7 +602,7 @@ function watch(app){
     watchPut({ Name:name, Added:new Date().toISOString() }); q.value = ""; draw(); toast("Added " + name); };
   const draw = () => { view.q = q.value; lss("sb.view", view); const t = watchKey(q.value.trim()), all = watchList(), res = t ? all.filter(x => x.key.includes(t)) : all;
     const mine = res.filter(x => x.row), theirs = res.filter(x => !x.row);
-    const line = x => el("div", { class:"row tap", ...(x.row ? { "data-watch":x.name } : {}), onclick:() => { location.href = "../?from=sb&artist=" + encodeURIComponent(x.name); } },
+    const line = x => el("div", { class:"row tap", ...(x.row ? { "data-watch":x.name } : {}), onclick:() => { location.href = artistUrl(x.name, x.row && x.row["MusicBrainz ID"]); } },
       el("div", { class:"t" }, el("b", null, x.name), x.n ? el("small", null, "writer on " + plural(x.n, "song")) : null), el("span", { class:"chev", "aria-hidden":"true" }, "›"));
     box.replaceChildren(...[
       q.value.trim() && !all.some(x => x.row && x.key === t) ? el("button", { type:"button", class:"main", "data-add":"", onclick:add }, "＋ Add “" + q.value.trim() + "”") : null,
@@ -794,8 +797,8 @@ function song(app){
   const ytUrl = "https://www.youtube.com/results?search_query=" + encodeURIComponent(s.title + " " + s.writers), lyUrl = "https://genius.com/search?q=" + encodeURIComponent(s.title);
   app.append(el("div", { class:"top" }, back(view.from && view.from.v === "show" ? (WT() ? "Work Bench" : "Show") : WT() ? "Song List" : "Songs", view.from || { v:"library" }), el("h1", null, s.title)),
     // the shows this song is in, beside the writers, opening the same list as on Song List (Dec 16, Yes #2; behind ?wt)
-    el("div", { class:"card" }, WT() && usedBtn(s) ? el("p", { class:"mut", style:"margin:0 0 10px", "data-inshows":"" }, s.writers ? s.writers + " · " : "", usedBtn(s))
-      : s.writers ? el("p", { class:"mut", style:"margin:0 0 10px" }, s.writers) : null,
+    el("div", { class:"card" }, WT() && usedBtn(s) ? el("p", { class:"mut", style:"margin:0 0 10px", "data-inshows":"" }, ...(s.writers ? [...nameLinks(s), " · "] : []), usedBtn(s))
+      : s.writers ? el("p", { class:"mut", style:"margin:0 0 10px", "data-writers":"" }, ...nameLinks(s)) : null,
       pickRow ? el("div", { class:"grid" }, fld("Key(s)", inp("Key", { placeholder:"E, or C / G" })), fld("Feel", inp("Feel", { list:"feels", placeholder:"straight" }))) : null, pickRow,
       el("div", { class:"grid" }, ...(pickRow ? [] : [fld("Key(s)", inp("Key", { placeholder:"E, or C / G" })),
         fld("Tempo (bpm)", el("div", { class:"top", style:"flex-wrap:nowrap" }, inp("Tempo", { inputmode:"numeric" }), tapb)),
