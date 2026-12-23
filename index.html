@@ -487,12 +487,24 @@ function ainfo(a){
 const knownFor = inf => inf?.known?.length ? "known for " + inf.known.slice(0, 2).map(i => L.T[i]).join(", ") : "";
 function anote(a){ const inf = ainfo(a); return [inf?.type || "Artist", inf?.place, knownFor(inf)].filter(Boolean).join(" · "); }
 // Artists whose name has every typed word (the last may be unfinished). "Strong" = the typed words cover the whole name, apart from "the".
-function artistRank(text, n = 2){
+// Mistyped artist names: each word of 4+ letters may be one slip off a word in the name. Only tried when nothing matches as typed.
+let AW = null;
+function artistNear(qw){
+  if (!qw.some(w => w.length >= 4)) return [];
+  if (!AW || AW.n !== L.AF.length){ const m = new Map(); L.AF.forEach((f, a) => { for (const w of f.trim().split(" ")){ const l = m.get(w); l ? l.push(a) : m.set(w, [a]); } }); AW = { n:L.AF.length, m }; }
+  let hits = null;
+  for (let i = 0; i < qw.length; i++){ const q = qw[i], last = i === qw.length - 1, found = new Set();
+    for (const [w, l] of AW.m) if (w === q || (last && w.startsWith(q)) || (q.length >= 4 && typo1(q, w))) for (const a of l) found.add(a);
+    hits = hits ? hits.filter(a => found.has(a)) : [...found]; if (!hits.length) break; }
+  return hits;
+}
+function artistRank(text, n = 3){
   if (!L.AF || /[,+]/.test(text)) return [];
   const qw = lfold(text).trim().split(" ").filter(Boolean); if (!qw.length) return [];
   const last = qw.length - 1, whole = qw.slice(0, last).map(w => " " + w + " "), pre = " " + qw[last], hits = [];
   for (let a = 0; a < L.AF.length && hits.length < 300; a++){ const f = L.AF[a]; if (!f.includes(pre)) continue; let ok = true; for (const w of whole) if (!f.includes(w)){ ok = false; break; } if (ok) hits.push(a); }
-  const out = hits.map(a => { const nw = L.AF[a].trim().split(" ").filter(w => w !== "the"), strong = nw.every(w => qw.some((q, i) => q === w || (i === last && w.startsWith(q)))), exact = nw.join(" ") === qw.filter(w => w !== "the").join(" "); return { a, strong, exact, w:ainfo(a)?.w || 0 }; });
+  const near = !hits.length; if (near) hits.push(...artistNear(qw));
+  const out = hits.map(a => { const nw = L.AF[a].trim().split(" ").filter(w => w !== "the"), strong = nw.every(w => qw.some((q, i) => q === w || (i === last && w.startsWith(q)))), exact = nw.join(" ") === qw.filter(w => w !== "the").join(" "); return { a, strong, exact, near, w:ainfo(a)?.w || 0 }; });
   return out.sort((x, y) => (y.strong ? y.w + 3 : y.w) - (x.strong ? x.w + 3 : x.w)).slice(0, n);
 }
 const lnote = i => `${lby(i)} · ${L.P[i]} recording${L.P[i] === 1 ? "" : "s"}`;
