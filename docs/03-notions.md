@@ -864,3 +864,17 @@ From the column picker (roller.js as a wheel), pickers everywhere behind `?wt`, 
 - **Came from:** Dec 22: a song in another set could be picked, which moved it; only a small note said so, and Yes read it as "nothing to prevent picking same song again".
 - **Test:** For each row in a picker, ask what tapping it changes besides adding.
 - **Pass if:** Nothing already placed can be changed by ticking.
+
+## Notions from the header swipe and Artists page (Dec 22, night)
+
+### 114. Check a gesture while it's happening
+- **Notion:** A swipe or drag test asserts where the feedback is drawn mid-gesture, not only the state after release.
+- **Came from:** Dec 22: the header swipe passed every end-state check while its name panel was drawn far below the header; a mid-swipe screenshot showed it.
+- **Test:** During the gesture, compare the feedback's box with the thing it belongs to.
+- **Pass if:** The check fails when the panel is out of place.
+
+### 115. A change the server can't take yet waits aside
+- **Notion:** A queued write that the sheet's script doesn't know about is held, and the writes behind it still go.
+- **Came from:** Dec 22: the new Watch tab would have been refused by the old script and blocked the whole queue until Yes redeployed.
+- **Test:** Queue a new-kind change ahead of an ordinary one against the old script.
+- **Pass if:** The ordinary change is sent and the new one is still waiting.
