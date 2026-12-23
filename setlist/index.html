@@ -134,6 +134,8 @@ body.wt{height:100dvh;overflow:hidden;display:flex;flex-direction:column}body.wt
 .playb{font-size:20px;line-height:1;display:inline-flex;align-items:center;justify-content:center;min-width:48px}.playb .ico{fill:currentColor}
 /* the Shortlist's own colours on the Work Bench (Dec 15 evening): warm amber, so it never reads as a set (sets stay teal) */
 #wt .laycols > [data-side="left"] > .boxh .boxt b{position:relative;padding-right:16px}#wt .laycols > [data-side="left"] > .boxh .boxt b::after{content:"▾";position:absolute;right:0;top:0;color:var(--mut)}
+#wt .laycols > [data-side="right"]{position:relative}   /* before the swipe measures the header, so its panel lands behind it */
+body #wt .laycols > [data-side="right"] > .boxh{touch-action:pan-y}   /* its sideways swipe is ours (turns sets), not the browser's */
 #wt .laytab[data-pane="stage"],#wt .box[data-box="stage"]{--acc:#9a6418;--soft:#f7ebd5}#wt .box[data-box="stage"]>.boxh{background:#f7ebd5}
 .sres{display:inline-flex;gap:6px}body.stage .sresb{filter:brightness(1.6)}.sresb{font-size:22px;line-height:1;padding:8px;border-radius:10px;background:rgba(255,255,255,.08);border:1px solid currentColor;display:inline-flex}
 .reslab{display:inline-flex;align-items:center;gap:2px}.reslab .ico{font-size:18px}.sfrow{flex-wrap:nowrap}.sfrow input{flex:1;min-width:0}.fbtn:has(>.ico){font-size:20px;padding:8px 10px;line-height:1;display:inline-flex;align-items:center;gap:4px;flex:none}.icount{font-size:12px;font-weight:700}
@@ -161,14 +163,14 @@ body.wt.wsbar main#app{padding-bottom:calc(var(--sheet-bottom,0px) + 62px)}body.
 <dialog id="dlg" autofocus tabindex="-1"></dialog>
 <!-- ?v= is the release number, the same as the cache name in sw.js (setbuilder-vNN): a new number means new file addresses,
      so no cache can serve an old copy. Bump both on every change (lab/tests/sw_fresh.py checks they match). -->
-<script src="../filter.js?v=63"></script>
-<script src="../gestures.js?v=63"></script>
-<script src="../roller.js?v=63"></script>
-<script src="../box.js?v=63"></script>
-<script src="../layout.js?v=63"></script>
-<script src="../icons.js?v=63"></script>
-<script src="../tempo.js?v=63"></script>
-<script src="../select.js?v=63"></script>
+<script src="../filter.js?v=64"></script>
+<script src="../gestures.js?v=64"></script>
+<script src="../roller.js?v=64"></script>
+<script src="../box.js?v=64"></script>
+<script src="../layout.js?v=64"></script>
+<script src="../icons.js?v=64"></script>
+<script src="../tempo.js?v=64"></script>
+<script src="../select.js?v=64"></script>
 <script>
 "use strict";
 /* ======================================================================================================
@@ -1516,8 +1518,16 @@ function gesturesInit(){
   const renameHeld = r => { const id = view.id, k = r.dataset.pane || r.closest("[data-side]").dataset.key;
     if (k === "stage") return toast(SLW("Staging") + " keeps its name"); const no = +k.slice(4);
     if (!r.dataset.pane) return renameSet(id, no); editInPlace(r, setName(id, no), v => saveSetName(id, no, v), "Set name"); };
-  Gestures.attach({ profile:"construct", gestures:{ swipeLeft:null, hold:"rename" }, item:"#wt .laytab[data-pane], #wt .laycols > [data-side] > .boxh", holdOn:".boxt, .laytab", pan:"x",
-    enabled:() => view.v === "show" && WT() && !SSEL.on, actions:{ rename:{ run:renameHeld } },
+  // swipe the right column's header (release 64): left = the next set, right = the one before. Sets only, never the one on the
+  // left (a swipe never swaps the columns), no wrap. From Staging, left goes to the first set.
+  const beside = step => { const v = WTH && WTH.sides(); if (!v) return null;
+    const all = setsOf(view.id).map(st => "set:" + st.Set), at = all.indexOf(v.right);
+    for (let i = at < 0 ? (step > 0 ? 0 : -1) : at + step; i >= 0 && i < all.length; i += step) if (all[i] !== v.left) return all[i]; return null; };
+  const turn = (step, label) => ({ label:() => label(setName(view.id, +beside(step).slice(4))), tone:"go", run:() => { const k = beside(step); if (k) WTH.show("right", k); } });
+  const next = turn(1, n => n + " \u203a"), prev = turn(-1, n => "\u2039 " + n);
+  Gestures.attach({ profile:"construct", gestures:{ swipeLeft:"next", swipeRight:"previous", hold:"rename" }, item:"#wt .laytab[data-pane], #wt .laycols > [data-side] > .boxh", holdOn:".boxt, .laytab", pan:"x",
+    kind:r => r.parentElement.dataset.side !== "right" ? "" : (beside(1) ? "n" : "") + (beside(-1) ? "p" : ""),
+    enabled:() => view.v === "show" && WT() && !SSEL.on, actions:{ rename:{ run:renameHeld }, next:{ n:next, np:next }, previous:{ p:prev, np:prev } },
     drag:{ aim:(r, x, y) => D() && D().aim(r, x, y), clear:() => D() && D().clear(), drop:(r, t) => D() && D().drop(r, t) } });
   if (TRY_MODULE){ const say = traceInit(); const g = window.__g = { say }; say("module attached"); } }
 
