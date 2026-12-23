@@ -89,7 +89,7 @@ function testGitHub() { Logger.log(JSON.stringify(status_())); }
 
 // ===== The "Open the app" tab =====
 // The app sends the script address it uses; this writes a link carrying it, so tapping the link on any device
-// opens Song finder already connected. The address goes after the #, which browsers never send to a server.
+// opens Finder already connected. The address goes after the #, which browsers never send to a server.
 // Keep this spreadsheet private: the link contains the address.
 const APP = "https://mrkwess.github.io/song-finder/", LINKTAB = "Open the app";
 // The address is also kept in Script properties (APP_LINK), so if the link or the tab is ever deleted,
@@ -108,8 +108,8 @@ function writeLink_(u) {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   const sh = ss.getSheetByName(LINKTAB) || ss.insertSheet(LINKTAB);
   if (sh.getRange("A1").getFormula().indexOf(u) < 0) {
-    sh.getRange("A1").setFormula('=HYPERLINK("' + APP + '#sheet=' + u + '","Open Song finder")');
-    sh.getRange("A2").setValue("Tap the link above on any device to open Song finder already connected to this sheet. Keep this spreadsheet private: the link contains its address.");
+    sh.getRange("A1").setFormula('=HYPERLINK("' + APP + '#sheet=' + u + '","Open Finder")');
+    sh.getRange("A2").setValue("Tap the link above on any device to open Finder already connected to this sheet. Keep this spreadsheet private: the link contains its address.");
     sh.setColumnWidth(1, 560);
   }
 }

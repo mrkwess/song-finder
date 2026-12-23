@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Song finder</title><style>
+<title>Finder</title><style>
 :root{--bg:#f4f5f2;--s:#fff;--ink:#1d2421;--mut:#5d6a64;--line:#d9dfdb;--acc:#1f6f6b;--soft:#e3efed;--bad:#b24a3b;--warn:#a86a12}
 @media(prefers-color-scheme:dark){:root{--bg:#141917;--s:#1c2320;--ink:#e6ece9;--mut:#9aa8a1;--line:#2e3833;--acc:#5fb3ad;--soft:#1f3331;--bad:#e58a7b;--warn:#e0a84a;color-scheme:dark}}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
@@ -65,8 +65,8 @@ label{font-size:14px}fieldset{border:0;padding:0;margin:0 0 10px;display:flex;ga
 /* opened from Set Builder (?from=sb): ‹ back to Song List in place of the app-switch strip (Dec 15 evening) */
 body.fromsb .apps{display:none}.navb[hidden]{display:none}.apps{display:flex;gap:16px;justify-content:flex-end;align-items:baseline;font-size:14px;margin:0 0 -6px}.apps a{color:var(--acc);padding:8px 0}.apps b{color:var(--mut);font-weight:600}summary{cursor:pointer}
 </style></head><body><main>
-<nav class="apps" aria-label="Switch app"><b aria-current="page">Song finder</b><a href="setlist/">Set builder</a></nav>
-<header><div class="hrow"><a id="sbback" class="navb" href="setlist/?wt" aria-label="Back to Song List" hidden>‹</a><h1>Song finder</h1></div><p class="mut">Type a song title or an artist. For a song, add a comma and a performer or writer to narrow it down, like “hard handle, crowes”.</p></header>
+<nav class="apps" aria-label="Switch app"><b aria-current="page">Finder</b><a href="setlist/">Set builder</a></nav>
+<header><div class="hrow"><a id="sbback" class="navb" href="setlist/?wt" aria-label="Back to Song List" hidden>‹</a><h1>Finder</h1></div><p class="mut">Type a song title or an artist. For a song, add a comma and a performer or writer to narrow it down, like “hard handle, crowes”.</p></header>
 <div>
 <div class="box"><input id="q" type="text" autocomplete="off" spellcheck="false" role="combobox" aria-label="Search" aria-autocomplete="list" aria-controls="dd" aria-expanded="false"><ul id="dd" role="listbox" hidden></ul></div><button id="fall" type="button" class="allb" hidden>Filter all songs</button></div>
 <div id="dlbar" class="card" hidden><p id="dltext"></p><div class="pbar" id="pbar" hidden><i></i></div><p id="dlbtns" style="margin-top:10px"></p></div>
@@ -1104,7 +1104,7 @@ function paintPanel(full){
 function count(){ const n = P.checked.size, shown = shownIds().length, rm = [...P.checked].filter(isKeptL).length, add = n - rm; $("pcount").textContent = P.running ? "Filtering…" : `${n} selected · ${shown.toLocaleString()} shown`;
   $("padd").disabled = !add; $("padd").textContent = add ? `Add ${add} to sheet` : "Add to sheet"; $("prem").disabled = !rm; $("prem").textContent = rm ? `Remove ${rm}` : "Remove"; }
 
-/* ===== FILTER: Song finder's fields for filter.js. Each says its type; the type decides the match choices. ===== */
+/* ===== FILTER: Finder's fields for filter.js. Each says its type; the type decides the match choices. ===== */
 // Kept songs as positions in this song list: kept here directly, or kept anywhere and matched by MusicBrainz ID.
 async function keptLocal(){
   if (!L.ready) return new Set(); const key = [...kept].length + ":" + keptRows.length + ":" + L.ver; if (keptIdx?.key === key) return keptIdx.set;

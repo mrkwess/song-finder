@@ -158,7 +158,7 @@ dialog.nox>.dlgx{display:none}.pbar{display:flex;align-items:center;gap:8px}.pba
 .wselbar[hidden]{display:none}.wselbar{bottom:var(--sheet-bottom,46px);justify-content:space-around;flex-wrap:nowrap}.wselbar button{flex:1;white-space:nowrap}
 body.wt.wsbar main#app{padding-bottom:calc(var(--sheet-bottom,0px) + 62px)}body.wsbar .undo{bottom:calc(var(--sheet-bottom,46px) + 66px + env(safe-area-inset-bottom))}
 .row.tap.cant{opacity:.45;pointer-events:none}
-</style></head><body><nav class="apps" aria-label="Switch app"><a href="../">Song finder</a><b aria-current="page">Set builder</b></nav><main id="app"></main>
+</style></head><body><nav class="apps" aria-label="Switch app"><a href="../">Finder</a><b aria-current="page">Set builder</b></nav><main id="app"></main>
 <div id="sselbar" class="sselbar" hidden></div><div id="wselbar" class="sselbar wselbar" hidden></div><div id="undo" class="undo" hidden role="status"></div><div id="status"><span id="stx">Starting…</span><span style="flex:1"></span><button class="sm" id="syncb" type="button">Sync now</button></div>
 <dialog id="dlg" autofocus tabindex="-1"></dialog>
 <!-- ?v= is the release number, the same as the cache name in sw.js (setbuilder-vNN): a new number means new file addresses,
@@ -176,7 +176,7 @@ body.wt.wsbar main#app{padding-bottom:calc(var(--sheet-bottom,0px) + 62px)}body.
 "use strict";
 /* ======================================================================================================
    Set builder. One page, no server of its own. Everything lives on this device first (localStorage) and is sent
-   to the same Google Sheet Song finder uses, through its Apps Script. The sheet is the record; the device is a copy
+   to the same Google Sheet Finder uses, through its Apps Script. The sheet is the record; the device is a copy
    that works with no signal. The index (Shows, Sets, Slots) is tiny; song details are stored once and shared.
    ====================================================================================================== */
 const $ = id => document.getElementById(id);
@@ -232,7 +232,7 @@ async function refresh(){
   } catch (e){ lastErr = e.message; } finally { busy = false; paintStatus(); flush(); }
 }
 function statusKids(){ const n = ops.length;
-  if (!sheetUrl) return ["Not connected to your sheet. Open Song finder from your sheet's “Open the app” link once on this device, then come back."];
+  if (!sheetUrl) return ["Not connected to your sheet. Open Finder from your sheet's “Open the app” link once on this device, then come back."];
   const when = DB.at ? "copy from " + new Date(DB.at).toLocaleString([], { month:"short", day:"numeric", hour:"numeric", minute:"2-digit" }) : "no copy yet";
   return [busy ? "Syncing… " : "", n ? `${n} change${n === 1 ? "" : "s"} waiting to send. ` : "Everything sent. ", el("span", { class:lastErr ? "bad" : "" }, lastErr ? "(" + lastErr + ") " : ""), when]; }
 // Work Bench: the bar is a dot in the header (release 63): green all sent, amber sending or waiting, red not connected or failed
@@ -323,14 +323,14 @@ function dots(s){ const d = s ? s.d : {}; const D = [["Chart", "C", "--c-chart"]
 function openRes(s, f){ const v = s.d[f].trim(); if (/^https?:\/\/\S+$/.test(v)) { window.open(v, "_blank", "noopener"); return; }
   dialog(el("div", null, el("div", { class:"top" }, el("h2", { style:"flex:1;margin:0" }, s.title + " · " + f)), el("pre", { class:"chart", style:"margin-top:10px" }, v))); }
 
-/* ---------- search: the same comma clues as Song finder, over the master list ---------- */
+/* ---------- search: the same comma clues as Finder, over the master list ---------- */
 const norm = x => String(x || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9#♭♯ ]+/g, " ").replace(/\s+/g, " ").trim();
 function search(q, list){ const clues = q.split(",").map(norm).filter(Boolean); if (!clues.length) return list;
   const out = []; for (const s of list){ const t = norm(s.title), hay = t + " " + norm(s.writers) + " " + norm([s.d.Key, s.d.Feel, s.d.Meter, s.d.Notes].join(" "));
     if (!clues.every(c => hay.includes(c))) continue; const c0 = clues[0]; out.push([t.startsWith(c0) ? 0 : t.includes(c0) ? 1 : 2, s]); }
   return out.sort((a, b) => a[0] - b[0] || a[1].title.localeCompare(b[1].title)).map(x => x[1]); }
 
-/* ---------- filter and sort: the master list's fields for filter.js (the same rule builder as Song finder) ----------
+/* ---------- filter and sort: the master list's fields for filter.js (the same rule builder as Finder) ----------
    Types are declared here, never guessed from the data (decided Dec 12). Columns you add to the Details tab come in as Text. */
 let FIELDS = [];
 // values that exist in the master list, most used first: what the Key, Writers, Meter and Feel pickers offer
@@ -573,8 +573,8 @@ function homeWT(app){
   app.append(shows, door, door2, el("p", { class:"hint" }, "Everything here works with no signal; changes go to your sheet when there is one."));
 }
 /* Artists (release 65): names to check out later. Yours (added by hand, newest first; the sheet's Watch tab) and every writer on
-   a master list song (worked out from the songs, never stored). Separate from Song finder's Saved ("been there" vs "go see").
-   A tap opens Song finder on that name; swipe left takes out an added one. */
+   a master list song (worked out from the songs, never stored). Separate from Finder's Saved ("been there" vs "go see").
+   A tap opens Finder on that name; swipe left takes out an added one. */
 function watchList(){
   const writers = new Map();
   for (const s of SONGS) for (const w of s.wr){ if (/^\[.*\]$/.test(w.name)) continue; const k = norm(w.name) || w.name.toLowerCase(); const x = writers.get(k) || { name:w.name, n:0 }; x.n++; writers.set(k, x); }
@@ -620,7 +620,7 @@ function home(app){
   if (view.v !== HSEL.v){ HSEL.on = false; HSEL.ids.clear(); } HSEL.v = view.v;
   const c = el("div", { class:"card swipezone" }, el("div", { class:"top" }, el("h2", { style:"flex:1;margin:0" }, "Shows"),
     list.length ? el("button", { type:"button", class:"sm" + (HSEL.on ? " on" : ""), onclick:() => { HSEL.on = !HSEL.on; HSEL.ids.clear(); render(); } }, HSEL.on ? "Done selecting" : "Select") : null));
-  if (!list.length) c.append(el("p", { class:"mut" }, "No shows yet. Tap ＋ New show. Songs come from your master list: keep them in Song finder, then give them a key, tempo and energy under Songs."));
+  if (!list.length) c.append(el("p", { class:"mut" }, "No shows yet. Tap ＋ New show. Songs come from your master list: keep them in Finder, then give them a key, tempo and energy under Songs."));
   for (const s of list) c.append(showRow(s));
   app.append(c, el("p", { class:"hint" }, `${SONGS.length} song${SONGS.length === 1 ? "" : "s"} in your master list. Everything here works with no signal; changes go to your sheet when there is one.`));
 }
@@ -819,7 +819,7 @@ function song(app){
       el("p", { class:"hint" }, "Saved as you type. Add a column to the Details tab in your sheet and it appears here.")));
   for (const k in f) f[k].addEventListener("change", save);
   if (s.mbid && !WT()) app.append(el("p", { class:"hint" }, el("a", { href:ytUrl, target:"_blank", rel:"noopener" }, "Search YouTube"), " · ",
-    el("a", { href:lyUrl, target:"_blank", rel:"noopener" }, "Search lyrics"), " · ", el("a", { href:"../#", target:"_blank" }, "Song finder")));
+    el("a", { href:lyUrl, target:"_blank", rel:"noopener" }, "Search lyrics"), " · ", el("a", { href:"../#", target:"_blank" }, "Finder")));
 }
 
 // Sets are numbered 1, 2, 3… with no gaps. Anything else (an old "Set 21" from adding a set when numbers were read as text,

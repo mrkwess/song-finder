@@ -1,6 +1,6 @@
 /* Filter: rules joined by "all" or "any", with one level of groups (the iTunes smart-playlist shape).
    It knows nothing about songs. A page hands it a list of fields; each field has a type, and the type decides
-   which match choices the dropdown offers and how a rule is tested. Used by Song finder; meant for the set builder too.
+   which match choices the dropdown offers and how a rule is tested. Used by Finder; meant for the set builder too.
 
    A filter is plain data:
      { match:"all"|"any", rules:[ rule | { match:"all"|"any", rules:[rule…] } ] }
