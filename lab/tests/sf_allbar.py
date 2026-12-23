@@ -1,4 +1,4 @@
-# Song finder, Keep all / Remove all (replaces Select): counts, one batch through settle-then-send, Cancel sends nothing,
+# Finder, Keep all / Remove all (replaces Select): counts, one batch through settle-then-send, Cancel sends nothing,
 # a big list asks first.
 import json, sys
 from playwright.sync_api import sync_playwright

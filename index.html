@@ -93,8 +93,8 @@ body.fromsb .apps{display:none}.navb[hidden]{display:none}.apps{display:flex;gap
 <div id="plist"></div><div class="pfoot"><button id="padd" class="mainb" type="button" disabled>Add to sheet</button><button id="prem" type="button" disabled>Remove</button><span id="pmsg" class="mut" role="status"></span></div></section>
 <div id="kbar" hidden role="status"><span id="ktext"></span><span id="kbtns"></span></div>
 <script>if (new URLSearchParams(location.search).get("from") === "sb"){ document.body.classList.add("fromsb"); document.getElementById("sbback").hidden = false; }</script>
-<script src="filter.js?v=66"></script>
-<script src="watch.js?v=66"></script>
+<script src="filter.js?v=67"></script>
+<script src="watch.js?v=67"></script>
 <script>
 "use strict";
 // The search box takes the cursor by itself only with a mouse or trackpad. On a phone the keyboard waits for a tap on the box,
@@ -977,7 +977,7 @@ function noteVisit(h, details){
   if (now - v.last > 30 * 60e3) v.n++; v.last = now; visits[h.id] = v; if (v.n >= 3) saveArtist(h, details); else saveSaved();
 }
 let saveBox = null;
-/* "＋ Watch list" (Dec 23, took Save artist's place). A tap puts the name on the Artists page's list and, as Save artist
+/* "＋ Watchlist" (Dec 23, took Save artist's place). A tap puts the name on the Watchlist and, as Save artist
    did, saves the artist so search finds them. Visits still save by themselves (noteVisit). */
 function saveBtn(h, getId){ const w = el("div"), b = el("button"), note = el("small"); w.className = "keep"; b.type = "button"; w.append(b, note); saveBox = { h, w, b, note, details:"" };
   const box = saveBox;
@@ -986,8 +986,8 @@ function saveBtn(h, getId){ const w = el("div"), b = el("button"), note = el("sm
     saveArtist({ ...h, id }, box.details); });
   paintSave(); return w; }
 function paintSave(){ if (!saveBox || !saveBox.w.isConnected && saveBox.b.textContent) return; const on = Watch.has(saveBox.h.name);
-  saveBox.b.textContent = on ? "On watch list ✓" : "＋ Watch list"; saveBox.b.className = on ? "kept" : ""; saveBox.b.disabled = on;
-  saveBox.note.textContent = on ? "On Set Builder's Artists page." : ""; }
+  saveBox.b.textContent = on ? "On watchlist ✓" : "＋ Watchlist"; saveBox.b.className = on ? "kept" : ""; saveBox.b.disabled = on;
+  saveBox.note.textContent = on ? "See Watchlist in Set Builder." : ""; }
 // Type-ahead: saved artists that match, ahead of everything else (you saved them for a reason).
 function savedRank(t){
   if (/[,+]/.test(t)) return []; const qw = lfold(t).trim().split(" ").filter(Boolean), last = qw.length - 1; if (!qw.length) return [];

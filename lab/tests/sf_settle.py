@@ -1,4 +1,4 @@
-# Song finder, settle then send: a tap flips at once; ~2 s after the last tap one batch goes; a tap and its undo send
+# Finder, settle then send: a tap flips at once; ~2 s after the last tap one batch goes; a tap and its undo send
 # nothing; a read from the sheet doesn't repaint a song with a change waiting; kept rows are tinted, waiting ones amber.
 import json, sys
 from playwright.sync_api import sync_playwright

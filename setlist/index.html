@@ -163,15 +163,15 @@ body.wt.wsbar main#app{padding-bottom:calc(var(--sheet-bottom,0px) + 62px)}body.
 <dialog id="dlg" autofocus tabindex="-1"></dialog>
 <!-- ?v= is the release number, the same as the cache name in sw.js (setbuilder-vNN): a new number means new file addresses,
      so no cache can serve an old copy. Bump both on every change (lab/tests/sw_fresh.py checks they match). -->
-<script src="../watch.js?v=66"></script>
-<script src="../filter.js?v=66"></script>
-<script src="../gestures.js?v=66"></script>
-<script src="../roller.js?v=66"></script>
-<script src="../box.js?v=66"></script>
-<script src="../layout.js?v=66"></script>
-<script src="../icons.js?v=66"></script>
-<script src="../tempo.js?v=66"></script>
-<script src="../select.js?v=66"></script>
+<script src="../watch.js?v=67"></script>
+<script src="../filter.js?v=67"></script>
+<script src="../gestures.js?v=67"></script>
+<script src="../roller.js?v=67"></script>
+<script src="../box.js?v=67"></script>
+<script src="../layout.js?v=67"></script>
+<script src="../icons.js?v=67"></script>
+<script src="../tempo.js?v=67"></script>
+<script src="../select.js?v=67"></script>
 <script>
 "use strict";
 /* ======================================================================================================
@@ -569,10 +569,10 @@ function homeWT(app){
     el("b", null, "Song List"), el("span", { class:"mut" }, plural(SONGS.length, "song")), el("span", { style:"flex:1" }), el("span", { class:"chev", "aria-hidden":"true" }, "›"));
   const people = watchList();
   const door2 = el("div", { class:"door tap", role:"button", tabindex:"0", "data-door":"artists", onclick:() => go({ v:"watch" }), onkeydown:e => { if (e.key === "Enter") go({ v:"watch" }); } },
-    el("b", null, "Artists"), el("span", { class:"mut" }, plural(people.length, "name")), el("span", { style:"flex:1" }), el("span", { class:"chev", "aria-hidden":"true" }, "›"));
+    el("b", null, "Watchlist"), el("span", { class:"mut" }, plural(people.length, "name")), el("span", { style:"flex:1" }), el("span", { class:"chev", "aria-hidden":"true" }, "›"));
   app.append(shows, door, door2, el("p", { class:"hint" }, "Everything here works with no signal; changes go to your sheet when there is one."));
 }
-/* Artists (release 65): names to check out later. Yours (added by hand, newest first; the sheet's Watch tab) and every writer on
+/* Watchlist (release 65): names to check out later. Yours (added by hand, newest first; the sheet's Watch tab) and every writer on
    a master list song (worked out from the songs, never stored). Separate from Finder's Saved ("been there" vs "go see").
    A tap opens Finder on that name; swipe left takes out an added one. */
 function watchList(){
@@ -611,7 +611,7 @@ function watch(app){
       theirs.length ? el("p", { class:"mut", style:"margin:10px 0 4px" }, "Writers of your songs" + (theirs.length > 300 ? " (first 300: type to find more)" : "")) : null, ...theirs.slice(0, 300).map(line),
       res.length || q.value.trim() ? null : el("p", { class:"mut" }, "No names yet. Type one above.")].filter(Boolean)); };
   q.addEventListener("input", draw); q.addEventListener("keydown", e => { if (e.key === "Enter"){ e.preventDefault(); add(); } });
-  app.append(el("div", { class:"top" }, back("Set Builder", { v:"home" }), el("h1", null, "Artists")), el("div", { class:"card" }, q), box); draw(); searchFocus(q); }
+  app.append(el("div", { class:"top" }, back("Set Builder", { v:"home" }), el("h1", null, "Watchlist")), el("div", { class:"card" }, q), box); draw(); searchFocus(q); }
 function home(app){
   if (WT()) return homeWT(app);
   app.append(el("div", { class:"top" }, el("h1", null, "Set builder"), el("button", { type:"button", onclick:() => go({ v:"library" }) }, "Songs"),
@@ -696,8 +696,8 @@ function saveAsTemplate(id){ const sh = showOf(id), t = el("input", { value:(sh.
 function library(app){
   let topRow = null;   // behind ?wt the title row and the search row freeze together at the top (below)
   if (WT()) topRow = (el("div", { class:"top" }, back("Set Builder", { v:"home" }), el("h1", null, "Song List"),
-    // both ways to grow the library in one place: Song Finder (a separate page; Back returns here) and Add by hand
-    el("button", { type:"button", class:"main", "aria-label":"Add songs", "aria-haspopup":"menu", onclick:e => Box.menu(e.currentTarget, [{ label:"Find in Song Finder", run:() => { location.href = "../?from=sb"; } }, { label:"Add by hand", run:addByHand }]) }, "＋")));
+    // both ways to grow the library in one place: Finder (a separate page; Back returns here) and Add by hand
+    el("button", { type:"button", class:"main", "aria-label":"Add songs", "aria-haspopup":"menu", onclick:e => Box.menu(e.currentTarget, [{ label:"Find in Finder", run:() => { location.href = "../?from=sb"; } }, { label:"Add by hand", run:addByHand }]) }, "＋")));
   else app.append(el("div", { class:"top" }, back("Shows", { v:"home" }), el("h1", null, "Songs"), el("button", { type:"button", onclick:addByHand }, "Add by hand")));
   const q = el("input", { type:"search", placeholder:WT() ? "Title, writer, key…" : "Title, writer, key… add a comma to narrow, like “horses, E”", value:view.q || "", autocomplete:"off" });
   const box = el("div", { class:"card" }); let n = 0, res = [];

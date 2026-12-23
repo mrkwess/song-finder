@@ -11,7 +11,7 @@ A read-only map of every way a song gets into, out of, or between lists, taken a
 - **Views:** filter, group and sort are lenses over a container. A filter uses fixed categories (`filter.js` field rules) and/or fuzzy matching (the search module). Song List's Group by and the Shortlist's groupings are one concept.
 - **Verbs:** Add, Remove and Move act on items (below). **Select is a mode,** turned on or off.
 - **A placement is a reference with a few fields of its own** (position; later any per-show note): "this song in this set", not the song.
-- **Plugins:** tempo, tone, metronome, listen, Song finder and the like attach to the core rather than living in it, so features can be added and their connections decided per layer. **Don't write the plugin contract yet** (rule of three): write it down once tempo, metronome, listen and the next one or two show what they share. Likely questions it answers: which type it attaches to, which fields it reads and writes, where its controls show (notion 59).
+- **Plugins:** tempo, tone, metronome, listen, Finder and the like attach to the core rather than living in it, so features can be added and their connections decided per layer. **Don't write the plugin contract yet** (rule of three): write it down once tempo, metronome, listen and the next one or two show what they share. Likely questions it answers: which type it attaches to, which fields it reads and writes, where its controls show (notion 59).
 - **The sheet stays the record.** Its tabs already fit the model (Shows = show attributes; the index rows = containment); nothing is restructured, things are just named by the model.
 
 ## Select mode (decided Dec 18; built, releases 51-52 and 58-61, behind `?wt`)

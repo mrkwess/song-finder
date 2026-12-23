@@ -1,4 +1,4 @@
-# Song finder: build tools
+# Finder: build tools
 
 These rebuild the data files the app loads. Normally GitHub runs them: **Actions → Rebuild song data → Run workflow**, or the app's **Check for update → Rebuild** (through the sheet's script). The workflow is `.github/workflows/rebuild.yml`. It stops early if MusicBrainz has nothing newer than what `version.json` says was used.
 

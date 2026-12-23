@@ -1,4 +1,4 @@
-# Release 66, Finder: ＋ Watch list, artist links from Set Builder, keeping songs MusicBrainz hasn't linked, typo-tolerant artists.
+# Release 66, Finder: ＋ Watchlist, artist links from Set Builder, keeping songs MusicBrainz hasn't linked, typo-tolerant artists.
 # Uses the real song list in the repo; MusicBrainz is answered here.
 from harness import T, seed_db
 A = "11111111-1111-1111-1111-111111111111"; R = "22222222-2222-2222-2222-222222222222"; G = "33333333-3333-3333-3333-333333333333"
@@ -17,10 +17,10 @@ t.ok(pg.evaluate("Watch.has('nobody')") is False, "watch.js loads in Set Builder
 # a name with an ID opens that artist's page directly
 pg.goto(f"http://localhost:8765/?from=sb&artist=Zzyzx%20Band&id={A}"); pg.wait_for_timeout(1500)
 t.ok(pg.locator("#chosen h2").inner_text() == "Zzyzx Band" and "artist=" not in pg.url, "?artist= with an ID opens the page", pg.url)
-b = pg.locator("#chosen button", has_text="Watch list")
-t.ok(b.count() == 1 and pg.locator("button", has_text="Save artist").count() == 0, "＋ Watch list stands where Save artist did")
+b = pg.locator("#chosen button", has_text="Watchlist")
+t.ok(b.count() == 1 and pg.locator("button", has_text="Save artist").count() == 0, "＋ Watchlist stands where Save artist did")
 b.click(); pg.wait_for_timeout(300)
-t.ok("On watch list" in b.inner_text() and b.is_disabled(), "it says it's on the list", b.inner_text())
+t.ok("On watchlist" in b.inner_text() and b.is_disabled(), "it says it's on the list", b.inner_text())
 t.ok(pg.evaluate("JSON.parse(localStorage.getItem('ms.saveq'))[0].mbid") == A, "and the artist is still saved, as before")
 # an album track with no linked song can be kept
 pg.evaluate("localStorage.setItem('ms.sheet', JSON.stringify('https://script.google.com/macros/s/x/exec'))")
@@ -49,11 +49,11 @@ pg.goto("http://localhost:8765/?artist=Dick%20Wagner"); pg.wait_for_timeout(8000
 t.ok(pg.locator("#chosen h2").count() == 1 or pg.locator("#dd li b").count() > 1, "another known name opens or offers", pg.locator("#chosen").inner_text()[:80])
 pg.goto("http://localhost:8765/?artist=Townes%20Van%20Zandt"); pg.wait_for_selector("#chosen h2", timeout=30000)
 t.ok(pg.locator("#chosen h2").inner_text() == "Townes Van Zandt", "a name only one artist has opens its page, no tap needed")
-t.ok(pg.locator("#chosen button", has_text="Watch list").count() == 1, "song-list artist pages have the button too")
+t.ok(pg.locator("#chosen button", has_text="Watchlist").count() == 1, "song-list artist pages have the button too")
 # Set Builder takes the names in
 pg.goto("http://localhost:8765/setlist/?wt"); pg.wait_for_timeout(500)
 w = t.db().get("Watch", [])
-t.ok([r["Name"] for r in w] == ["Zzyzx Band"] and w[0]["MusicBrainz ID"] == A, "the name is on the Artists list with its ID", w)
+t.ok([r["Name"] for r in w] == ["Zzyzx Band"] and w[0]["MusicBrainz ID"] == A, "the name is on the Watchlist with its ID", w)
 # Song details: writers are links
 pg.evaluate("db => { localStorage.removeItem('ms.sheet'); localStorage.setItem('sb.db', JSON.stringify(db)); localStorage.setItem('sb.view', JSON.stringify({v:'song', key:'e0', from:{v:'library'}})); }", db); pg.reload(); pg.wait_for_timeout(600)
 a = pg.locator("#app a", has_text="Alice Cooper")

@@ -1,4 +1,4 @@
-# Song finder: tapping ✓ on a kept song turns it back to ＋ at once (before the sheet answers),
+# Finder: tapping ✓ on a kept song turns it back to ＋ at once (before the sheet answers),
 # and flips back to ✓ if the sheet keeps it because it has notes.
 import json, sys
 from playwright.sync_api import sync_playwright

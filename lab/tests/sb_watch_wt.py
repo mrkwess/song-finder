@@ -1,11 +1,11 @@
-# The Artists page (release 65): added names + writers of master list songs, add, swipe left, open in Song finder. Phone width.
+# The Watchlist page (release 65): added names + writers of master list songs, add, swipe left, open in Finder. Phone width.
 from harness import T, seed_db
 db = seed_db(); db["songs"][0]["writers"] = "Alice Cooper, Dick Wagner"; db["songs"][1]["writers"] = "Alice Cooper / [traditional]"; db["hasWatch"] = True
 t = T(path="/setlist/?wt", view={"v": "home"}, db=db); pg = t.pg
 names = lambda: pg.locator("#app .swipezone .row b").all_inner_texts()
 stored = lambda: [r["Name"] for r in t.db().get("Watch", [])]
 ops = lambda: pg.evaluate("JSON.parse(localStorage.getItem('sb.ops') || '[]').filter(o => o.tab === 'Watch')")
-t.ok("2 names" in pg.locator('[data-door="artists"]').inner_text(), "home has an Artists door with its count", pg.locator('[data-door="artists"]').inner_text())
+t.ok("2 names" in pg.locator('[data-door="artists"]').inner_text(), "home has an Watchlist door with its count", pg.locator('[data-door="artists"]').inner_text())
 pg.locator('[data-door="artists"]').click(); pg.wait_for_timeout(300)
 t.ok(names() == ["Alice Cooper", "Dick Wagner"], "writers of the songs are listed without adding them; [traditional] isn't", names())
 t.ok("writer on 2 songs" in pg.locator("#app .swipezone .row").first.inner_text(), "with their song count")
@@ -24,12 +24,12 @@ t.swipe('#app .swipezone .row:not([data-watch])'); t.ok("Alice Cooper" in names(
 pg.reload(); pg.wait_for_timeout(400)
 t.ok(names()[0] == "Townes Van Zandt", "still there after a reload, on the same page", names())
 pg.screenshot(path="/tmp/watch.png")
-# no signal needed for the check: Song finder gets the name in its box, as an artist search
+# no signal needed for the check: Finder gets the name in its box, as an artist search
 pg.route("**musicbrainz.org/**", lambda r: r.fulfill(json={"count": 0, "artists": []}))
 pg.locator("#app .swipezone .row", has_text="Dick Wagner").click(); pg.wait_for_timeout(1500)
 t.ok(pg.locator("#q").input_value() == "Dick Wagner" and "artist=" not in pg.url and "from=sb" in pg.url, "a tap opens Finder on that name", pg.url)
 pg.locator("#sbback").click(); pg.wait_for_timeout(700)
-t.ok(pg.locator("h1", has_text="Artists").count() == 1, "its Back returns to the Artists page", pg.url)
+t.ok(pg.locator("h1", has_text="Watchlist").count() == 1, "its Back returns to the Watchlist page", pg.url)
 # a sheet script from before the Watch tab: the name waits, and doesn't hold up the changes behind it
 pg.goto("http://localhost:8765/setlist/?wt"); pg.wait_for_timeout(300)
 sent = []

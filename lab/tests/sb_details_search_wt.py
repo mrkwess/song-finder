@@ -10,7 +10,7 @@ yt = pg.locator('a.sicon[aria-label="Search YouTube"]'); ly = pg.locator('a.sico
 t.ok(yt.count() == 1 and ly.count() == 1 and pg.locator("a.sicon").count() == 2, "two magnifiers: Recording and Lyrics, none for Chart")
 t.ok("youtube.com/results?search_query=Alpha" in yt.get_attribute("href") and "genius.com/search?q=Alpha" in ly.get_attribute("href") and yt.get_attribute("target") == "_blank", "they open YouTube and Genius searches in a new tab")
 t.ok(pg.locator('.lrow:has(svg[data-icon="recording"]) a.sicon').count() == 1 and pg.locator('.lrow:has(svg[data-icon="lyrics"]) a.sicon').count() == 1, "each sits beside its own label")
-t.ok(pg.locator("a:text-is('Search YouTube'), a:text-is('Search lyrics')").count() == 0 and pg.locator("a[href='../']").count() == 1, "the old text line is gone; the app's own Song finder link (page chrome) stays")
+t.ok(pg.locator("a:text-is('Search YouTube'), a:text-is('Search lyrics')").count() == 0 and pg.locator("a[href='../']").count() == 1, "the old text line is gone; the app's own Finder link (page chrome) stays")
 t.ok("form and changes" not in pg.locator("main").inner_text(), "Chart label has no extra wording")
 b = t.center("a.sicon"); bb = yt.bounding_box(); t.ok(bb["width"] >= 36 and bb["height"] >= 28, "tap target is big enough", bb)
 # text boxes

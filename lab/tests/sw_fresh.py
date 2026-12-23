@@ -19,9 +19,9 @@ import re as _re
 _ix, _sw = open(os.path.join(ROOT, "setlist", "index.html")).read(), open(os.path.join(ROOT, "setlist", "sw.js")).read()
 _vs, _c = set(_re.findall(r'<script src="\.\./\w+\.js\?v=(\d+)"', _ix)), _re.search(r'"setbuilder-v(\d+)"', _sw).group(1)
 ok(len(_vs) == 1 and _vs == {_c} and len(_re.findall(r'<script src="\.\./\w+\.js"', _ix)) == 0, "every shared script carries ?v= equal to the cache name's number", (_vs, _c))
-# Song finder (the root page, no offline cache) loads the same shared scripts: same release number (Dec 15 evening)
+# Finder (the root page, no offline cache) loads the same shared scripts: same release number (Dec 15 evening)
 _sf = open(os.path.join(ROOT, "index.html")).read(); _sv = set(_re.findall(r'<script src="\w+\.js\?v=(\d+)"', _sf))
-ok(_sv == {_c} and len(_re.findall(r'<script src="\w+\.js"', _sf)) == 0, "Song finder's shared scripts carry the same ?v= release", (_sv, _c))
+ok(_sv == {_c} and len(_re.findall(r'<script src="\w+\.js"', _sf)) == 0, "Finder's shared scripts carry the same ?v= release", (_sv, _c))
 def ok(c, name, got=""): print(("PASS " if c else "FAIL ") + name + (" :: " + repr(got) if got != "" else "")); c or fails.append(name)
 with sync_playwright() as p:
     b = p.chromium.launch(); pg = b.new_page(viewport={"width": 390, "height": 760})
