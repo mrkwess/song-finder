@@ -163,14 +163,14 @@ body.wt.wsbar main#app{padding-bottom:calc(var(--sheet-bottom,0px) + 62px)}body.
 <dialog id="dlg" autofocus tabindex="-1"></dialog>
 <!-- ?v= is the release number, the same as the cache name in sw.js (setbuilder-vNN): a new number means new file addresses,
      so no cache can serve an old copy. Bump both on every change (lab/tests/sw_fresh.py checks they match). -->
-<script src="../filter.js?v=64"></script>
-<script src="../gestures.js?v=64"></script>
-<script src="../roller.js?v=64"></script>
-<script src="../box.js?v=64"></script>
-<script src="../layout.js?v=64"></script>
-<script src="../icons.js?v=64"></script>
-<script src="../tempo.js?v=64"></script>
-<script src="../select.js?v=64"></script>
+<script src="../filter.js?v=65"></script>
+<script src="../gestures.js?v=65"></script>
+<script src="../roller.js?v=65"></script>
+<script src="../box.js?v=65"></script>
+<script src="../layout.js?v=65"></script>
+<script src="../icons.js?v=65"></script>
+<script src="../tempo.js?v=65"></script>
+<script src="../select.js?v=65"></script>
 <script>
 "use strict";
 /* ======================================================================================================
@@ -190,7 +190,7 @@ const uid = p => p + Date.now().toString(36) + Math.random().toString(36).slice(
 /* ---------- STORE: the one door to the sheet (notion 9). Swap this block to change where data lives. ---------- */
 const TABS = { Details:["Entry ID"], Shows:["Show ID"] };
 const sheetUrl = (() => { try { const v = localStorage.getItem("ms.sheet") || ""; return v.startsWith('"') ? JSON.parse(v) : v; } catch { return ""; } })();
-let DB = lsj("sb.db", { songs:[], Details:[], Shows:[], Sets:[], Slots:[], Runs:[], at:0 });
+let DB = lsj("sb.db", { songs:[], Details:[], Shows:[], Sets:[], Slots:[], Runs:[], Watch:[], at:0 });
 let ops = lsj("sb.ops", []);   // changes waiting to reach the sheet, oldest first
 let busy = false, lastErr = "";
 function persist(){ if (!lss("sb.db", DB)) status("This device is out of room for the set builder's copy.", true); lss("sb.ops", ops); }
@@ -213,7 +213,9 @@ async function call(body){
 }
 async function flush(){
   if (!sheetUrl || busy || !ops.length) return paintStatus(); busy = true; paintStatus();
-  try { while (ops.length){ const op = ops[0], { slot, ...body } = op; await call(body); ops.shift(); lss("sb.ops", ops); } lastErr = ""; }
+  // a sheet script from before the Watch tab would refuse those changes and hold up everything behind them: they wait
+  const next = () => ops.find(o => o.tab !== "Watch" || DB.hasWatch);
+  try { for (let op; (op = next());){ const { slot, ...body } = op; await call(body); const i = ops.indexOf(op); if (i >= 0) ops.splice(i, 1); lss("sb.ops", ops); } lastErr = ""; }
   catch (e){ lastErr = e.message; } finally { busy = false; paintStatus(); }
 }
 async function refresh(){
@@ -223,6 +225,7 @@ async function refresh(){
     if (!d.tables || !(d.features || []).includes("sets")) { lastErr = "your sheet's script needs the set builder update (see the setup notes)"; return; }
     const fresh = { songs:(d.songs || []).map(s => ({ ...s, key:s.id || s.mbid || ("t:" + s.title) })), at:Date.now() };
     for (const k of ["Details", "Shows", "Sets", "Slots", "Runs"]) fresh[k] = d.tables[k] || [];
+    fresh.Watch = d.tables.Watch || []; fresh.hasWatch = Array.isArray(d.tables.Watch);
     for (const op of ops) applyOp(fresh, op);   // changes not sent yet stay on top
     DB = fresh; persist(); lastErr = ""; reindex(); safeRender();
   } catch (e){ lastErr = e.message; } finally { busy = false; paintStatus(); flush(); }
@@ -539,7 +542,7 @@ addEventListener("popstate", e => {
   const d = $("dlg"); if (d.open){ DLG.hist = false; if (!requestClose(true)){ DLG.hist = true; try { history.pushState({ ...view, dlg:1 }, ""); } catch {} } return; }
   view = e.state && !e.state.dlg ? e.state : e.state ? (({ dlg, ...v }) => v)(e.state) : { v:"home" }; lss("sb.view", view); render(); });
 function render(){ if (view.v !== "show" && WSEL.on) WSEL.stop(); document.body.classList.toggle("stage", view.v === "stage"); document.body.classList.toggle("wtapp", WT()); if (view.v !== "show") document.body.classList.remove("wt"); const app = $("app"); app.replaceChildren(); document.documentElement.style.setProperty("--sheet-space", "0px");
-  try { ({ home, library, song, show, stage }[view.v] || home)(app); } catch (e){ console.error(e); app.append(el("div", { class:"card" }, "Something went wrong drawing this page: " + e.message + " ", el("button", { onclick:() => go({ v:"home" }) }, "Back to shows"))); }
+  try { ({ home, library, song, show, stage, watch }[view.v] || home)(app); } catch (e){ console.error(e); app.append(el("div", { class:"card" }, "Something went wrong drawing this page: " + e.message + " ", el("button", { onclick:() => go({ v:"home" }) }, "Back to shows"))); }
   setWake(view.v === "stage"); if (view.v !== "show") paintSel(); }
 // Back: behind ?wt a symbol alone, its place named for screen readers (navigation by symbol, declutter: Yes, Dec 15 evening)
 const back = (label, v) => WT() ? el("button", { type:"button", class:"navb", "aria-label":"Back to " + label, onclick:() => go(v) }, "‹") : el("button", { type:"button", onclick:() => go(v) }, "‹ " + label);
@@ -563,8 +566,43 @@ function homeWT(app){
   // a door, drawn like a box's header (same family as Shows) but it opens a page instead of folding
   const door = el("div", { class:"door tap", role:"button", tabindex:"0", "data-door":"songs", onclick:() => go({ v:"library" }), onkeydown:e => { if (e.key === "Enter") go({ v:"library" }); } },
     el("b", null, "Song List"), el("span", { class:"mut" }, plural(SONGS.length, "song")), el("span", { style:"flex:1" }), el("span", { class:"chev", "aria-hidden":"true" }, "›"));
-  app.append(shows, door, el("p", { class:"hint" }, "Everything here works with no signal; changes go to your sheet when there is one."));
+  const people = watchList();
+  const door2 = el("div", { class:"door tap", role:"button", tabindex:"0", "data-door":"artists", onclick:() => go({ v:"watch" }), onkeydown:e => { if (e.key === "Enter") go({ v:"watch" }); } },
+    el("b", null, "Artists"), el("span", { class:"mut" }, plural(people.length, "name")), el("span", { style:"flex:1" }), el("span", { class:"chev", "aria-hidden":"true" }, "›"));
+  app.append(shows, door, door2, el("p", { class:"hint" }, "Everything here works with no signal; changes go to your sheet when there is one."));
 }
+/* Artists (release 65): names to check out later. Yours (added by hand, newest first; the sheet's Watch tab) and every writer on
+   a master list song (worked out from the songs, never stored). Separate from Song finder's Saved ("been there" vs "go see").
+   A tap opens Song finder on that name; swipe left takes out an added one. */
+function watchList(){
+  const writers = new Map();
+  for (const s of SONGS) for (const w of s.wr){ if (/^\[.*\]$/.test(w.name)) continue; const k = norm(w.name) || w.name.toLowerCase(); const x = writers.get(k) || { name:w.name, n:0 }; x.n++; writers.set(k, x); }
+  const out = [], seen = new Set();
+  for (const r of (DB.Watch || []).slice().sort((a, b) => String(b.Added).localeCompare(String(a.Added)))){ const k = norm(r.Name) || String(r.Name).toLowerCase(); if (!k || seen.has(k)) continue; seen.add(k);
+    out.push({ key:k, name:r.Name, row:r, n:writers.get(k)?.n || 0 }); }
+  for (const [k, x] of [...writers].sort((a, b) => a[1].name.localeCompare(b[1].name))) if (!seen.has(k)) out.push({ key:k, name:x.name, row:null, n:x.n });
+  return out; }
+const watchKey = name => norm(name) || name.toLowerCase();
+function watchPut(row){ change({ action:"upsert", tab:"Watch", key:["Name"], rows:[{ ...row }] }, "watch:" + watchKey(row.Name)); }
+function watchDrop(name){ change({ action:"replace", tab:"Watch", match:{ Name:name }, rows:[] }, "watch:" + watchKey(name)); }
+function watch(app){
+  const q = el("input", { type:"search", placeholder:"Find or add a name…", "aria-label":"Find or add a name", value:view.q || "", autocomplete:"off", enterkeyhint:"done" });
+  const box = el("div", { class:"card swipezone" });
+  const add = () => { const name = q.value.trim().replace(/\s+/g, " "); if (!name) return;
+    if ((DB.Watch || []).some(r => watchKey(r.Name) === watchKey(name))) return toast(name + " is already on your list");
+    watchPut({ Name:name, Added:new Date().toISOString() }); q.value = ""; draw(); toast("Added " + name); };
+  const draw = () => { view.q = q.value; lss("sb.view", view); const t = watchKey(q.value.trim()), all = watchList(), res = t ? all.filter(x => x.key.includes(t)) : all;
+    const mine = res.filter(x => x.row), theirs = res.filter(x => !x.row);
+    const line = x => el("div", { class:"row tap", ...(x.row ? { "data-watch":x.name } : {}), onclick:() => { location.href = "../?from=sb&artist=" + encodeURIComponent(x.name); } },
+      el("div", { class:"t" }, el("b", null, x.name), x.n ? el("small", null, "writer on " + plural(x.n, "song")) : null), el("span", { class:"chev", "aria-hidden":"true" }, "›"));
+    box.replaceChildren(...[
+      q.value.trim() && !all.some(x => x.row && x.key === t) ? el("button", { type:"button", class:"main", "data-add":"", onclick:add }, "＋ Add “" + q.value.trim() + "”") : null,
+      sheetUrl && DB.hasWatch === false ? el("p", { class:"mut", "data-oldscript":"" }, "Names stay on this phone until your sheet's script is updated.") : null,
+      mine.length ? el("p", { class:"mut", style:"margin:4px 0" }, "Added by you") : null, ...mine.map(line),
+      theirs.length ? el("p", { class:"mut", style:"margin:10px 0 4px" }, "Writers of your songs" + (theirs.length > 300 ? " (first 300: type to find more)" : "")) : null, ...theirs.slice(0, 300).map(line),
+      res.length || q.value.trim() ? null : el("p", { class:"mut" }, "No names yet. Type one above.")].filter(Boolean)); };
+  q.addEventListener("input", draw); q.addEventListener("keydown", e => { if (e.key === "Enter"){ e.preventDefault(); add(); } });
+  app.append(el("div", { class:"top" }, back("Set Builder", { v:"home" }), el("h1", null, "Artists")), el("div", { class:"card" }, q), box); draw(); searchFocus(q); }
 function home(app){
   if (WT()) return homeWT(app);
   app.append(el("div", { class:"top" }, el("h1", null, "Set builder"), el("button", { type:"button", onclick:() => go({ v:"library" }) }, "Songs"),
@@ -1550,6 +1588,9 @@ function sheetGesturesInit(){ if (!window.Gestures) return; const by = d => () =
 // The home list's map: swipe left deletes a show (with Undo). No hold or drag here, so holding then moving scrolls.
 // Runs with either gesture code (the ?old switch covers the show page only).
 function homeGesturesInit(){ if (!window.Gestures) return;
+  Gestures.attach({ profile:"construct", item:"[data-watch]", enabled:() => view.v === "watch",
+    actions:{ remove:{ label:() => "Remove", tone:"bad", run:r => { const row = (DB.Watch || []).find(x => x.Name === r.dataset.watch); if (!row) return; const was = { ...row };
+      watchDrop(was.Name); render(); offerRestore("Removed " + was.Name, () => { watchPut(was); render(); }); } } } });
   Gestures.attach({ profile:"construct", item:"[data-show]", enabled:() => view.v === "home" && !HSEL.on,
     actions:{ remove:{ label:() => "Delete show", tone:"bad", run:swipeDeleteShow } } }); }   // no drag here, so holding then moving scrolls
 
