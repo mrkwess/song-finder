@@ -163,15 +163,16 @@ body.wt.wsbar main#app{padding-bottom:calc(var(--sheet-bottom,0px) + 62px)}body.
 <dialog id="dlg" autofocus tabindex="-1"></dialog>
 <!-- ?v= is the release number, the same as the cache name in sw.js (setbuilder-vNN): a new number means new file addresses,
      so no cache can serve an old copy. Bump both on every change (lab/tests/sw_fresh.py checks they match). -->
-<script src="../watch.js?v=67"></script>
-<script src="../filter.js?v=67"></script>
-<script src="../gestures.js?v=67"></script>
-<script src="../roller.js?v=67"></script>
-<script src="../box.js?v=67"></script>
-<script src="../layout.js?v=67"></script>
-<script src="../icons.js?v=67"></script>
-<script src="../tempo.js?v=67"></script>
-<script src="../select.js?v=67"></script>
+<script src="../watch.js?v=68"></script>
+<script src="../filter.js?v=68"></script>
+<script src="../gestures.js?v=68"></script>
+<script src="../roller.js?v=68"></script>
+<script src="../box.js?v=68"></script>
+<script src="../layout.js?v=68"></script>
+<script src="../icons.js?v=68"></script>
+<script src="../tempo.js?v=68"></script>
+<script src="../select.js?v=68"></script>
+<script src="../tone.js?v=68"></script>
 <script>
 "use strict";
 /* ======================================================================================================
@@ -784,6 +785,9 @@ function song(app){
     const odd = mt && !ok ? el("p", { class:"hint", "data-oddmeter":"" }, `In your sheet: “${mt}”. Pick a meter to replace it.`) : null;
     pickRow = el("div", null, el("div", { class:"setnums" }, el("div", { class:"pk", "data-pick":"tempo" }, "Tempo", tempoPick, el("span", { class:"mut unit" }, "bpm"), tapb),
       el("div", { class:"pk sep", "data-pick":"meter" }, "Meter", frac)), odd); }
+  // Key and its pitch pipe (tone.js): hold ♪ to hear the root of what the box says now
+  const keyFld = () => { const i = inp("Key", { placeholder:"E, or C / G" }), b = Tone.button({ key:() => i.value }); i.addEventListener("input", b.refresh);
+    return fld("Key(s)", el("div", { class:"top", style:"flex-wrap:nowrap", "data-keyrow":"" }, i, b)); };
   const meas = MEAS.get(s.key);
   const fld = (label, node, hint) => el("div", null, el("label", null, label), node, hint ? el("p", { class:"hint" }, hint) : null);
   // ?wt: the box grows to fit its text and can't be dragged wider or taller (Dec 16, Yes). The observer regrows it when it becomes
@@ -799,8 +803,8 @@ function song(app){
     // the shows this song is in, beside the writers, opening the same list as on Song List (Dec 16, Yes #2; behind ?wt)
     el("div", { class:"card" }, WT() && usedBtn(s) ? el("p", { class:"mut", style:"margin:0 0 10px", "data-inshows":"" }, ...(s.writers ? [...nameLinks(s), " · "] : []), usedBtn(s))
       : s.writers ? el("p", { class:"mut", style:"margin:0 0 10px", "data-writers":"" }, ...nameLinks(s)) : null,
-      pickRow ? el("div", { class:"grid" }, fld("Key(s)", inp("Key", { placeholder:"E, or C / G" })), fld("Feel", inp("Feel", { list:"feels", placeholder:"straight" }))) : null, pickRow,
-      el("div", { class:"grid" }, ...(pickRow ? [] : [fld("Key(s)", inp("Key", { placeholder:"E, or C / G" })),
+      pickRow ? el("div", { class:"grid" }, keyFld(), fld("Feel", inp("Feel", { list:"feels", placeholder:"straight" }))) : null, pickRow,
+      el("div", { class:"grid" }, ...(pickRow ? [] : [keyFld(),
         fld("Tempo (bpm)", el("div", { class:"top", style:"flex-wrap:nowrap" }, inp("Tempo", { inputmode:"numeric" }), tapb)),
         fld("Meter", inp("Meter", { list:"meters", placeholder:"4/4" })), fld("Feel", inp("Feel", { list:"feels", placeholder:"straight" }))]),
         fld("Duration (m:ss)", inp("Duration", { placeholder:"4:10" }), meas ? "Measured: " + mmss(meas.s) + ` over ${meas.n} run${meas.n === 1 ? "" : "s"} (${meas.from}), changeover included` : null)),

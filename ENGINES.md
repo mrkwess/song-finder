@@ -46,6 +46,8 @@ Layering order is always: profile, then page tweaks, then stored overrides (`ges
 
 Gaps, left until that code changes (tests are rebuilt when code is about to change, not hoarded): `filter.js` has no test page or tests; Finder still draws its own filter builder instead of `Filter.mount`.
 
+`tone.js` (Dec 23) is the pitch pipe: `Tone.button({key, onPress})` sounds the key's root while held; `Tone.a4()` is the reference pitch, stored on the device. Used by Song details and Rehearse; no profile (rule 7), engine test `lab/tests/tone_engine.py`. The A setting's only control is in Rehearse's Options for now.
+
 ## Releases
 
 Pages that load these modules give them a release number (`../box.js?v=23`) equal to the number in their offline cache's name (`setbuilder-v23`), and bump both on every change: new addresses are the only thing no cache layer can serve stale (Dec 14; `lab/tests/sw_fresh.py` checks the two match). `icons.js` (Dec 15 evening) is a single widget too: inline SVG symbols from Lucide (ISC), `Icons.el(name)`, test page `lab/icons.html`; an icon goes in only where a known precedent exists. `roller.js` is a single widget, not a family: no profile, no slots needed. Since Dec 16 it has options, not profiles: `layout:"column"` (˄ value ˅, for pickers side by side), `values` (a list to pick from, e.g. note values), and an unset state (`value:null` + `start`: shows —, saves nothing until touched); test page `lab/roller.html`.

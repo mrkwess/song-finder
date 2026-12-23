@@ -140,6 +140,10 @@ async def main():
     check("no tempo: count-in at 90 (0.667 s apart) plus the take's first beat, then silence", n == 3 and len(ms) == 3 and all(abs(b - a - 667) < 4 for a, b in zip(ms, ms[1:])), str(ms))
     check("no tempo: the note says why the take has no click", "no tempo" in await pg.evaluate("document.getElementById('clicknote').textContent"))
 
+    # the pitch pipe (tone.js): one button for the current song, rebuilt with the tempo controls, never stacked
+    await pg.evaluate("cur='e2'; buildTempo(); buildTempo(); render()")
+    check("one pitch-pipe button, naming the song's key, and one Tap button", await pg.locator("#toneSlot .tonebtn").all_inner_texts() == ["\u266a B\u266d"] and await pg.locator("#tapbtn").count() == 1)
+
     # 10. tap tempo (Dec 17): tempo.js turns real taps into a bpm; the wheel follows; locked during a take; the take's tempo is the one at Go
     await pg.evaluate("document.getElementById('speed').value='1'; document.getElementById('speed').dispatchEvent(new Event('change')); opts.countIn=0; opts.click='Off'; cur='e0'; song('e0').tempo=100; buildTempo(); render()")
     tapb = pg.locator("#tapbtn")

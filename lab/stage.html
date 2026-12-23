@@ -36,7 +36,7 @@ select{font:inherit}
 <div class="top"><h1>Rehearse</h1><span class="mut">mockup, nothing is saved</span></div>
 
 <div class="card" id="now">
-  <div class="nowhead"><div><div class="title" id="title"></div><div class="sub" id="sub"></div></div><div class="pk" id="tempoSlot"></div></div>
+  <div class="nowhead"><div><div class="title" id="title"></div><div class="sub" id="sub"></div></div><div id="toneSlot"></div><div class="pk" id="tempoSlot"></div></div>
   <div class="beat" id="beat" aria-hidden="true"></div>
   <div id="timer" class="idle">0:00</div>
   <div class="btns" id="btns"></div>
@@ -67,6 +67,7 @@ select{font:inherit}
 <script src="../metronome.js"></script>
 <script src="../tempo.js"></script>
 <script src="../listen.js"></script>
+<script src="../tone.js"></script>
 <script>
 const $ = id => document.getElementById(id);
 const el = (t, a, ...k) => { const e = document.createElement(t); for (const x in a || {}) x === "class" ? e.className = a[x] : x.startsWith("on") ? e[x] = a[x] : e.setAttribute(x, a[x]); e.append(...k.filter(v => v != null && v !== false)); return e; };
@@ -78,8 +79,8 @@ const now = () => window.__t != null ? window.__t : vt0 + (performance.now() - r
 const setSpeed = s => { vt0 = now(); rt0 = performance.now(); speed = s; };
 
 // ---- data: songs, and the event log (append-only; the single source of truth, like the Runs tab)
-const SEED = () => [{ id:"e0", title:"Alpha", tempo:120, typed:210 }, { id:"e1", title:"Bravo", tempo:null, typed:240 }, { id:"e2", title:"Charlie", tempo:96, typed:310 },
-  { id:"e3", title:"Delta", tempo:140, typed:165 }, { id:"e4", title:"Echo", tempo:88, typed:260 }, { id:"e5", title:"Foxtrot", tempo:null, typed:null }];
+const SEED = () => [{ id:"e0", title:"Alpha", key:"E", tempo:120, typed:210 }, { id:"e1", title:"Bravo", key:"G", tempo:null, typed:240 }, { id:"e2", title:"Charlie", key:"Bb", tempo:96, typed:310 },
+  { id:"e3", title:"Delta", key:"F#m", tempo:140, typed:165 }, { id:"e4", title:"Echo", key:"C / G", tempo:88, typed:260 }, { id:"e5", title:"Foxtrot", tempo:null, typed:null }];
 const RUN = "r-demo";
 let S, EV, cur, opts, tk, cin = null, pillTimer = null;
 const MET = Metronome.make();
@@ -185,7 +186,7 @@ const LISTEN = Listen.mic({
     if (why === "denied") pill("The microphone isn't allowed for this page", null); else if (why === "unsupported") pill("This browser can't listen", null);
     else if (why === "idle" && !lHits) pill("Heard nothing: clap or tap sticks near the phone, then press Listen again", null); } });
 function listenToggle() { const lt = liveTake(replay()); if (lt || cin) return; if (LISTEN.running) return LISTEN.stop(); LEST.reset(); lHits = 0; $("listenbtn").textContent = "Listening"; $("listenbtn").setAttribute("aria-pressed", "true"); LISTEN.start(); }
-function buildTempo() { const s = song(cur), slot = $("tempoSlot"); slot.replaceChildren(el("b", null, "Tempo")); EST.reset(); LISTEN.stop();
+function buildTempo() { const s = song(cur), slot = $("tempoSlot"); $("toneSlot").replaceChildren(Tone.button({ key:() => s.key, onPress:() => LISTEN.stop() })); /* tone.js; Listen would hear the tone */ slot.replaceChildren(el("b", null, "Tempo")); EST.reset(); LISTEN.stop();
   WHEEL = Roller.make({ layout:"column", value:s.tempo, start:s.tempo || 90, min:20, max:300, width:2.4, label:"Tempo of " + s.title + " in beats per minute", onChange:v => { s.tempo = v; render(); } });
   slot.append(WHEEL, el("button", { type:"button", id:"tapbtn", class:"tapbtn", "aria-label":"Tap the beat to set the tempo", onpointerdown:tap, onclick:e => { if (e.detail === 0) tap(); } }, "Tap"),
     el("button", { type:"button", id:"listenbtn", class:"tapbtn", "aria-pressed":"false", "aria-label":"Listen for claps or sticks to set the tempo", onclick:listenToggle }, "Listen")); }
@@ -195,6 +196,7 @@ function buildOpts() { const r = $("optrow"); r.replaceChildren();
     pk("Gap (s)", Roller.make({ layout:"column", min:0, max:180, step:5, value:opts.gap, width:2.4, label:"Gap between songs in seconds", onChange:v => { opts.gap = v; render(); } })),
     pk("Click", Roller.make({ layout:"column", values:["Off", "Count", "Take"], value:opts.click, width:3.2, label:"Click: off, during the count-in only, or during the take", onChange:v => { opts.click = v; render(); } })),
     pk("Volume", Roller.make({ layout:"column", min:1, max:10, step:1, value:opts.vol, width:2.4, label:"Click volume", onChange:v => { opts.vol = v; render(); } })),
+    pk("A (Hz)", Roller.make({ layout:"column", min:415, max:466, step:1, value:Tone.a4(), width:2.8, label:"Reference pitch: A above middle C, in hertz", onChange:v => { Tone.a4(v); } })),
     el("label", { style:"display:flex;gap:8px;align-items:center;align-self:center" }, el("input", { type:"checkbox", id:"flash", checked:"", onchange:ev => { opts.flash = ev.target.checked; render(); } }), "Flash on the beat")); }
 
 // ---- the undo pill (a discard only: it undoes the one event before it)
