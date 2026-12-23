@@ -644,7 +644,8 @@ async function resolve(a, fresh){
       const best = ws.find(w => bare(w.name).join(" ") === t) || ws.find(w => plain(w.name).join(" ").includes(t)) || (ws.length === 1 ? ws[0] : null);
       if (best){ status(""); return hand({ type:"work", id:best.id, name:best.name, fresh }); }
     }
-    status(`MusicBrainz hasn't linked “${a.name}” to a song, so it can't name the writers. Try searching for the title alone.`, true);
+    status(`MusicBrainz hasn't linked “${a.name}” to a song, so it can't name the writers. You can still keep it and fill them in later.`, true);
+    $("st").append(keepBtn({ title:a.name, writers:"", mbid:a.recs[0], keys:[a.recs[0]] }));
   } catch (x){ if (resolving === me) status("Lookup failed: " + x.message, true); }
 }
 
@@ -829,10 +830,13 @@ async function fetchAlbum(id, name, stillWanted){
     const g = await mbGet(`release-group/${id}?inc=artist-credits+releases&fmt=json`, { ttl:TTL.lookup, what:`lookup album ${name}`, stillWanted,
       slim:x => ({ v:1, date:x["first-release-date"] || "", credit:(x["artist-credit"] || []).map(a => ({ id:a.artist.id, name:a.name })), rel:pickRelease(x.releases || []) }) });
     if (!g) return null; if (!g.data.rel) return { data:{ ...g.data, tracks:[] } };
-    const t = await mbGet(`release/${g.data.rel}?inc=recordings+artist-credits+recording-level-rels+work-rels+work-level-rels+artist-rels&fmt=json`, { ttl:TTL.lookup, what:`tracks of ${name}`, stillWanted,
-      slim:x => ({ v:1, tracks:(x.media || []).flatMap((m, mi) => (m.tracks || []).map(tr => { const w = (tr.recording?.relations || []).find(y => y.type === "performance" && y.work)?.work;
-        return { n:(x.media.length > 1 ? (mi + 1) + "." : "") + tr.position, title:tr.title, work:w ? { id:w.id, name:w.title } : null, writers:w ? uniq((w.relations || []).filter(y => WRITER.has(y.type) && y.artist).map(y => ({ type:"artist", id:y.artist.id, name:y.artist.name }))) : [] }; })) }) });
-    if (!t) return null; return { data:{ ...g.data, tracks:t.data.tracks } };
+    const slim = x => ({ v:2, tracks:(x.media || []).flatMap((m, mi) => (m.tracks || []).map(tr => { const w = (tr.recording?.relations || []).find(y => y.type === "performance" && y.work)?.work;
+        return { rec:tr.recording?.id || "", n:(x.media.length > 1 ? (mi + 1) + "." : "") + tr.position, title:tr.title, work:w ? { id:w.id, name:w.title } : null, writers:w ? uniq((w.relations || []).filter(y => WRITER.has(y.type) && y.artist).map(y => ({ type:"artist", id:y.artist.id, name:y.artist.name }))) : [] }; })) });
+    let t = await mbGet(`release/${g.data.rel}?inc=recordings+artist-credits+recording-level-rels+work-rels+work-level-rels+artist-rels&fmt=json`, { ttl:TTL.lookup, what:`tracks of ${name}`, stillWanted, slim });
+    if (!t) return null;
+    // a track list cached before tracks carried their recording's ID is fetched again
+    if (t.data.v !== 2) t = await mbGet(`release/${g.data.rel}?inc=recordings+artist-credits+recording-level-rels+work-rels+work-level-rels+artist-rels&fmt=json`, { ttl:0, what:`tracks of ${name}`, stillWanted, slim }) || t;
+    return { data:{ ...g.data, tracks:t.data.tracks } };
 }
 function albumCard(h, c, tok){
   const about = el("p", "", "mut about"), by = el("div"), nav = el("div", null, "albnav"), box = el("div"); by.className = "by"; nav.hidden = true; c.append(about, by, nav, aboutBox("release-group", async () => h.id), box);
@@ -844,11 +848,12 @@ function albumCard(h, c, tok){
     const wbox = el("div"); wbox.className = "by"; box.append(wbox);
     const lw = el("div"); lw.className = "by"; lw.append(el("span", "Listen"), ext("YouTube", "https://www.youtube.com/results?search_query=" + encodeURIComponent(h.name + " " + d.credit.map(a => a.name).join(" ") + " full album")), ext("musicbrainz.org", "https://musicbrainz.org/release-group/" + h.id)); box.append(lw);
     if (!d.tracks.length) return box.append(el("p", "MusicBrainz has no track list for this album.", "mut"));
-    const tso = tr => sM(tr.work.id, tr.work.name, tr.writers.map(w => w.name).join(", "));
-    const sec = section(`Tracks (${d.tracks.length})`, true, b => { allBar(b, () => d.tracks.filter(tr => tr.work).map(tso), () => viaNow() + " › " + h.name); d.tracks.forEach(tr => {
+    const tso = tr => tr.work ? sM(tr.work.id, tr.work.name, tr.writers.map(w => w.name).join(", ")) : sM(tr.rec, tr.title, "");
+    const keepable = tr => !!(tr.work || tr.rec);
+    const sec = section(`Tracks (${d.tracks.length})`, true, b => { allBar(b, () => d.tracks.filter(keepable).map(tso), () => viaNow() + " › " + h.name); d.tracks.forEach(tr => {
       const note = tr.work ? tr.writers.map(w => w.name).join(", ") || "writers not listed" : "not linked to a song in MusicBrainz", go = async () => {
         if (!tr.work) return; const i = await tr.local; hand(i != null ? lsong(i) : { type:"work", id:tr.work.id, name:tr.work.name }); };
-      if (!tr.work){ const x = row(`${tr.n}. ${tr.title}`, note, go); x.disabled = true; b.append(x); } else b.append(songRow(`${tr.n}. ${tr.title}`, note, go, tr.work.id, tso(tr))); }); });
+      if (!keepable(tr)){ const x = row(`${tr.n}. ${tr.title}`, note, go); x.disabled = true; b.append(x); } else b.append(songRow(`${tr.n}. ${tr.title}`, note, go, tr.work?.id, tso(tr))); }); });
     box.append(sec);
     // Writers across the album: the device's song list where the song is in it (those open the richer cards), MusicBrainz otherwise.
     d.tracks.forEach(tr => { tr.local = localWork(tr.work); });
