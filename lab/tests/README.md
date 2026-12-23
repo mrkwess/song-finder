@@ -115,3 +115,4 @@ A fix ships with a test that fails on the commit before it (notion 50).
 ## Not yet rebuilt
 
 From the 7 Dec 13 scripts lost with that chat: home Select → Delete n, and Fill from staging. Rebuild when that code next changes.
+| sf_watch_keep.py | Release 66: ＋ Watch list on artist pages (still saves the artist), `?artist=&id=` opens the page, an unlinked album track is kept with no writers and the recording's ID, artist type-ahead forgives a typo, Set Builder takes the inbox in, Song details writers link. Downloads the repo's song list |

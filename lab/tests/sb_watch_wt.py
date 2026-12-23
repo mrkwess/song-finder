@@ -27,7 +27,7 @@ pg.screenshot(path="/tmp/watch.png")
 # no signal needed for the check: Song finder gets the name in its box, as an artist search
 pg.route("**musicbrainz.org/**", lambda r: r.fulfill(json={"count": 0, "artists": []}))
 pg.locator("#app .swipezone .row", has_text="Dick Wagner").click(); pg.wait_for_timeout(1500)
-t.ok(pg.locator("#q").input_value() == "Dick Wagner" and "artist=" not in pg.url and "from=sb" in pg.url, "a tap opens Song finder with the name filled in", pg.url)
+t.ok(pg.locator("#q").input_value() == "Dick Wagner" and "artist=" not in pg.url and "from=sb" in pg.url, "a tap opens Finder on that name", pg.url)
 pg.locator("#sbback").click(); pg.wait_for_timeout(700)
 t.ok(pg.locator("h1", has_text="Artists").count() == 1, "its Back returns to the Artists page", pg.url)
 # a sheet script from before the Watch tab: the name waits, and doesn't hold up the changes behind it
