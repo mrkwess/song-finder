@@ -878,3 +878,9 @@ From the column picker (roller.js as a wheel), pickers everywhere behind `?wt`, 
 - **Came from:** Dec 22: the new Watch tab would have been refused by the old script and blocked the whole queue until Yes redeployed.
 - **Test:** Queue a new-kind change ahead of an ordinary one against the old script.
 - **Pass if:** The ordinary change is sent and the new one is still waiting.
+
+### 116. A rename is searched ignoring case
+- **Notion:** When a name changes, the old one is searched for in any capitals.
+- **Came from:** Dec 23: renaming Song finder to Finder matched capitals exactly and missed "Song Finder" in the Song List ＋ menu.
+- **Test:** After a rename, grep the app for the old name with -i.
+- **Pass if:** Only the address, repo name and deliberate history remain.
