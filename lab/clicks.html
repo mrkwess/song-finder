@@ -15,7 +15,7 @@ input[type=range]{width:100%;accent-color:var(--acc)}
 #go{width:100%;margin-top:8px;padding:16px;font-weight:600}
 </style></head><body>
 <h1>Click sounds</h1>
-<p>Pick the one to replace the beep. Switching is live. No sound? Turn off the phone's silent switch.</p>
+<p>Versions of Stick. Pick one to replace the beep. Switching is live. No sound? Turn off the phone's silent switch.</p>
 <h2>Sound</h2><div class="row" id="voice"></div>
 <h2>Grouping</h2><div class="row" id="grouping"></div>
 <h2>Pulse</h2><div class="row" id="pulse"></div>
@@ -44,23 +44,23 @@ function tone(ctx, at, type, from, to, peak, decay) {
   o.frequency.setValueAtTime(from, at); if (to !== from) o.frequency.exponentialRampToValueAtTime(to, at + decay);
   o.connect(env(ctx, at, peak, decay)); o.start(at); o.stop(at + decay + 0.01);
 }
-function burst(ctx, at, hz, q, peak, decay) {
+function burst(ctx, at, type, hz, q, peak, decay) {     // filtered noise: the wider the filter, the less of a note it has
   const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(); s.buffer = hiss(ctx);
-  f.type = "bandpass"; f.frequency.value = hz; f.Q.value = q;
+  f.type = type; f.frequency.value = hz; f.Q.value = q;
   s.connect(f); f.connect(env(ctx, at, peak, decay)); s.start(at); s.stop(at + decay + 0.01);
 }
-const LOUD = { 3:1, 2:0.75, 1:0.35 };
+const cap = x => Math.min(1, x);
+const LOUD = { 3:1, 2:0.6, 1:0.28 };                    // levels differ by loudness and length, not by colour (except Stick)
 const VOICES = {
-  Beep: null,                                          // what the app plays today
-  Stick: (c, at, lv, v) => burst(c, at, { 3:4200, 2:3000, 1:2400 }[lv], 1.4, Math.min(1, v * LOUD[lv] * 2), 0.012),
-  Wood: (c, at, lv, v) => { const f = { 3:1250, 2:880, 1:660 }[lv];
-    tone(c, at, "sine", f * 1.25, f, v * LOUD[lv], 0.045); burst(c, at, f * 3, 2, v * LOUD[lv] * 0.6, 0.008); },
-  Clave: (c, at, lv, v) => { const f = { 3:2900, 2:2350, 1:1900 }[lv];
-    tone(c, at, "sine", f, f, v * LOUD[lv], 0.09); tone(c, at, "triangle", f * 1.5, f * 1.5, v * LOUD[lv] * 0.25, 0.03); },
+  Stick: (c, at, lv, v) => burst(c, at, "bandpass", { 3:4200, 2:3000, 1:2400 }[lv], 1.4, cap(v * { 3:1, 2:0.75, 1:0.35 }[lv] * 2), 0.012),
+  Even:  (c, at, lv, v) => burst(c, at, "bandpass", 3000, 0.5, cap(v * LOUD[lv] * 1.6), { 3:0.016, 2:0.012, 1:0.008 }[lv]),
+  Dry:   (c, at, lv, v) => burst(c, at, "highpass", 2500, 0.5, cap(v * LOUD[lv] * 1.2), { 3:0.009, 2:0.006, 1:0.004 }[lv]),
+  Thud:  (c, at, lv, v) => burst(c, at, "lowpass", 2200, 0.5, cap(v * LOUD[lv] * 1.6), { 3:0.028, 2:0.02, 1:0.012 }[lv]),
+  Snap:  (c, at, lv, v) => { const p = cap(v * LOUD[lv] * 1.4);      // two hits 4 ms apart
+    burst(c, at, "highpass", 1500, 0.5, p * 0.7, 0.004); burst(c, at + 0.004, "bandpass", 2800, 0.5, p, { 3:0.018, 2:0.012, 1:0.007 }[lv]); },
 };
-const BEEP = (c, at, lv, v) => tone(c, at, "sine", lv === 3 ? 1600 : 1000, lv === 3 ? 1600 : 1000, v * (lv === 1 ? 0.4 : 1), 0.05);
 const M = Metronome.make();
-const S = { voice:"Wood", grouping:"4/4", pulse:"off" };
+const S = { voice:"Stick", grouping:"4/4", pulse:"off" };
 const GROUPS = { "4/4":null, "3+3+2":"3+3+2/8", "Son clave":"3+3+4+2+4/8" };
 const PULSES = { Off:"off", "8ths":"8", Triplets:"3", "16ths":"16" };
 const $ = id => document.getElementById(id);
@@ -94,12 +94,12 @@ function render() {
   $("go").textContent = M.running ? "Stop" : "Start";
   const changed = c.grouping !== playing.grouping || c.pulse !== playing.pulse;
   if (changed) playing = c;
-  if (M.running) M.set({ bpm:+$("bpm").value, volume:$("vol").value / 10, voice:VOICES[S.voice] || BEEP, cycle:changed ? c : null });
+  if (M.running) M.set({ bpm:+$("bpm").value, volume:$("vol").value / 10, voice:VOICES[S.voice], cycle:changed ? c : null });
   else { shown = playing; dots(shown); }
 }
 $("go").onclick = () => {
   if (M.running) { M.stop(); [...$("dots").children].forEach(d => d.classList.remove("lit")); }
-  else M.start({ bpm:+$("bpm").value, volume:$("vol").value / 10, voice:VOICES[S.voice] || BEEP, cycle:playing, onBeat });
+  else M.start({ bpm:+$("bpm").value, volume:$("vol").value / 10, voice:VOICES[S.voice], cycle:playing, onBeat });
   render();
 };
 $("bpm").oninput = $("vol").oninput = render;
