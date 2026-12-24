@@ -914,3 +914,15 @@ From the column picker (roller.js as a wheel), pickers everywhere behind `?wt`, 
 - **Came from:** Dec 23, late: Yes on his phone turned down Wood and Clave as too tonal and kept Stick, Dry and Thud.
 - **Test:** Play the click against songs in several keys in Rehearse.
 - **Pass if:** Yes doesn't hear a note in it, and still finds beat 1 and the groups.
+
+### 122. A "none found" test must show it looked at something
+- **Notion:** A check that passes when nothing bad is found also passes when there was nothing to check. Assert the count first.
+- **Came from:** Dec 24: the no-autofill test passed on four screens with 0 fields on them; a wrong view name and a closed Setup dialog hid it.
+- **Test:** For every "no X" check, print and require a minimum number of things examined.
+- **Pass if:** The check fails when the screen is empty.
+
+### 123. Swapping a control's type brings its key habits with it
+- **Notion:** Before changing what kind of control something is, list what its keys and gestures do in both kinds (notion 53, for browser controls).
+- **Came from:** Dec 24: text boxes became search boxes to keep Android's password strip away. Search boxes empty themselves on Esc; the first guard against that stopped Esc closing Setup. The full test run caught it.
+- **Test:** After a type swap, try Enter, Esc and Back inside a dialog, and run the full suite.
+- **Pass if:** Each does what it did before the swap.
