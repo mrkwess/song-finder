@@ -5,7 +5,7 @@
  * takes back the event before it. A take is go → (pause → resume)* → stop, or a "discard" row naming it.
  *
  * Takes.events(rows)        rows of one run, in time order, with the undos applied (each "undo" pops the row before it)
- * Takes.replay(rows)        the takes: { id, entry, tempo, t0, paused, pa, done, discarded, played } (played in seconds, set at stop)
+ * Takes.replay(rows)        the takes: { id, entry, show, tempo, t0, paused, pa, done, discarded, played } (played in seconds, set at stop)
  * Takes.live(takes)         the take still running (last one, not stopped, not discarded), or null
  * Takes.played(take, nowMs) seconds played so far, pauses left out
  * Takes.median(values)      the plausibility rule shared with the Show runs: 45 s to 20 min, then within 0.6–1.6 of the median;
@@ -24,7 +24,7 @@
   function replay(rows) {
     const takes = []; let open = null;
     for (const r of events(rows)) { const T = Date.parse(r.Time);
-      if (r.Event === "go") { open = { id:r.Take, entry:r["Entry ID"], tempo:r.Tempo === "" || r.Tempo == null ? null : +r.Tempo, t0:T, paused:0, pa:null, done:false, discarded:false }; takes.push(open); }
+      if (r.Event === "go") { open = { id:r.Take, entry:r["Entry ID"], show:r["Show ID"] || "", tempo:r.Tempo === "" || r.Tempo == null ? null : +r.Tempo, t0:T, paused:0, pa:null, done:false, discarded:false }; takes.push(open); }
       else if (r.Event === "pause" && open && !open.done) open.pa = T;
       else if (r.Event === "resume" && open && open.pa != null) { open.paused += T - open.pa; open.pa = null; }
       else if (r.Event === "stop" && open && !open.done) { if (open.pa != null) { open.paused += T - open.pa; open.pa = null; } open.played = (T - open.t0 - open.paused) / 1000; open.done = true; }

@@ -34,6 +34,8 @@ async def main():
     check("discard marks the named take", t[0]["discarded"], str(t[0]))
     t = await replay([row("go", 0, "t1"), row("stop", 100, "t1"), row("discard", 110, "t1"), row("undo", 111)])
     check("undo after discard keeps the take", not t[0]["discarded"], str(t[0]))
+    t = await replay([{**row("go", 0, "t1"), "Show ID": "sh-g"}, row("stop", 100, "t1"), row("go", 200, "t2"), row("stop", 300, "t2")])
+    check("a take keeps its go row's show (empty with none)", [x["show"] for x in t] == ["sh-g", ""], str([x.get("show") for x in t]))
     t = await replay([row("stop", 5, "t9"), row("pause", 6, "t9"), row("resume", 7, "t9")])
     check("stray rows with no go make no take", t == [], str(t))
 

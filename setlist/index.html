@@ -163,17 +163,18 @@ body.wt.wsbar main#app{padding-bottom:calc(var(--sheet-bottom,0px) + 62px)}body.
 <dialog id="dlg" autofocus tabindex="-1"></dialog>
 <!-- ?v= is the release number, the same as the cache name in sw.js (setbuilder-vNN): a new number means new file addresses,
      so no cache can serve an old copy. Bump both on every change (lab/tests/sw_fresh.py checks they match). -->
-<script src="../nofill.js?v=70"></script>
-<script src="../watch.js?v=70"></script>
-<script src="../filter.js?v=70"></script>
-<script src="../gestures.js?v=70"></script>
-<script src="../roller.js?v=70"></script>
-<script src="../box.js?v=70"></script>
-<script src="../layout.js?v=70"></script>
-<script src="../icons.js?v=70"></script>
-<script src="../tempo.js?v=70"></script>
-<script src="../select.js?v=70"></script>
-<script src="../tone.js?v=70"></script>
+<script src="../nofill.js?v=71"></script>
+<script src="../watch.js?v=71"></script>
+<script src="../filter.js?v=71"></script>
+<script src="../gestures.js?v=71"></script>
+<script src="../roller.js?v=71"></script>
+<script src="../box.js?v=71"></script>
+<script src="../layout.js?v=71"></script>
+<script src="../icons.js?v=71"></script>
+<script src="../tempo.js?v=71"></script>
+<script src="../select.js?v=71"></script>
+<script src="../tone.js?v=71"></script>
+<script src="../takes.js?v=71"></script>
 <script>
 "use strict";
 /* ======================================================================================================
@@ -288,11 +289,15 @@ function runEvents(runId){ const ev = []; for (const r of DB.Runs.filter(r => r[
 function measure(){
   const byRun = new Map(); for (const r of DB.Runs){ if (!byRun.has(r["Run ID"])) byRun.set(r["Run ID"], 1); }
   const types = new Map(DB.Shows.map(s => [s["Show ID"], (s.Type || "show").toLowerCase()])), acc = new Map();
+  const gaps = new Map(DB.Shows.map(s => [s["Show ID"], num(s["Gap (sec)"], 30)])), put = (k, t, v) => { if (!acc.has(k)) acc.set(k, { show:[], reh:[] }); acc.get(k)[t].push(v); };
   for (const id of byRun.keys()){ const ev = runEvents(id);
     for (let i = 0; i < ev.length - 1; i++){ if (ev[i].Event !== "song") continue; const dt = (Date.parse(ev[i + 1].Time) - Date.parse(ev[i].Time)) / 1000;
-      const k = ev[i]["Entry ID"], t = types.get(ev[i]["Show ID"]) === "rehearsal" ? "reh" : "show"; if (!acc.has(k)) acc.set(k, { show:[], reh:[] }); acc.get(k)[t].push(dt); } }
-  const med = a => { a = a.filter(x => x >= 45 && x <= 1200).sort((x, y) => x - y); if (!a.length) return null; const m = a[a.length >> 1];
-    const b = a.filter(x => x > m * 0.6 && x < m * 1.6); return { s:b[b.length >> 1], n:b.length }; };
+      put(ev[i]["Entry ID"], types.get(ev[i]["Show ID"]) === "rehearsal" ? "reh" : "show", dt); }
+    // Rehearsal takes (takes.js, Dec 24): song-only time, so the gap is added to read like start-to-start; scaled to today's tempo
+    for (const tk of Takes.replay(DB.Runs.filter(r => r["Run ID"] === id).sort((a, b) => a.Time.localeCompare(b.Time)))){ if (!tk.done || tk.discarded) continue;
+      const now = BYKEY.has(tk.entry) ? num(BYKEY.get(tk.entry).d.Tempo, 0) : 0;
+      put(tk.entry, "reh", (tk.tempo && now > 0 ? tk.played * tk.tempo / now : tk.played) + (gaps.has(tk.show) ? gaps.get(tk.show) : 30)); } }
+  const med = a => { const r = Takes.median(a); return r && { s:r.s, n:r.n }; };   // the plausibility rule, shared with takes (takes.js)
   const out = new Map(); for (const [k, v] of acc){ const s = med(v.show), r = med(v.reh); const pick = s && s.n >= 2 ? { ...s, from:"shows" } : r ? { ...r, from:"rehearsals" } : s ? { ...s, from:"shows" } : null; if (pick) out.set(k, pick); }
   return out;
 }
