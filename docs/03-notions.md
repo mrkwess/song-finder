@@ -902,3 +902,15 @@ From the column picker (roller.js as a wheel), pickers everywhere behind `?wt`, 
 - **Came from:** Dec 23, night: 202 on a 6/8 song seemed to break "the dotted quarter is the beat"; Yes had only been trying the tap button.
 - **Test:** Next time one row contradicts a rule, ask about the row first.
 - **Pass if:** No correction or design change rests on a value Yes hasn't confirmed.
+
+### 120. Alike on a diagram is not a reason to share code
+- **Notion:** Before merging two functions into one module, compare their job, how they're played or triggered, their controls and when they're used. If those differ, keep them apart, even when the inner steps look the same.
+- **Came from:** Dec 23, late: a mini synth was proposed as the source of both the click and the tone generator. The shared chain was about ten lines of standard audio code; everything else differed. Claude agreed too fast; Yes's "I don't want to force a synthesis" turned it.
+- **Test:** Next time a shared module is proposed, fill in that four-row table first.
+- **Pass if:** The module is shared only when most rows match, or a second real use already needs it.
+
+### 121. Time-keeping sounds should have no pitch
+- **Notion:** A click with a clear pitch can imply a key to a musician. Use filtered noise, and mark accents by loudness and length, not by a change of pitch.
+- **Came from:** Dec 23, late: Yes on his phone turned down Wood and Clave as too tonal and kept Stick, Dry and Thud.
+- **Test:** Play the click against songs in several keys in Rehearse.
+- **Pass if:** Yes doesn't hear a note in it, and still finds beat 1 and the groups.
