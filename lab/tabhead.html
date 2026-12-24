@@ -14,7 +14,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 #board{flex:1;min-height:0;display:flex;gap:6px;padding:6px 6px 0}
 #left,#stack{flex:1 1 0;min-width:0;display:flex;position:relative}
 /* the stack: every list is one folder (tab + rows) on the same spot; the front one covers the others, their tabs stay showing */
-#stack{touch-action:pan-y}
+#stack,#stack .rows{touch-action:pan-y}
 #stack .col{position:absolute;inset:0;pointer-events:none}#stack .col>*{pointer-events:auto}
 #stack .col.front{z-index:2}
 @keyframes pop{from{transform:translateY(8px) scale(.95)}to{transform:none}}

@@ -945,3 +945,15 @@ From the column picker (roller.js as a wheel), pickers everywhere behind `?wt`, 
 - **Test:** A release that writes a new field is preceded by a read of the destination's header in the same or the previous session.
 - **Pass if:** No field is silently dropped on its first real write.
 
+
+### 127. Test a gesture with touch, at the distance a thumb really moves
+- **Notion:** A gesture test sends touch events and uses a short flick. A mouse drag of a generous length proves neither.
+- **Came from:** Dec 24: swipe-up delete passed with a 130px mouse drag and did nothing on Yes's phone (it needed 90px). The touch test written afterwards also found the sideways swipe over the song rows dead on touch: the rows are a scroll container, so the parent's `touch-action` didn't reach them.
+- **Test:** Each new gesture has a touch-event check at a short distance, started on every surface it claims to work on.
+- **Pass if:** No gesture fails on the phone after passing headless.
+
+### 128. Things that must move together are one element
+- **Notion:** If two pieces have to feel like one, make them one element (or one stack), not two synced by script.
+- **Came from:** Dec 24: a tab strip linked to the columns by scroll events. Yes: no lag, make the tab and column one piece. Folder tabs on the columns, then his idea of stacking them, gave both one piece and every tab visible.
+- **Test:** A layout with linked movement is checked for whether one element could do it, before any scroll or pointer syncing.
+- **Pass if:** No script exists only to keep two visible things aligned.
