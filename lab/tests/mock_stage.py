@@ -8,6 +8,10 @@ FAKE_AC = """window.__osc = []; class FakeAC { constructor() { this.state = 'run
   createGain() { const g = { gain: { setValueAtTime() {}, linearRampToValueAtTime(v) { g._v = v; }, exponentialRampToValueAtTime() {} }, connect() {} }; return g; }
   createOscillator() { const o = { frequency: { value: 0 }, connect(g) { o._g = g; }, start(at) { window.__osc.push({ at, freq: o.frequency.value, vol: o._g._v }); }, stop() {} }; return o; } }
 window.AudioContext = FakeAC;
+// the clicks are noise bursts (clicks.js): __osc records each one's start, filter frequency and peak loudness
+FakeAC.prototype.createBuffer = (ch, len) => ({ getChannelData: () => new Float32Array(len) });
+FakeAC.prototype.createBiquadFilter = () => { const f = { frequency: { value: 0 }, Q: { value: 0 }, connect(g) { f._g = g; } }; return f; };
+FakeAC.prototype.createBufferSource = function () { const s = { connect(f) { s._f = f; }, start(at) { window.__osc.push({ at, freq: s._f.frequency.value, vol: s._f._g._v, type: s._f.type }); }, stop() {} }; return s; };
 FakeAC.prototype.sampleRate = 44100; FakeAC.prototype.close = function () { this.closed = true; };
 FakeAC.prototype.createMediaStreamSource = function () { return { connect() {}, disconnect() {} }; };
 FakeAC.prototype.createScriptProcessor = function () { const n = { connect() {}, disconnect() {}, onaudioprocess: null }; window.__proc = n; return n; };
@@ -118,8 +122,8 @@ async def main():
     await pg.evaluate("opts.click='Take'; opts.vol=5; render(); __osc.length=0")
     await pg.click("#go"); await pg.wait_for_timeout(1500); osc = await pg.evaluate("__osc"); await pg.click("#stop"); await pg.wait_for_timeout(400)
     after = await pg.evaluate("__osc.length")
-    check("click Take: count-in then the take keep one steady beat, beat 1 of the take higher", len(osc) >= 6 and all(abs(b["at"] - a["at"] - 0.2) < 0.003 for a, b in zip(osc, osc[1:])) and osc[2]["freq"] == 1600 and osc[1]["freq"] == 1000 and osc[3]["freq"] == 1000, str([o["freq"] for o in osc]))
-    check("volume 5 is a loudness of 0.5", all(abs(o["vol"] - 0.5) < 1e-9 for o in osc))
+    check("click Take: count-in then the take keep one steady beat, beat 1 of the take accented (Stick 4200 Hz)", len(osc) >= 6 and all(abs(b["at"] - a["at"] - 0.2) < 0.003 for a, b in zip(osc, osc[1:])) and osc[2]["freq"] == 4200 and osc[1]["freq"] == 3000 and osc[3]["freq"] == 3000, str([o["freq"] for o in osc]))
+    check("volume 5 on Stick: beat 1 at 1.0, the other beats at 0.75", all(abs(o["vol"] - (1 if o["freq"] == 4200 else 0.75)) < 1e-9 for o in osc), str([o["vol"] for o in osc]))
     check("Stop silences the click", after == len(await pg.evaluate("__osc")) and not await pg.evaluate("MET.running"))
     await pg.click("#go"); await pg.wait_for_timeout(700); await pg.click("#pause"); await pg.wait_for_timeout(100); n1 = await pg.evaluate("__osc.length"); await pg.wait_for_timeout(600)
     check("Pause silences the click", await pg.evaluate("__osc.length") == n1 and not await pg.evaluate("MET.running"))
@@ -139,6 +143,42 @@ async def main():
     ms = await pg.evaluate("__osc.map(o=>o.at*1000)"); await pg.click("#stop")
     check("no tempo: count-in at 90 (0.667 s apart) plus the take's first beat, then silence", n == 3 and len(ms) == 3 and all(abs(b - a - 667) < 4 for a, b in zip(ms, ms[1:])), str(ms))
     check("no tempo: the note says why the take has no click", "no tempo" in await pg.evaluate("document.getElementById('clicknote').textContent"))
+
+    # 9b. sound, meter, grouping and pulse (rhythm step 4)
+    await pg.evaluate("document.getElementById('speed').value='1'; document.getElementById('speed').dispatchEvent(new Event('change')); cur='e0'; song('e0').tempo=300; opts.countIn=0; opts.click='Take'; opts.vol=3; buildTempo(); render(); document.getElementById('opts').open=true")
+    now_of = lambda label: pg.locator(f'[role=spinbutton][aria-label^="{label}"], [aria-label^="{label}"] .rv').first
+    async def picked(*names):  # each picker's current value (its neighbours are in the text too)
+        return [await pg.locator(".pk", has=pg.locator(f"b:text-is('{n}')")).locator("[aria-valuetext]").get_attribute("aria-valuetext") for n in names]
+    v = await picked("Sound", "Meter", "Grouping", "Pulse")
+    check("Sound starts on Stick; Meter 4/4, Grouping 1+1+1+1/4, Pulse Off", v == ["Stick", "4/4", "1+1+1+1/4", "Off"], str(v))
+    async def step(name, times=1):  # the ^ arrow of the picker under this heading
+        for _ in range(times):
+            await pg.locator(".pk", has=pg.locator(f"b:text-is('{name}')")).locator(".rb").first.click(); await pg.wait_for_timeout(120)
+        await pg.wait_for_timeout(900)
+    async def clicks(ms=1400):
+        await pg.evaluate("__osc.length=0"); await pg.click("#go"); await pg.wait_for_timeout(ms); o = await pg.evaluate("__osc"); await pg.click("#stop"); await pg.wait_for_timeout(200); return o
+    await step("Sound")
+    o = await clicks(600)
+    check("the next sound up is Dry, and it is what plays", await pg.evaluate("opts.sound") == "Dry" and o and all(x["type"] == "highpass" for x in o), str(o[:2]))
+    check("the sound is remembered on the phone", await pg.evaluate("localStorage.getItem('rehearse.click')") == "Dry")
+    await step("Grouping")
+    await step("Pulse")
+    check("pickers set this song's grouping and pulse", await pg.evaluate("[song('e0').grouping, song('e0').pulse]") == ["3+3+2/8", "8"], str(await pg.evaluate("[song('e0').grouping, song('e0').pulse]")))
+    o = await clicks()
+    gaps = [b["at"] - a["at"] for a, b in zip(o, o[1:])]
+    check("3+3+2 with 8ths: a click every half beat, three loudnesses", len(o) >= 9 and all(abs(x - 0.1) < 0.003 for x in gaps) and len({round(x["vol"], 4) for x in o}) == 3, str([round(x["vol"], 2) for x in o][:9]))
+    await pg.locator("[data-song=e1]").click()
+    v = await picked("Grouping", "Pulse")
+    check("another song keeps its own: 4/4, Pulse Off", v == ["1+1+1+1/4", "Off"], str(v))
+    await pg.locator("[data-song=e0]").click()
+    check("back on the first song its grouping is still there", await picked("Grouping") == ["3+3+2/8"])
+    await step("Meter", 3)
+    check("changing the meter offers that meter's groupings", await pg.evaluate("[song('e0').meter, song('e0').grouping]") == ["6/8", ""] and await picked("Grouping") == ["3+3/8"], str(await picked("Meter", "Grouping")))
+    await pg.evaluate("__osc.length=0"); await pg.click("#go"); await pg.wait_for_timeout(500); await pg.evaluate("song('e0').meter='4/4'; song('e0').pulse='off'; render()"); await pg.wait_for_timeout(900); o = await pg.evaluate("__osc"); await pg.click("#stop")
+    check("a rhythm change mid-take applies without restarting the click", len(o) >= 7 and all(b["at"] > a["at"] for a, b in zip(o, o[1:])) and abs((o[-1]["at"] - o[-2]["at"]) - 0.2) < 0.003 and abs((o[1]["at"] - o[0]["at"]) - 0.2 / 3) < 0.003, str([round(b["at"] - a["at"], 2) for a, b in zip(o, o[1:])]))
+    await pg.reload(); await pg.wait_for_timeout(300)
+    check("after a reload the sound is still Dry", await pg.evaluate("opts.sound") == "Dry")
+    await pg.evaluate("localStorage.removeItem('rehearse.click')"); await pg.reload(); await pg.wait_for_timeout(300)
 
     # the pitch pipe (tone.js): one button for the current song, rebuilt with the tempo controls, never stacked
     await pg.evaluate("cur='e2'; buildTempo(); buildTempo(); render()")

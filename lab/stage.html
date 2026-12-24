@@ -47,8 +47,9 @@ select{font:inherit}
 
 <details class="card" id="opts"><summary>Options</summary>
   <div class="optrow" id="optrow"></div>
+  <div class="optrow" id="rhythmrow"></div>
   <p class="mut" id="clicknote" style="margin:8px 0 0"></p>
-  <p class="mut" style="margin:10px 0 0">These are examples of what a separate screen can carry. Click: Off, Count (the count-in only) or Take (through the whole take, beat 1 higher); it needs the phone's ringer on. More could sit here (auto-select the next song, keep the screen awake). Tell me which you'd use.</p>
+  <p class="mut" style="margin:10px 0 0">These are examples of what a separate screen can carry. Click: Off, Count (the count-in only) or Take (through the whole take, beat 1 louder); it needs the phone's ringer on. Meter, Grouping and Pulse belong to the song above: the click and the flash fall on each group, pulses are quieter, and in 6/8 or 12/8 the tempo counts the dotted quarter. More could sit here (auto-select the next song, keep the screen awake). Tell me which you'd use.</p>
 </details>
 
 <div class="card" id="songs"></div>
@@ -64,7 +65,9 @@ select{font:inherit}
 
 <script src="../roller.js"></script>
 <script src="../gestures.js"></script>
-<script src="../metronome.js"></script>
+<script src="../rhythm.js?v=2"></script>
+<script src="../clicks.js?v=2"></script>
+<script src="../metronome.js?v=2"></script>
 <script src="../tempo.js"></script>
 <script src="../listen.js"></script>
 <script src="../tone.js"></script>
@@ -84,10 +87,17 @@ const SEED = () => [{ id:"e0", title:"Alpha", key:"E", tempo:120, typed:210 }, {
 const RUN = "r-demo";
 let S, EV, cur, opts, tk, cin = null, pillTimer = null;
 const MET = Metronome.make();
+// the click sound is one setting per phone; meter, grouping and pulse belong to the song
+const SOUNDKEY = "rehearse.click";
+const savedSound = () => { try { const v = localStorage.getItem(SOUNDKEY); return Clicks.names.includes(v) ? v : Clicks.names[0]; } catch (e) { return Clicks.names[0]; } };
+const saveSound = v => { try { localStorage.setItem(SOUNDKEY, v); } catch (e) { /* not remembered */ } };
+const CYCLES = new Map();                        // one object per rhythm, so the metronome can tell when it changes
+function cycleOf(s) { const k = [s.meter || "4/4", s.grouping || "", s.pulse || "off"].join("|");
+  if (!CYCLES.has(k)) CYCLES.set(k, Rhythm.cycle(...k.split("|"))); return CYCLES.get(k); }
 const song = id => S.find(s => s.id === id);
 function log(Event, o) { EV.push({ "Run ID":RUN, "Entry ID":cur, Event, Take:"", Tempo:"", ...o, Time:new Date(now()).toISOString() }); }
 function reset() {
-  MET.stop(); cin = null; S = SEED(); EV = []; cur = "e0"; opts = { countIn:0, flash:true, gap:30, click:"Off", vol:6 }; tk = 0;
+  MET.stop(); cin = null; S = SEED(); EV = []; cur = "e0"; opts = { countIn:0, flash:true, gap:30, click:"Off", vol:6, sound:savedSound() }; tk = 0;
   // Alpha starts with three takes (two at 120, one faster) so the scaling shows
   let t = Date.parse("2026-12-17T18:00:00Z");
   for (const [tempo, secs] of [[120, 202], [120, 208], [130, 187]]) { const id = "t" + (++tk);
@@ -138,8 +148,9 @@ function sync() { const s = song(cur), lt = liveTake(replay()), playing = !!cin 
   const click = speed === 1 ? (opts.click === "Take" ? true : opts.click === "Count" ? "count" : false) : false, audible = click === true || (click === "count" && !!cin), vol = opts.vol / 10;
   $("clicknote").textContent = opts.click !== "Off" && speed !== 1 ? "Click muted while the demo clock is not ×1." : opts.click !== "Off" && !s.tempo ? "This song has no tempo: the click only plays during a count-in (at 90)." : "";
   if (!(playing && bpm && (opts.flash || audible))) { MET.stop(); $("beat").classList.remove("on"); return; }
-  if (MET.running) MET.set({ bpm, click, volume:vol });
-  else MET.start({ bpm, bar:4, count:cin ? cin.n : 0, click, volume:vol, onBeat:onBeat, onCountEnd:() => { cin = null; start(); } }); }
+  const cycle = cycleOf(s), voice = Clicks.voice(opts.sound);
+  if (MET.running) MET.set({ bpm, click, volume:vol, cycle, voice });
+  else MET.start({ bpm, cycle, voice, count:cin ? cin.n : 0, click, volume:vol, onBeat:onBeat, onCountEnd:() => { cin = null; start(); } }); }
 function onBeat(i) { if (cin) { cin.i = i; paint(); } if (!opts.flash) return; const b = $("beat"); b.classList.add("on"); setTimeout(() => b.classList.remove("on"), 90); }
 
 // ---- drawing
@@ -186,7 +197,18 @@ const LISTEN = Listen.mic({
     if (why === "denied") pill("The microphone isn't allowed for this page", null); else if (why === "unsupported") pill("This browser can't listen", null);
     else if (why === "idle" && !lHits) pill("Heard nothing: clap or tap sticks near the phone, then press Listen again", null); } });
 function listenToggle() { const lt = liveTake(replay()); if (lt || cin) return; if (LISTEN.running) return LISTEN.stop(); $("toneSlot").firstChild?.stop(); LEST.reset(); lHits = 0; $("listenbtn").textContent = "Listening"; $("listenbtn").setAttribute("aria-pressed", "true"); LISTEN.start(); }
-function buildTempo() { const s = song(cur), slot = $("tempoSlot"); $("toneSlot").replaceChildren(Tone.button({ key:() => s.key, onPress:() => LISTEN.stop() })); /* tone.js; Listen would hear the tone */ slot.replaceChildren(el("b", null, "Tempo")); EST.reset(); LISTEN.stop();
+// Meter, Grouping and Pulse for the current song; a change applies from the next cycle, mid-take too
+const PULSE = { off:"Off", "8":"8ths", "3":"Triplets", "16":"16ths" };
+const METERS = ["4/4", "3/4", "2/4", "6/8", "12/8", "5/8", "7/8"];
+const picker = (label, node) => el("div", { class:"pk" }, el("b", null, label), node);
+function buildRhythm() { const s = song(cur), meter = () => s.meter || "4/4", G = el("div"), P = el("div");
+  const pulse = () => { const list = Rhythm.pulses(meter(), s.grouping); if (!list.includes(s.pulse)) s.pulse = "off";
+    P.replaceChildren(picker("Pulse", Roller.make({ layout:"column", values:list, value:s.pulse, format:v => PULSE[v], width:4.6, label:"Pulse of " + s.title + ": clicks between the beats", onChange:v => { s.pulse = v; render(); } }))); };
+  const group = () => { const list = Rhythm.options(meter());
+    G.replaceChildren(picker("Grouping", Roller.make({ layout:"column", values:list, value:s.grouping || list[0], width:7.2, label:"Grouping of " + s.title, onChange:v => { s.grouping = v; pulse(); render(); } }))); };
+  group(); pulse();
+  $("rhythmrow").replaceChildren(picker("Meter", Roller.make({ layout:"column", values:METERS, value:meter(), width:2.8, label:"Meter of " + s.title, onChange:v => { s.meter = v; s.grouping = ""; group(); pulse(); render(); } })), G, P); }
+function buildTempo() { buildRhythm(); const s = song(cur), slot = $("tempoSlot"); $("toneSlot").replaceChildren(Tone.button({ key:() => s.key, onPress:() => LISTEN.stop() })); /* tone.js; Listen would hear the tone */ slot.replaceChildren(el("b", null, "Tempo")); EST.reset(); LISTEN.stop();
   WHEEL = Roller.make({ layout:"column", value:s.tempo, start:s.tempo || 90, min:20, max:300, width:2.4, label:"Tempo of " + s.title + " in beats per minute", onChange:v => { s.tempo = v; render(); } });
   slot.append(WHEEL, el("button", { type:"button", id:"tapbtn", class:"tapbtn", "aria-label":"Tap the beat to set the tempo", onpointerdown:tap, onclick:e => { if (e.detail === 0) tap(); } }, "Tap"),
     el("button", { type:"button", id:"listenbtn", class:"tapbtn", "aria-pressed":"false", "aria-label":"Listen for claps or sticks to set the tempo", onclick:listenToggle }, "Listen")); }
@@ -196,6 +218,7 @@ function buildOpts() { const r = $("optrow"); r.replaceChildren();
     pk("Gap (s)", Roller.make({ layout:"column", min:0, max:180, step:5, value:opts.gap, width:2.4, label:"Gap between songs in seconds", onChange:v => { opts.gap = v; render(); } })),
     pk("Click", Roller.make({ layout:"column", values:["Off", "Count", "Take"], value:opts.click, width:3.2, label:"Click: off, during the count-in only, or during the take", onChange:v => { opts.click = v; render(); } })),
     pk("Volume", Roller.make({ layout:"column", min:1, max:10, step:1, value:opts.vol, width:2.4, label:"Click volume", onChange:v => { opts.vol = v; render(); } })),
+    pk("Sound", Roller.make({ layout:"column", values:Clicks.names, value:opts.sound, width:3.2, label:"Click sound", onChange:v => { opts.sound = v; saveSound(v); render(); } })),
     pk("A (Hz)", Roller.make({ layout:"column", min:415, max:466, step:1, value:Tone.a4(), width:2.8, label:"Reference pitch: A above middle C, in hertz", onChange:v => { Tone.a4(v); } })),
     el("label", { style:"display:flex;gap:8px;align-items:center;align-self:center" }, el("input", { type:"checkbox", id:"flash", checked:"", onchange:ev => { opts.flash = ev.target.checked; render(); } }), "Flash on the beat")); }
 
