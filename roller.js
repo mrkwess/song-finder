@@ -114,7 +114,7 @@ function make(o){ style();
   num.addEventListener("blur", () => commit());
 
   function edit(){ const t = document.createElement("input"); t.className = "rin"; t.value = unset ? "" : fmt(v); t.inputMode = o.format || list ? "text" : "decimal"; t.setAttribute("aria-label", o.label || "");
-    t.style.width = ((o.width || 2.6) + 1) + "em"; num.replaceWith(t); t.focus(); t.select();
+    t.style.width = ((o.width || 2.6) + 1) + "em"; window.NoFill && NoFill.guard(t); num.replaceWith(t); t.focus(); t.select();
     let done = false; const finish = keep => { if (done) return; done = true; if (keep){ const n = parse(t.value); if (n != null) set(n, true); } t.replaceWith(num); };
     t.addEventListener("keydown", e => { if (e.key === "Enter"){ e.preventDefault(); finish(true); } else if (e.key === "Escape"){ e.preventDefault(); finish(false); } });
     t.addEventListener("blur", () => finish(true)); }

@@ -38,6 +38,8 @@ Layering order is always: profile, then page tweaks, then stored overrides (`ges
 
 `metronome.js` (Dec 17) has no profile: one use (Rehearse's count-in and click in `lab/stage.html`), engine test `lab/tests/metronome_engine.py`, lab page `lab/clicks.html` (compare click sounds, groupings and pulses).
 
+`nofill.js` (Dec 24, release 70) keeps the browser's password, card and address offers off every field, including ones added later. Any new page with a typing field loads it first. No profile; test `lab/tests/sb_nofill.py`.
+
 `clicks.js` (Dec 24) is the click sounds: `Clicks.voice(name)` (Stick, Dry, Thud: unpitched noise bursts) plugs into `metronome.js`'s `voice`. No profile; engine test `lab/tests/clicks_engine.py`.
 
 `rhythm.js` (Dec 23) is pure: `Rhythm.cycle(meter, grouping, pulse)` returns one cycle of clicks (length in beats, level 3 / 2 / 1) for `metronome.js` to play; `options(meter)` and `pulses(meter, grouping)` say what a picker can offer. No profile, no page of its own; engine test `lab/tests/rhythm_engine.py`.

@@ -163,16 +163,17 @@ body.wt.wsbar main#app{padding-bottom:calc(var(--sheet-bottom,0px) + 62px)}body.
 <dialog id="dlg" autofocus tabindex="-1"></dialog>
 <!-- ?v= is the release number, the same as the cache name in sw.js (setbuilder-vNN): a new number means new file addresses,
      so no cache can serve an old copy. Bump both on every change (lab/tests/sw_fresh.py checks they match). -->
-<script src="../watch.js?v=69"></script>
-<script src="../filter.js?v=69"></script>
-<script src="../gestures.js?v=69"></script>
-<script src="../roller.js?v=69"></script>
-<script src="../box.js?v=69"></script>
-<script src="../layout.js?v=69"></script>
-<script src="../icons.js?v=69"></script>
-<script src="../tempo.js?v=69"></script>
-<script src="../select.js?v=69"></script>
-<script src="../tone.js?v=69"></script>
+<script src="../nofill.js?v=70"></script>
+<script src="../watch.js?v=70"></script>
+<script src="../filter.js?v=70"></script>
+<script src="../gestures.js?v=70"></script>
+<script src="../roller.js?v=70"></script>
+<script src="../box.js?v=70"></script>
+<script src="../layout.js?v=70"></script>
+<script src="../icons.js?v=70"></script>
+<script src="../tempo.js?v=70"></script>
+<script src="../select.js?v=70"></script>
+<script src="../tone.js?v=70"></script>
 <script>
 "use strict";
 /* ======================================================================================================
@@ -184,7 +185,7 @@ const $ = id => document.getElementById(id);
 const el = (tag, props, ...kids) => { const e = document.createElement(tag); if (props) for (const k in props){ const v = props[k];
   if (k === "class") e.className = v; else if (k.startsWith("on")) e.addEventListener(k.slice(2), v); else if (k === "style") e.style.cssText = v;
   else if (v === true) e.setAttribute(k, ""); else if (v !== false && v != null) e.setAttribute(k, v); }
-  for (const c of kids.flat()) if (c != null && c !== false) e.append(c.nodeType ? c : String(c)); return e; };
+  for (const c of kids.flat()) if (c != null && c !== false) e.append(c.nodeType ? c : String(c)); return tag === "input" ? NoFill.guard(e) : e; };
 const lsj = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch { return d; } };
 const lss = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } };
 const uid = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);

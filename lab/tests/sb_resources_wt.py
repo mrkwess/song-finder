@@ -7,9 +7,9 @@ pg.goto("http://localhost:8765/setlist/?wt"); pg.evaluate("localStorage.setItem(
 lab = lambda icon: pg.locator(f'.reslab:has(svg[data-icon="{icon}"])')
 t.ok(lab("chart").count() == 1 and "Chart" in lab("chart").inner_text() and lab("lyrics").count() == 1 and "Lyrics" in lab("lyrics").inner_text(), "details: the chart and lyrics icons sit beside their words")
 t.ok(lab("chart").locator("span").first.evaluate("e => getComputedStyle(e).color") != lab("lyrics").locator("span").first.evaluate("e => getComputedStyle(e).color"), "each in its own colour")
-t.ok(pg.locator('input[type=url]').count() == 1 and lab("recording").count() == 1, "one Recording field (Demo folded in)")
+t.ok(pg.locator('input[inputmode=url]').count() == 1 and lab("recording").count() == 1, "one Recording field (Demo folded in)")
 t.ok(pg.locator('a[href="https://youtu.be/abc123"]').count() == 1 and pg.locator('a[href="https://drive.google.com/demo1"]').count() == 1, "the recording is a full link; a different Demo link still shows, marked as from the Demo column")
-pg.fill('input[type=url]', "https://youtu.be/xyz"); pg.locator('input[type=url]').dispatch_event("change"); pg.wait_for_timeout(200)
+pg.fill('input[inputmode=url]', "https://youtu.be/xyz"); pg.locator('input[inputmode=url]').dispatch_event("change"); pg.wait_for_timeout(200)
 t.ok(next(d for d in t.db()["Details"] if d["Entry ID"] == "e0")["Recording"] == "https://youtu.be/xyz", "editing it saves to the Recording column")
 # Stage: lyrics and chart icons only, only when the song has them; a tap opens it
 pg.evaluate("localStorage.setItem('sb.view', JSON.stringify({v:'stage', id:'sh-a'}))"); pg.reload(); pg.wait_for_timeout(400)
