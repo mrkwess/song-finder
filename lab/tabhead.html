@@ -36,12 +36,15 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .tick{width:20px;height:20px;border:2px solid var(--a);border-radius:5px;flex:none;display:inline-flex;align-items:center;justify-content:center;font-size:13px;color:var(--a)}
 #menu{position:fixed;background:var(--s);border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.25);z-index:5;min-width:160px}#menu button{display:block;width:100%;text-align:left;padding:10px 14px;border-bottom:1px solid var(--line)}
 .foot{flex:none;font-size:12px;color:var(--mut);padding:6px 10px;display:flex;gap:10px;align-items:center}
+.col.del .name,.col.del .head{touch-action:none;user-select:none;-webkit-user-select:none}
+#undo{position:fixed;left:50%;bottom:36px;transform:translateX(-50%);z-index:9;display:flex;gap:14px;align-items:center;white-space:nowrap;background:var(--ink);color:var(--bg);border-radius:22px;padding:10px 16px;font-size:14px}#undo[hidden]{display:none}#undo button{font-weight:700;text-decoration:underline}
 </style></head><body>
 <div class="top"><button class="ic" aria-label="Back">‹</button><h1>Friday at the Legion</h1><button class="ic" aria-label="Setup">ⓘ</button><button class="ic" aria-label="Show menu">⋯</button></div>
 <div class="info"><span>Sat 9 Jan 20:00</span><span>42:10 of 90:00</span><span></span><button class="ic" id="sel" aria-label="Select">✓</button><button class="ic play" aria-label="Stage">▶</button></div>
 <div id="board"><div id="left"></div><div id="stack"></div></div>
 <div id="menu" hidden></div>
-<div class="foot"><span>Right side: tap a tab or swipe. Left side: tap its tab.</span></div>
+<div id="undo" hidden><span></span><button>Undo</button></div>
+<div class="foot"><span>Right side: tap a tab or swipe. Left side: tap its tab. Swipe a set's header up to delete it.</span></div>
 <script>
 const T = ["Harvest Road","Low Tide","Paper Moon","Northbound","Slow Burn","Kitchen Light","Second Wind","River Stones","Night Shift","Open Door","Glass House","Long Way Home","Copper Sky","Wildflower"];
 const len = i => 190 + (i * 37) % 130, mmss = s => Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
@@ -64,9 +67,9 @@ function column(l, left) {
   l.songs.forEach((i, p) => { const k = l.id + ":" + i, r = el("div", "row"); if (selecting) r.append(el("span", "tick", picked.has(k) ? "✓" : "")); else if (!l.st) r.append(el("small", "", String(p + 1)));
     r.append(el("b", "", T[i]), el("small", "", mmss(len(i)))); r.onclick = () => { if (!selecting) return; picked[picked.has(k) ? "delete" : "add"](k); draw(); }; rows.append(r); });
   for (let p = l.songs.length; p < (l.slots || 0); p++) rows.append(el("div", "row empty", (p + 1) + "  empty"));
-  const c = el("div", "col" + (l.st ? " st" : ""), name, el("div", "head", stat, tools), rows); c.dataset.id = l.id; return c;
+  const c = el("div", "col" + (l.st ? " st" : ""), name, el("div", "head", stat, tools), rows); c.dataset.id = l.id; if (!l.st) c.classList.add("del"); return c;
 }
-function menu(e) { const m = $("menu"), r = e.currentTarget.getBoundingClientRect(); m.replaceChildren(...LISTS.map(l => { const b = el("button", "", l.name); b.onclick = () => { pinned = l.id; m.hidden = true; if (front === l.id) front = rest()[0].id; draw(); }; return b; }));
+function menu(e) { const m = $("menu"), r = e.currentTarget.getBoundingClientRect(); m.replaceChildren(...LISTS.map(l => { const b = el("button", "", l.name); b.onclick = () => { pinned = l.id; m.hidden = true; if (front === l.id) front = rest()[0]?.id; draw(); }; return b; }));
   m.style.left = r.left + "px"; m.style.top = r.bottom + "px"; m.hidden = false; }
 document.addEventListener("click", e => { if (!e.target.closest("#menu,.name")) $("menu").hidden = true; });
 // ---- the stack: tabs share the row, the front one gets what its name needs; each tab is part of its folder
@@ -81,11 +84,25 @@ let sw = null;
 $("stack").addEventListener("pointerdown", e => { sw = { x:e.clientX, y:e.clientY, done:false }; });
 window.addEventListener("pointermove", e => { if (!sw || sw.done) return; const dx = e.clientX - sw.x, dy = e.clientY - sw.y; if (Math.abs(dx) > 36 && Math.abs(dx) > 1.5 * Math.abs(dy)) { sw.done = true; step(dx < 0 ? 1 : -1); } });
 for (const ev of ["pointerup", "pointercancel"]) window.addEventListener(ev, () => { sw = null; });
+// ---- swipe a set's header up to delete it: the column follows the thumb, so letting go early puts it back; Undo after
+let lift = null, swallow = false, undoTimer = null;
+document.addEventListener("pointerdown", e => { swallow = false; const h = e.target.closest(".col.del .name, .col.del .head"); if (!h) return; const c = h.closest(".col");
+  if (c.closest("#stack") && !c.classList.contains("front")) return; lift = { c, x:e.clientX, y:e.clientY, on:false, dy:0 }; });
+window.addEventListener("pointermove", e => { if (!lift) return; const dx = e.clientX - lift.x, dy = e.clientY - lift.y;
+  if (!lift.on) { if (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy)) { lift = null; return; } if (!(dy < -10 && -dy > Math.abs(dx))) return; lift.on = swallow = true; sw = null; }
+  lift.dy = Math.min(0, dy); lift.c.style.transform = "translateY(" + lift.dy + "px)"; lift.c.style.opacity = lift.dy < -90 ? .35 : 1; });
+for (const ev of ["pointerup", "pointercancel"]) window.addEventListener(ev, () => { const g = lift; lift = null; if (!g || !g.on) return;
+  if (ev === "pointerup" && g.dy < -90) remove(+g.c.dataset.id); else { g.c.style.transform = ""; g.c.style.opacity = ""; } });
+document.addEventListener("click", e => { if (swallow) { swallow = false; e.stopPropagation(); e.preventDefault(); } }, true);
+function remove(id) { const at = LISTS.findIndex(l => l.id === id), was = { pinned, front }, gone = LISTS.splice(at, 1)[0];
+  if (pinned === id) pinned = 0; if (front === id) front = (LISTS.slice(at).find(l => l.id !== pinned) || [...LISTS].reverse().find(l => l.id !== pinned))?.id; draw();
+  const u = $("undo"); u.querySelector("span").textContent = gone.name + " deleted"; u.hidden = false; clearTimeout(undoTimer); undoTimer = setTimeout(() => { u.hidden = true; }, 6000);
+  u.querySelector("button").onclick = () => { LISTS.splice(at, 0, gone); ({ pinned, front } = was); u.hidden = true; draw(); }; }
 function draw() {
   const tops = {}; document.querySelectorAll(".col[data-id]").forEach(c => tops[c.dataset.id] = c.querySelector(".rows").scrollTop);
-  if (!rest().some(l => l.id === front)) front = rest()[0].id;
-  $("left").replaceChildren(column(LISTS[pinned], true));
-  const add = el("button", "plus", "＋"); add.setAttribute("aria-label", "New set"); add.onclick = () => { const id = LISTS.length; LISTS.push({ id, name:"Set " + id, songs:[], slots:8 }); front = id; draw(); };
+  if (!rest().some(l => l.id === front)) front = rest()[0]?.id;
+  $("left").replaceChildren(column(LISTS.find(l => l.id === pinned), true));
+  const add = el("button", "plus", "＋"); add.setAttribute("aria-label", "New set"); add.onclick = () => { const id = Math.max(...LISTS.map(l => l.id)) + 1; LISTS.push({ id, name:"Set " + id, songs:[], slots:8 }); front = id; draw(); };
   $("stack").replaceChildren(...rest().map(l => { const c = column(l, false); if (l.id === front) c.classList.add("front"); return c; }), add); layTabs();
   document.querySelectorAll(".col[data-id]").forEach(c => c.querySelector(".rows").scrollTop = tops[c.dataset.id] || 0);
 }
