@@ -1,6 +1,6 @@
-/* tone.js: a pitch pipe. Hold the button, hear the key's root note; let go and it stops. No song, take or show in here.
+/* tone.js: a pitch pipe. Hold the button to hear the key's root note, or tap it to latch the note on and tap again to stop. No song, take or show in here.
  *
- * Precedent, what the user sees: a pitch pipe, or a tuner app's hold-to-sound note.
+ * Precedent, what the user sees: a pitch pipe, or a tuner app's hold-to-sound note; many also latch on a tap.
  * Precedent, how it's built: one Web Audio oscillator per press (triangle wave) through a gain node with short ramps, so no clicks.
  *
  *   const t = Tone.make({ a4:() => 440 });  t.start("Bb");  t.stop();  t.playing
@@ -10,11 +10,12 @@
  *   const b = Tone.button({ key:() => input.value, onPress:() => {} });  b.refresh() after the key changes
  *
  * "C / G" sounds the first key. iOS only lets a page make sound after a tap, so the first tap anywhere on the page wakes the audio;
- * the phone's ringer has to be on, as for metronome.js. Not here: chords, other wave shapes, latching. Those wait for a second use.
+ * the phone's ringer has to be on, as for metronome.js. b.stop() silences it. Not here: chords, other wave shapes. Those wait for a second use.
  */
 (function () {
   "use strict";
   const PC = { c:0, d:2, e:4, f:5, g:7, a:9, b:11 }, LEVEL = 0.35, UP = 0.02, DOWN = 0.05, STORE = "tone.a4";
+  const TAP = 400, LATCH = 30000;               // ms: shorter is a tap; a latched tone ends by itself
   // a note letter and its accidental, then only what can follow a key: nothing, a separator, m/min/maj, a number, dim/aug/sus
   const KEY = /^\s*([a-g])\s*(#|♯|♭|sharp|flat|b)?(?=$|\s|[\/,;()\-]|m(?:in|aj|inor|ajor)?(?![a-z])|\d|dim|aug|sus)/i;
 
@@ -68,28 +69,37 @@
   function button(o) {
     style(); const tone = make(o), b = document.createElement("button"); let watch = null;
     b.type = "button"; b.className = "tonebtn";
-    const off = e => {
-      if (e && e.type === "blur" && e.target !== window && e.target !== b) return;   // another field losing focus is not a release
-      tone.stop(); b.classList.remove("on"); clearInterval(watch);
-      for (const k of ["pointerup", "pointercancel", "blur"]) window.removeEventListener(k, off, true);
-      document.removeEventListener("visibilitychange", off);
+    // a quick tap latches the tone on (tap again to stop, or it stops by itself); a longer hold sounds only while held
+    let held = false, since = 0, limit = null;
+    const lit = v => { b.classList.toggle("on", v); b.setAttribute("aria-pressed", String(v)); };
+    const unhook = () => { for (const k of ["pointerup", "pointercancel", "blur"]) window.removeEventListener(k, away, true); held = false; };
+    const off = () => {
+      tone.stop(); lit(false); unhook(); clearInterval(watch); clearTimeout(limit);
+      document.removeEventListener("visibilitychange", hidden);
     };
-    const on = () => {
-      if (tone.playing) return; o.onPress && o.onPress();
-      if (!tone.start(o.key())) return; b.classList.add("on");
-      // the release may never reach the button (screen redrawn, app switched away): listen wider than the button while it sounds
-      for (const k of ["pointerup", "pointercancel", "blur"]) window.addEventListener(k, off, true);
-      document.addEventListener("visibilitychange", off);
+    const release = () => { if (!held) return; if (Date.now() - since >= TAP) return off(); unhook(); limit = setTimeout(off, LATCH); };
+    const away = e => {
+      if (e.type === "blur" && e.target !== window && e.target !== b) return;   // another field losing focus is not a release
+      e.type === "pointerup" ? release() : off();
+    };
+    const hidden = () => { if (document.hidden) off(); };
+    const press = () => {
+      if (held) return; if (tone.playing) return off();                        // the second tap of a latched tone
+      o.onPress && o.onPress();
+      if (!tone.start(o.key())) return; lit(true); held = true; since = Date.now();
+      // the release may never reach the button (screen redrawn, app switched away): listen wider than the button while it is held
+      for (const k of ["pointerup", "pointercancel", "blur"]) window.addEventListener(k, away, true);
+      document.addEventListener("visibilitychange", hidden);
       watch = setInterval(() => { if (!b.isConnected) off(); }, 200);
     };
-    b.addEventListener("pointerdown", e => { if (e.button > 0) return; try { b.setPointerCapture(e.pointerId); } catch (x) { /* fine */ } on(); });
-    b.addEventListener("keydown", e => { if (e.key === " " || e.key === "Enter") { e.preventDefault(); if (!e.repeat) on(); } });
-    b.addEventListener("keyup", e => { if (e.key === " " || e.key === "Enter") { e.preventDefault(); off(); } });
-    b.addEventListener("blur", off);
+    b.addEventListener("pointerdown", e => { if (e.button > 0) return; try { b.setPointerCapture(e.pointerId); } catch (x) { /* fine */ } press(); });
+    b.addEventListener("keydown", e => { if (e.key === " " || e.key === "Enter") { e.preventDefault(); if (!e.repeat) press(); } });
+    b.addEventListener("keyup", e => { if (e.key === " " || e.key === "Enter") { e.preventDefault(); release(); } });
     b.addEventListener("contextmenu", e => e.preventDefault());
+    b.stop = off;
     b.refresh = () => {
       const n = note(o.key()); b.disabled = !n; b.textContent = n ? "♪ " + n.name : "♪";
-      b.setAttribute("aria-label", n ? "Hold to hear " + n.name : "No key to sound"); if (!n) off();
+      b.setAttribute("aria-label", n ? "Hear " + n.name + ": tap to latch, or hold" : "No key to sound"); off();
     };
     b.refresh(); return b;
   }

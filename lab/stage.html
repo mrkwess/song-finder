@@ -121,7 +121,7 @@ function estimate(s, takes) {
 
 // ---- actions
 function select(id) { const lt = liveTake(replay()); if (lt || cin) return pill("Stop the take first", null); cur = id; buildTempo(); render(); }
-function go() { const s = song(cur); LISTEN.stop(); MET.stop();   // a new take is a new beat 1 (also after Retake)
+function go() { const s = song(cur); LISTEN.stop(); MET.stop(); $("toneSlot").firstChild?.stop();   // a new take is a new beat 1 (also after Retake)
   if (opts.countIn > 0) { cin = { n:opts.countIn, i:0 }; render(); paint(); return; }
   start(); }
 function start() { const s = song(cur); log("go", { Take:"t" + (++tk), Tempo:s.tempo ?? "" }); render(); }
@@ -185,7 +185,7 @@ const LISTEN = Listen.mic({
   onEnd: why => { const b = $("listenbtn"); if (b) { b.textContent = "Listen"; b.setAttribute("aria-pressed", "false"); }
     if (why === "denied") pill("The microphone isn't allowed for this page", null); else if (why === "unsupported") pill("This browser can't listen", null);
     else if (why === "idle" && !lHits) pill("Heard nothing: clap or tap sticks near the phone, then press Listen again", null); } });
-function listenToggle() { const lt = liveTake(replay()); if (lt || cin) return; if (LISTEN.running) return LISTEN.stop(); LEST.reset(); lHits = 0; $("listenbtn").textContent = "Listening"; $("listenbtn").setAttribute("aria-pressed", "true"); LISTEN.start(); }
+function listenToggle() { const lt = liveTake(replay()); if (lt || cin) return; if (LISTEN.running) return LISTEN.stop(); $("toneSlot").firstChild?.stop(); LEST.reset(); lHits = 0; $("listenbtn").textContent = "Listening"; $("listenbtn").setAttribute("aria-pressed", "true"); LISTEN.start(); }
 function buildTempo() { const s = song(cur), slot = $("tempoSlot"); $("toneSlot").replaceChildren(Tone.button({ key:() => s.key, onPress:() => LISTEN.stop() })); /* tone.js; Listen would hear the tone */ slot.replaceChildren(el("b", null, "Tempo")); EST.reset(); LISTEN.stop();
   WHEEL = Roller.make({ layout:"column", value:s.tempo, start:s.tempo || 90, min:20, max:300, width:2.4, label:"Tempo of " + s.title + " in beats per minute", onChange:v => { s.tempo = v; render(); } });
   slot.append(WHEEL, el("button", { type:"button", id:"tapbtn", class:"tapbtn", "aria-label":"Tap the beat to set the tempo", onpointerdown:tap, onclick:e => { if (e.detail === 0) tap(); } }, "Tap"),

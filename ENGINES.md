@@ -46,7 +46,7 @@ Layering order is always: profile, then page tweaks, then stored overrides (`ges
 
 Gaps, left until that code changes (tests are rebuilt when code is about to change, not hoarded): `filter.js` has no test page or tests; Finder still draws its own filter builder instead of `Filter.mount`.
 
-`tone.js` (Dec 23) is the pitch pipe: `Tone.button({key, onPress})` sounds the key's root while held; `Tone.a4()` is the reference pitch, stored on the device. Used by Song details and Rehearse; no profile (rule 7), engine test `lab/tests/tone_engine.py`. The A setting's only control is in Rehearse's Options for now.
+`tone.js` (Dec 23) is the pitch pipe: `Tone.button({key, onPress})` sounds the key's root while held, or latched by a tap (30 s at most; `stop()`); `Tone.a4()` is the reference pitch, stored on the device. Used by Song details and Rehearse; no profile (rule 7), engine test `lab/tests/tone_engine.py`. The A setting's only control is in Rehearse's Options for now.
 
 ## Releases
 
