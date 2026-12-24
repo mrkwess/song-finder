@@ -52,7 +52,7 @@ body.stage{background:#000;color:#eee}body.stage main{max-width:none;padding:10p
 .stg-now{font-size:34px;font-weight:700;line-height:1.15}.stg-meta{font-size:18px;color:#9ab}.stg-clock{font-size:20px;font-variant-numeric:tabular-nums}
 .stg-btns{display:flex;gap:10px;flex-wrap:wrap}.stg-btns button{font-size:20px;padding:16px 22px;background:#1b2a28;color:#eee;border:1px solid #2e4a46}
 .stg-btns button.go{background:#1f6f6b;border-color:#1f6f6b;color:#fff;flex:1;min-width:160px}
-.stg-list .slot{border-color:#222}.stg-list .slot .t b{font-size:19px}.stg-list .slot.done{opacity:.35}.stg-list .slot.cur{background:#10302d}
+.reh-time{font-size:64px;font-weight:700;text-align:center;font-variant-numeric:tabular-nums;margin:4px 0 10px}.reh-time.idle{color:#566}.reh-time.paused{color:#d9a441}.stg-btns button.go.stop{background:#b3402f;border-color:#b3402f;min-height:68px;flex-basis:100%}.modeseg{margin:0 0 8px}.stg-list .slot{border-color:#222}.stg-list .slot .t b{font-size:19px}.stg-list .slot.done{opacity:.35}.stg-list .slot.cur{background:#10302d}
 body.stage .card{background:#0c0f0e;border-color:#222}body.stage .mut,body.stage .slot .t small{color:#89a}
 body.stage button{background:#151a19;color:#ddd;border-color:#2a3331}
 body.stage #status{background:#000;border-color:#222;color:#789}
@@ -163,18 +163,19 @@ body.wt.wsbar main#app{padding-bottom:calc(var(--sheet-bottom,0px) + 62px)}body.
 <dialog id="dlg" autofocus tabindex="-1"></dialog>
 <!-- ?v= is the release number, the same as the cache name in sw.js (setbuilder-vNN): a new number means new file addresses,
      so no cache can serve an old copy. Bump both on every change (lab/tests/sw_fresh.py checks they match). -->
-<script src="../nofill.js?v=71"></script>
-<script src="../watch.js?v=71"></script>
-<script src="../filter.js?v=71"></script>
-<script src="../gestures.js?v=71"></script>
-<script src="../roller.js?v=71"></script>
-<script src="../box.js?v=71"></script>
-<script src="../layout.js?v=71"></script>
-<script src="../icons.js?v=71"></script>
-<script src="../tempo.js?v=71"></script>
-<script src="../select.js?v=71"></script>
-<script src="../tone.js?v=71"></script>
-<script src="../takes.js?v=71"></script>
+<script src="../nofill.js?v=72"></script>
+<script src="../watch.js?v=72"></script>
+<script src="../filter.js?v=72"></script>
+<script src="../gestures.js?v=72"></script>
+<script src="../roller.js?v=72"></script>
+<script src="../box.js?v=72"></script>
+<script src="../layout.js?v=72"></script>
+<script src="../icons.js?v=72"></script>
+<script src="../tempo.js?v=72"></script>
+<script src="../select.js?v=72"></script>
+<script src="../tone.js?v=72"></script>
+<script src="../takes.js?v=72"></script>
+<script src="../rehearse.js?v=72"></script>
 <script>
 "use strict";
 /* ======================================================================================================
@@ -805,7 +806,8 @@ function song(app){
   const sicon = (url, what) => s.mbid ? el("a", { class:"sicon", href:url, target:"_blank", rel:"noopener", "aria-label":what, title:what }, Icons.el("search")) : null;
   const lfld = (labelNode, node, link) => el("div", null, el("div", { class:"lrow" }, el("label", null, labelNode), link), node);
   const ytUrl = "https://www.youtube.com/results?search_query=" + encodeURIComponent(s.title + " " + s.writers), lyUrl = "https://genius.com/search?q=" + encodeURIComponent(s.title);
-  app.append(el("div", { class:"top" }, back(view.from && view.from.v === "show" ? (WT() ? "Work Bench" : "Show") : WT() ? "Song List" : "Songs", view.from || { v:"library" }), el("h1", null, s.title)),
+  app.append(el("div", { class:"top" }, back(view.from && view.from.v === "show" ? (WT() ? "Work Bench" : "Show") : WT() ? "Song List" : "Songs", view.from || { v:"library" }), el("h1", { style:"flex:1" }, s.title),
+      WT() ? el("button", { type:"button", class:"navb", "aria-label":"Rehearse this song", title:"Rehearse", onclick:() => go({ v:"stage", solo:s.key, from:view }) }, Icons.el("timer")) : null),
     // the shows this song is in, beside the writers, opening the same list as on Song List (Dec 16, Yes #2; behind ?wt)
     el("div", { class:"card" }, WT() && usedBtn(s) ? el("p", { class:"mut", style:"margin:0 0 10px", "data-inshows":"" }, ...(s.writers ? [...nameLinks(s), " · "] : []), usedBtn(s))
       : s.writers ? el("p", { class:"mut", style:"margin:0 0 10px", "data-writers":"" }, ...nameLinks(s)) : null,
@@ -1618,7 +1620,30 @@ let tick = 0;
 function curRun(id){ const r = lsj("sb.run." + id, null); return r && r.id ? r : null; }
 function logEv(id, run, e){ const row = { "Run ID":run.id, "Show ID":id, Set:e.Set, Pos:e.Pos ?? "", "Entry ID":e["Entry ID"] || "", Event:e.Event, Time:new Date().toISOString() };
   change({ action:"append", tab:"Runs", rows:[row] }); }
+// Rehearse (rehearse.js, step 3): takes have their own run per show (or per lone song), so Undo there never pops a Show run's row
+const rehRun = k => { let r = lsj("sb.reh." + k, null); if (!r || !r.id){ r = { id:uid("r-") }; lss("sb.reh." + k, r); } return r.id; };
+function rehearse(app, showId, gap, run, slots){
+  const lone = !showId;
+  Rehearse.draw(app, { run, at:view.at, runs:() => DB.Runs,
+    list:slots.map(x => { const sg = BYKEY.get(x["Entry ID"]), d = sg ? sg.d : {};
+      const chart = (d.Chart || "").trim(), shown = chart && !/^https?:/.test(chart);
+      return { id:x["Entry ID"], title:sg ? sg.title : "?", tempo:num(d.Tempo, 0) || "",
+        meta:[x["Key here"] || d.Key, d.Tempo ? d.Tempo + " bpm" : "", d.Meter, d.Feel, x.Note].filter(Boolean).join(" · "), res:sg ? stageRes(sg) : null,
+        chart:shown ? el("details", { class:"card" }, el("summary", null, "Chart"), el("pre", { class:"chart", style:"font-size:18px;margin-top:8px" }, d.Chart)) : null }; }),
+    log:(runId, row) => { const first = DB.Runs.find(r => r["Run ID"] === runId);
+      change({ action:"append", tab:"Runs", rows:[{ "Run ID":runId, "Show ID":first ? first["Show ID"] : showId, Set:lone ? "" : view.set || (setsOf(showId)[0] || {}).Set || 1, Pos:"", Take:"", Tempo:"", ...row, Time:new Date().toISOString() }] });
+      if (row.Event !== "discard" && row.Event !== "undo"){ UNDO = null; paintUndo(); } reindex(); },
+    pick:key => { view = { ...view, at:key }; lss("sb.view", view); try { history.replaceState(view, ""); } catch {} render(); },
+    length:key => { const t = songTime(key, gap), m = MEAS.get(key);
+      return "In a set: " + mmss(t.s) + (t.how === "typed" ? " (typed " + t.label + " + gap)" : t.how === "guess" ? " (a guess until 2 takes)" : m.n >= 2 ? ` (${m.n} ${m.from})` : " (1 run)"); },
+    offer:offerRestore, redraw:render });
+}
 function stage(app){
+  if (view.solo){   // one song, opened from Song details
+    const sg = BYKEY.get(view.solo); if (!sg){ go({ v:"library" }); return; }
+    clearInterval(tick);
+    app.append(el("div", { class:"top" }, back("Song details", view.from || { v:"song", key:view.solo }), el("h1", { style:"font-size:18px" }, "Rehearse")));
+    rehearse(app, "", 30, rehRun("song." + view.solo), [{ "Entry ID":view.solo }]); return; }
   const id = view.id, sh = showOf(id); if (!sh){ go({ v:"home" }); return; }
   const gap = num(sh["Gap (sec)"], 30), sets = setsOf(id); let run = curRun(id);
   const no = view.set || (sets[0] ? +sets[0].Set : 1), list = slotsOf(id, no).filter(s => s["Entry ID"]), ev = run ? runEvents(run.id).filter(e => +e.Set === no) : [];
@@ -1634,8 +1659,15 @@ function stage(app){
   const upd = () => { const now = Date.now(); clock.textContent = t0 && !ended ? "Set " + mmss((now - t0) / 1000) + (target ? " of " + mmss(target) : "") + (startedAt ? " · song " + mmss((now - startedAt) / 1000) : "") : ""; };
   clearInterval(tick); tick = setInterval(upd, 1000); upd();
   const act = (e) => { if (!run){ run = { id:uid("r-") }; lss("sb.run." + id, run); } logEv(id, run, e); reindex(); render(); };
+  const mode = WT() ? view.mode || ((sh.Type || "").toLowerCase() === "rehearsal" ? "reh" : "show") : "show";
+  const rid = mode === "reh" ? rehRun(id) : null, busy = rid && Rehearse.live(DB.Runs, rid);   // no changing set or mode under a running take
+  if (busy) view.set = +(DB.Runs.filter(r => r["Run ID"] === rid && r.Event === "go").at(-1).Set) || no;
+  const setNo = busy ? view.set : no;
   app.append(el("div", { class:"top" }, el("button", { type:"button", ...(WT() ? { class:"navb", "aria-label":"Back to Work Bench" } : {}), onclick:() => { clearInterval(tick); go({ v:"show", id }); } }, WT() ? "‹" : "‹ Edit"), el("h1", { style:"font-size:18px" }, sh.Name),
-    el("span", { class:"seg" }, sets.map(s => el("button", { type:"button", class:+s.Set === no ? "on" : "", onclick:() => go({ ...view, set:+s.Set }) }, Box.mark(s.Set), setName(view.id, s.Set))))));
+    el("span", { class:"seg" }, sets.map(s => el("button", { type:"button", class:+s.Set === setNo ? "on" : "", ...(busy ? { disabled:"" } : {}), onclick:() => go({ ...view, set:+s.Set, at:undefined }) }, Box.mark(s.Set), setName(view.id, s.Set))))));
+  if (WT()) app.append(el("div", { class:"seg modeseg", "data-mode":mode }, [["show", "Show"], ["reh", "Rehearse"]].map(([m, label]) =>
+    el("button", { type:"button", class:m === mode ? "on" : "", ...(busy ? { disabled:"" } : {}), onclick:() => { if (m !== mode){ clearInterval(tick); go({ ...view, mode:m }); } } }, label))));
+  if (mode === "reh"){ clearInterval(tick); rehearse(app, id, gap, rid, slotsOf(id, setNo).filter(s => s["Entry ID"])); return; }
   const box = el("div", { class:"card" });
   if (cur) box.append(el("div", { class:"stg-now" }, cur.title), el("div", { class:"stg-meta" }, [list[curIdx]["Key here"] || cur.d.Key, cur.d.Tempo ? cur.d.Tempo + " bpm" : "", cur.d.Meter, cur.d.Feel, list[curIdx].Note].filter(Boolean).join(" · ")),
     el("div", { style:"margin:8px 0" }, WT() ? stageRes(cur) : dots(cur)));
