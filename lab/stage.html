@@ -71,6 +71,7 @@ select{font:inherit}
 <script src="../metronome.js?v=2"></script>
 <script src="../tempo.js"></script>
 <script src="../listen.js"></script>
+<script src="../takes.js?v=1"></script>
 <script src="../tone.js"></script>
 <script>
 const $ = id => document.getElementById(id);
@@ -107,28 +108,12 @@ function reset() {
   buildTempo(); render();
 }
 
-// ---- read the log: takes (undo pops the event before it, like the Show runs)
-function replay() {
-  const ev = []; for (const r of EV) { if (r.Event === "undo") ev.pop(); else ev.push(r); }
-  const takes = []; let open = null;
-  for (const r of ev) { const T = Date.parse(r.Time);
-    if (r.Event === "go") { open = { id:r.Take, entry:r["Entry ID"], tempo:r.Tempo === "" ? null : +r.Tempo, t0:T, paused:0, pa:null, done:false, discarded:false }; takes.push(open); }
-    else if (r.Event === "pause" && open && !open.done) open.pa = T;
-    else if (r.Event === "resume" && open && open.pa != null) { open.paused += T - open.pa; open.pa = null; }
-    else if (r.Event === "stop" && open && !open.done) { if (open.pa != null) { open.paused += T - open.pa; open.pa = null; } open.played = (T - open.t0 - open.paused) / 1000; open.done = true; }
-    else if (r.Event === "discard") { const t = takes.find(x => x.id === r.Take); if (t) t.discarded = true; } }
-  return takes; }
-const liveTake = takes => { const t = takes.at(-1); return t && !t.done && !t.discarded ? t : null; };
-const playedNow = t => (now() - t.t0 - t.paused - (t.pa != null ? now() - t.pa : 0)) / 1000;
-
-// A song's length from its kept takes: each scaled to the current tempo (a take at 120 bpm lasts 120/124 as long at 124),
-// the same plausibility rule as the Show runs (45 s to 20 min, within 0.6 to 1.6 of the median), 2 takes to count.
-function estimate(s, takes) {
-  const mine = takes.filter(t => t.entry === s.id && t.done && !t.discarded).map(t => ({ t, v:t.tempo && s.tempo ? t.played * t.tempo / s.tempo : t.played, scaled:!!(t.tempo && s.tempo && t.tempo !== s.tempo) }));
-  const a = mine.filter(x => x.v >= 45 && x.v <= 1200).map(x => x.v).sort((x, y) => x - y);
-  if (!a.length) { mine.forEach(x => x.counted = false); return { n:0, mine, kept:mine.length }; }
-  const m = a[a.length >> 1], b = a.filter(x => x > m * 0.6 && x < m * 1.6); mine.forEach(x => x.counted = x.v > m * 0.6 && x.v < m * 1.6 && x.v >= 45 && x.v <= 1200);
-  return { s:b[b.length >> 1], n:b.length, mine, kept:mine.length }; }
+// ---- read the log: takes (takes.js; undo pops the event before it, like the Show runs)
+const replay = () => Takes.replay(EV);
+const liveTake = Takes.live;
+const playedNow = t => Takes.played(t, now());
+// A song's length from its kept takes, scaled to the current tempo, by the Show runs' plausibility rule (takes.js); 2 takes to count.
+const estimate = (s, takes) => Takes.estimate(takes, s.id, s.tempo);
 
 // ---- actions
 function select(id) { const lt = liveTake(replay()); if (lt || cin) return pill("Stop the take first", null); cur = id; buildTempo(); render(); }
