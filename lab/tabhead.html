@@ -14,7 +14,9 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 #board{flex:1;min-height:0;display:flex;gap:6px;padding:6px 6px 0}
 #left,#stack{flex:1 1 0;min-width:0;display:flex;position:relative}
 /* the stack: every list is one folder (tab + rows) on the same spot; the front one covers the others, their tabs stay showing */
-#stack,#stack .rows{touch-action:pan-y}
+#stack{touch-action:pan-y}
+#stack .name,#stack .head{touch-action:none;user-select:none;-webkit-user-select:none}
+.rows{touch-action:pan-y}.row:not(.empty){user-select:none;-webkit-user-select:none}
 #stack .col{position:absolute;inset:0;pointer-events:none}#stack .col>*{pointer-events:auto}
 #stack .col.front{z-index:2}
 @keyframes pop{from{transform:translateY(8px) scale(.95)}to{transform:none}}
@@ -44,7 +46,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 <div id="board"><div id="left"></div><div id="stack"></div></div>
 <div id="menu" hidden></div>
 <div id="undo" hidden><span></span><button>Undo</button></div>
-<div class="foot"><span>Right side: tap a tab or swipe. Left side: tap its tab. Swipe a set's header up to delete it.</span></div>
+<div class="foot"><span>Swipe a header sideways to change lists, up to delete a set. Swipe a song left to remove it.</span></div>
 <script>
 const T = ["Harvest Road","Low Tide","Paper Moon","Northbound","Slow Burn","Kitchen Light","Second Wind","River Stones","Night Shift","Open Door","Glass House","Long Way Home","Copper Sky","Wildflower"];
 const len = i => 190 + (i * 37) % 130, mmss = s => Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
@@ -65,7 +67,7 @@ function column(l, left) {
   if (!selecting) { const a = el("button", "ic add", "＋"); a.setAttribute("aria-label", "Add songs to " + l.name); tools.append(a); }
   const rows = el("div", "rows");
   l.songs.forEach((i, p) => { const k = l.id + ":" + i, r = el("div", "row"); if (selecting) r.append(el("span", "tick", picked.has(k) ? "✓" : "")); else if (!l.st) r.append(el("small", "", String(p + 1)));
-    r.append(el("b", "", T[i]), el("small", "", mmss(len(i)))); r.onclick = () => { if (!selecting) return; picked[picked.has(k) ? "delete" : "add"](k); draw(); }; rows.append(r); });
+    r.append(el("b", "", T[i]), el("small", "", mmss(len(i)))); r.onclick = () => { if (!selecting) return; picked[picked.has(k) ? "delete" : "add"](k); draw(); }; r.dataset.p = p; rows.append(r); });
   for (let p = l.songs.length; p < (l.slots || 0); p++) rows.append(el("div", "row empty", (p + 1) + "  empty"));
   const c = el("div", "col" + (l.st ? " st" : ""), name, el("div", "head", stat, tools), rows); c.dataset.id = l.id; if (!l.st) c.classList.add("del"); return c;
 }
@@ -81,7 +83,7 @@ function layTabs() {
 function show(id) { if (id === front) return; front = id; draw(); $("stack").querySelector(".col.front").classList.add("pop"); }
 function step(d) { const r = rest(), i = r.findIndex(l => l.id === front) + d; if (r[i]) show(r[i].id); }
 let sw = null;
-$("stack").addEventListener("pointerdown", e => { sw = { x:e.clientX, y:e.clientY, done:false }; });
+$("stack").addEventListener("pointerdown", e => { if (!e.target.closest(".name, .head")) return; sw = { x:e.clientX, y:e.clientY, done:false }; });
 window.addEventListener("pointermove", e => { if (!sw || sw.done) return; const dx = e.clientX - sw.x, dy = e.clientY - sw.y; if (Math.abs(dx) > 36 && Math.abs(dx) > 1.5 * Math.abs(dy)) { sw.done = true; step(dx < 0 ? 1 : -1); } });
 for (const ev of ["pointerup", "pointercancel"]) window.addEventListener(ev, () => { sw = null; });
 // ---- swipe a set's header up to delete it: the column follows the thumb, so letting go early puts it back; Undo after
@@ -96,8 +98,18 @@ for (const ev of ["pointerup", "pointercancel"]) window.addEventListener(ev, () 
 document.addEventListener("click", e => { if (swallow) { swallow = false; e.stopPropagation(); e.preventDefault(); } }, true);
 function remove(id) { const at = LISTS.findIndex(l => l.id === id), was = { pinned, front }, gone = LISTS.splice(at, 1)[0];
   if (pinned === id) pinned = 0; if (front === id) front = (LISTS.slice(at).find(l => l.id !== pinned) || [...LISTS].reverse().find(l => l.id !== pinned))?.id; draw();
-  const u = $("undo"); u.querySelector("span").textContent = gone.name + " deleted"; u.hidden = false; clearTimeout(undoTimer); undoTimer = setTimeout(() => { u.hidden = true; }, 6000);
-  u.querySelector("button").onclick = () => { LISTS.splice(at, 0, gone); ({ pinned, front } = was); u.hidden = true; draw(); }; }
+  pill(gone.name + " deleted", () => { LISTS.splice(at, 0, gone); ({ pinned, front } = was); }); }
+function pill(text, back) { const u = $("undo"); u.querySelector("span").textContent = text; u.hidden = false; clearTimeout(undoTimer); undoTimer = setTimeout(() => { u.hidden = true; }, 6000);
+  u.querySelector("button").onclick = () => { back(); u.hidden = true; draw(); }; }
+// ---- swipe a song left to take it off that list: the row follows the thumb
+let song = null;
+document.addEventListener("pointerdown", e => { const r = e.target.closest(".row:not(.empty)"); if (r) song = { r, x:e.clientX, y:e.clientY, on:false, dx:0 }; });
+window.addEventListener("pointermove", e => { if (!song) return; const dx = e.clientX - song.x, dy = e.clientY - song.y;
+  if (!song.on) { if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) { song = null; return; } if (!(dx < -10 && -dx > Math.abs(dy))) return; song.on = swallow = true; }
+  song.dx = Math.min(0, dx); song.r.style.transform = "translateX(" + song.dx + "px)"; song.r.style.opacity = song.dx < -60 ? .35 : 1; });
+for (const ev of ["pointerup", "pointercancel"]) window.addEventListener(ev, () => { const g = song; song = null; if (!g || !g.on) return;
+  if (ev !== "pointerup" || g.dx >= -60) { g.r.style.transform = ""; g.r.style.opacity = ""; return; }
+  const l = LISTS.find(x => x.id === +g.r.closest(".col").dataset.id), p = +g.r.dataset.p, [i] = l.songs.splice(p, 1); picked.delete(l.id + ":" + i); draw(); pill(T[i] + " removed", () => l.songs.splice(p, 0, i)); });
 function draw() {
   const tops = {}; document.querySelectorAll(".col[data-id]").forEach(c => tops[c.dataset.id] = c.querySelector(".rows").scrollTop);
   if (!rest().some(l => l.id === front)) front = rest()[0]?.id;

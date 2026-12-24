@@ -24,8 +24,16 @@ async def main():
     await g.click("#undo button"); r = await g.evaluate(STATE); check("Undo puts it back, in front", r == ["0123", 0, 1], str(r))
     r = await swipe("#stack .front .name", 0, -25); check("a 25px nudge does nothing", r == ["0123", 0, 1], str(r))
     r = await swipe("#left .name", 0, -90); check("the Shortlist can't be swiped away", r == ["0123", 0, 1], str(r))
-    r = await swipe("#stack .front .rows", -90, 0); check("swipe left on the right column shows the next set", r == ["0123", 0, 2], str(r))
-    r = await swipe("#stack .front .rows", 90, 0, fresh=False); check("swipe right goes back", r == ["0123", 0, 1], str(r))
+    for part in ("name", "head"):
+        r = await swipe(f"#stack .front .{part}", -90, 4); check(f"swipe left on the {part} shows the next set", r == ["0123", 0, 2], str(r))
+    r = await swipe("#stack .front .head", 90, 0, fresh=False); check("swipe right on the header goes back", r == ["0123", 0, 1], str(r))
+    n = "LISTS.map(l => l.songs.length).join()"
+    for col, want in (("#stack .front", "14,9,3,4"), ("#left", "13,10,3,4")):
+        r = await swipe(f"{col} .row >> nth=1", -100, 3); got = await g.evaluate(n)
+        check(f"swipe a song left in {col}: it goes, the list stays in front", got == want and r == ["0123", 0, 1], f"{got} {r}")
+    await g.click("#undo button"); check("Undo puts the song back", await g.evaluate(n) == "14,10,3,4")
+    await swipe("#stack .front .row >> nth=1", -30, 0); check("a short song swipe puts it back", await g.evaluate(n) == "14,10,3,4")
+    r = await swipe("#stack .front .row >> nth=1", 100, 0); check("swipe right on a song does nothing", await g.evaluate(n) == "14,10,3,4" and r == ["0123", 0, 1])
     await g.click("#stack .col[data-id='3'] .name"); check("tapping a back tab brings it forward", await g.evaluate("front") == 3)
     check("no page errors", not errs, "; ".join(errs))
     await b.close()
