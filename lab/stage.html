@@ -67,7 +67,7 @@ select{font:inherit}
 <script src="../roller.js?v=70"></script>
 <script src="../gestures.js"></script>
 <script src="../rhythm.js?v=2"></script>
-<script src="../clicks.js?v=2"></script>
+<script src="../clicks.js?v=3"></script>
 <script src="../metronome.js?v=2"></script>
 <script src="../tempo.js"></script>
 <script src="../listen.js"></script>
@@ -91,6 +91,9 @@ let S, EV, cur, opts, tk, cin = null, pillTimer = null;
 const MET = Metronome.make();
 // the click sound is one setting per phone; meter, grouping and pulse belong to the song
 const SOUNDKEY = "rehearse.click";
+const BOOSTKEY = "rehearse.boost", BOOST = { "Off":"", "Beat 1":"one", "Groups":"groups" };
+const savedBoost = () => { try { const v = localStorage.getItem(BOOSTKEY); return v in BOOST ? v : "Off"; } catch (e) { return "Off"; } };
+const saveBoost = v => { try { localStorage.setItem(BOOSTKEY, v); } catch (e) { /* this visit only */ } };
 const savedSound = () => { try { const v = localStorage.getItem(SOUNDKEY); return Clicks.names.includes(v) ? v : Clicks.names[0]; } catch (e) { return Clicks.names[0]; } };
 const saveSound = v => { try { localStorage.setItem(SOUNDKEY, v); } catch (e) { /* not remembered */ } };
 const CYCLES = new Map();                        // one object per rhythm, so the metronome can tell when it changes
@@ -99,7 +102,7 @@ function cycleOf(s) { const k = [s.meter || "4/4", s.grouping || "", s.pulse || 
 const song = id => S.find(s => s.id === id);
 function log(Event, o) { EV.push({ "Run ID":RUN, "Entry ID":cur, Event, Take:"", Tempo:"", ...o, Time:new Date(now()).toISOString() }); }
 function reset() {
-  MET.stop(); cin = null; S = SEED(); EV = []; cur = "e0"; opts = { countIn:0, flash:true, gap:30, click:"Off", vol:6, sound:savedSound() }; tk = 0;
+  MET.stop(); cin = null; S = SEED(); EV = []; cur = "e0"; opts = { countIn:0, flash:true, gap:30, click:"Off", vol:6, sound:savedSound(), boost:savedBoost() }; tk = 0;
   // Alpha starts with three takes (two at 120, one faster) so the scaling shows
   let t = Date.parse("2026-12-17T18:00:00Z");
   for (const [tempo, secs] of [[120, 202], [120, 208], [130, 187]]) { const id = "t" + (++tk);
@@ -134,7 +137,7 @@ function sync() { const s = song(cur), lt = liveTake(replay()), playing = !!cin 
   const click = speed === 1 ? (opts.click === "Take" ? true : opts.click === "Count" ? "count" : false) : false, audible = click === true || (click === "count" && !!cin), vol = opts.vol / 10;
   $("clicknote").textContent = opts.click !== "Off" && speed !== 1 ? "Click muted while the demo clock is not ×1." : opts.click !== "Off" && !s.tempo ? "This song has no tempo: the click only plays during a count-in (at 90)." : "";
   if (!(playing && bpm && (opts.flash || audible))) { MET.stop(); $("beat").classList.remove("on"); return; }
-  const cycle = cycleOf(s), voice = Clicks.voice(opts.sound);
+  const cycle = cycleOf(s), voice = Clicks.voice(opts.sound, BOOST[opts.boost]);
   if (MET.running) MET.set({ bpm, click, volume:vol, cycle, voice });
   else MET.start({ bpm, cycle, voice, count:cin ? cin.n : 0, click, volume:vol, onBeat:onBeat, onCountEnd:() => { cin = null; start(); } }); }
 function onBeat(i) { if (cin) { cin.i = i; paint(); } if (!opts.flash) return; const b = $("beat"); b.classList.add("on"); setTimeout(() => b.classList.remove("on"), 90); }
@@ -205,6 +208,7 @@ function buildOpts() { const r = $("optrow"); r.replaceChildren();
     pk("Click", Roller.make({ layout:"column", values:["Off", "Count", "Take"], value:opts.click, width:3.2, label:"Click: off, during the count-in only, or during the take", onChange:v => { opts.click = v; render(); } })),
     pk("Volume", Roller.make({ layout:"column", min:1, max:10, step:1, value:opts.vol, width:2.4, label:"Click volume", onChange:v => { opts.vol = v; render(); } })),
     pk("Sound", Roller.make({ layout:"column", values:Clicks.names, value:opts.sound, width:3.2, label:"Click sound", onChange:v => { opts.sound = v; saveSound(v); render(); } })),
+    pk("Boost", Roller.make({ layout:"column", values:Object.keys(BOOST), value:opts.boost, width:3.6, label:"Boost: make beat 1, or the start of each group, stand out", onChange:v => { opts.boost = v; saveBoost(v); render(); } })),
     pk("A (Hz)", Roller.make({ layout:"column", min:415, max:466, step:1, value:Tone.a4(), width:2.8, label:"Reference pitch: A above middle C, in hertz", onChange:v => { Tone.a4(v); } })),
     el("label", { style:"display:flex;gap:8px;align-items:center;align-self:center" }, el("input", { type:"checkbox", id:"flash", checked:"", onchange:ev => { opts.flash = ev.target.checked; render(); } }), "Flash on the beat")); }
 

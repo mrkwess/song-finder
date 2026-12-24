@@ -28,6 +28,14 @@ async def main():
         check(f"{name}: never above full scale at volume 1", all([(await pg.evaluate(RECORD, [name, lv, 1]))["peak"] <= 1 for lv in (3, 2, 1)]))
         out = [await pg.evaluate(RENDER, [name, lv]) for lv in (3, 2, 1)]
         check(f"{name}: audible and unclipped when really rendered", all(0.01 < x <= 1 for x in out), str([round(x, 3) for x in out]))
+    for name in ("Stick", "Dry", "Thud"):
+        plain = [(await pg.evaluate(RECORD, [name, lv, 0.6]))["peak"] for lv in (3, 2, 1)]
+        for boost, up in (("one", (3,)), ("groups", (3, 2))):
+            got = await pg.evaluate("""a => [3,2,1].map(lv => { const c = window.__c; Clicks.voice(a[0], a[1])(c, 1, lv, 0.6); return window.__peak; })""", [name, boost])
+            check(f"{name} boost {boost}: boosted levels don't drop, the rest halve", all(g >= min(q, got[0]) * 0.6 if lv in up else abs(g - q / 2) < 1e-9 for lv, g, q in zip((3, 2, 1), got, plain)) and got[0] >= 1.6 * got[2], str([round(g, 2) for g in got]))
+        loud = await pg.evaluate("""async name => { let m = 0; for (let k = 0; k < 20; k++) { const c = new OfflineAudioContext(1, 4410, 44100); Clicks.voice(name, "one")(c, 0, 3, 1);
+          for (const x of (await c.startRendering()).getChannelData(0)) m = Math.max(m, Math.abs(x)); } return m; }""", name)
+        check(f"{name}: a boosted beat 1 doesn't clip at volume 1", loud <= 1, str(round(loud, 3)))
     check("the noise buffer is made once per context", (await pg.evaluate(RECORD, ["Dry", 3, 0.5]))["buffers"] == 1)
     r = await pg.evaluate(RECORD, ["Beep", 3, 0.3])
     check("an unknown name plays Stick", r["type"] == "bandpass" and r["hz"] == 4200)
