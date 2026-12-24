@@ -38,6 +38,8 @@ Layering order is always: profile, then page tweaks, then stored overrides (`ges
 
 `metronome.js` (Dec 17) is the first engine with no profile and no test page yet: one use (Rehearse's count-in and click in `lab/stage.html`), engine test `lab/tests/metronome_engine.py`. Its lab page waits for a second use or for tap tempo moving into it.
 
+`rhythm.js` (Dec 23) is pure: `Rhythm.cycle(meter, grouping, pulse)` returns one cycle of clicks (length in beats, level 3 / 2 / 1) for `metronome.js` to play; `options(meter)` and `pulses(meter, grouping)` say what a picker can offer. No profile, no page of its own; engine test `lab/tests/rhythm_engine.py`.
+
 `tempo.js` (Dec 17) is the estimator that turns beats into a tempo: `Tempo.estimator({reset, keep})`, `hit(ms?)` returns a bpm or null. One use so far (the tap button in `lab/stage.html`); Song details still has its own inline copy, which moves onto it as a separate commit with its own test, and mic onsets feed `hit(ms)` later. Engine test `lab/tests/tempo_engine.py`; no test page, no profile (rule 7).
 
 `listen.js` (Dec 17) hears sharp hits and stamps each one from the sample count: `Listen.detector({sampleRate, rise, floor, gap, warm})` (`push(samples)` returns hit times in ms) and `Listen.mic({onHit, onEnd, idle, wait})` (`start()` inside a tap, `stop()`). One use so far (the Listen button in `lab/stage.html`, feeding `tempo.js` through its own estimator because its times are on the audio clock). Engine tests `lab/tests/listen_engine.py` (synthetic sound) and `listen_mic.py` (fake mic wiring, and Chromium's fake microphone fed a generated clip); no test page, no profile (rule 7). Not here: hearing a beat inside music, starting a take from a count-off.
