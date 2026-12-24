@@ -932,3 +932,16 @@ From the column picker (roller.js as a wheel), pickers everywhere behind `?wt`, 
 - **Came from:** Dec 24: rhythm step 4 was built in the Rehearse mockup; Yes looked for the metronome in the set builder.
 - **Test:** Every brief and release note that names a feature also names the page it is on.
 - **Pass if:** Nobody has to ask where it is.
+
+### 125. An answer to one question can reopen another decision
+- **Notion:** When the user's answer changes something already decided, name the earlier decision and the conflict, and get a yes on the new reading before building on it.
+- **Came from:** Dec 24: asked where Rehearse opens from, Yes described a Show / Rehearse mode on Stage. That overturned Dec 17's "Rehearse is a separate screen, not a set walk". Restating the conflict led to one screen fed either the set or a single song.
+- **Test:** When an answer doesn't fit a recorded decision, the reply names the decision by date before any code.
+- **Pass if:** No build rests on a decision the user has since changed without saying so.
+
+### 126. Check the data a feature will write to one step before it writes
+- **Notion:** Before the step that first writes new fields, read the real destination (sheet headers, table shape) and say what is missing.
+- **Came from:** Dec 24: the Runs tab had no Take or Tempo column; a take written there would have lost both silently (the script drops a key with no column). Found by reading the header before step 3, not during it.
+- **Test:** A release that writes a new field is preceded by a read of the destination's header in the same or the previous session.
+- **Pass if:** No field is silently dropped on its first real write.
+
