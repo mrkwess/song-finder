@@ -884,3 +884,15 @@ From the column picker (roller.js as a wheel), pickers everywhere behind `?wt`, 
 - **Came from:** Dec 23: renaming Song finder to Finder matched capitals exactly and missed "Song Finder" in the Song List ＋ menu.
 - **Test:** After a rename, grep the app for the old name with -i.
 - **Pass if:** Only the address, repo name and deliberate history remain.
+
+### 117. A release is heard on the thing held, not on whatever else lets go
+- **Notion:** A hold that ends on "blur" checks what lost focus; a capture listener on the window hears every field.
+- **Came from:** Dec 23: pressing ♪ took focus from the Key box, whose blur stopped the tone at once.
+- **Test:** Type in the box, then hold the button without leaving the box first.
+- **Pass if:** It sounds until the finger lifts.
+
+### 118. An edit added mid-line never ends in a line comment
+- **Notion:** When code is inserted into a long line, a comment after it is closed (/* */), or it swallows the rest.
+- **Came from:** Dec 23: a `//` in Rehearse's buildTempo switched off clearing the tempo controls; the existing mockup test caught it.
+- **Test:** Run the page's existing test after any mid-line insertion.
+- **Pass if:** It passes unchanged.
