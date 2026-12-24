@@ -4,6 +4,7 @@ Run: python3 lab/tests/metronome_engine.py   (needs playwright + chromium; no se
 import asyncio, pathlib
 from playwright.async_api import async_playwright
 SRC = pathlib.Path(__file__).resolve().parents[2] / "metronome.js"
+RHYTHM = SRC.parent / "rhythm.js"
 FAKE = """
 window.__osc = [];
 class FakeAC { constructor() { this.state = window.__acstate || 'running'; this.destination = {}; }
@@ -89,6 +90,35 @@ async def main():
     bt = await pg.evaluate("B"); await pg.evaluate("M.stop()")
     check("a second start() begins again at beat 0, and the first run is gone", [x["i"] for x in bt][:2] == [0, 1] and len(bt) <= 3, str([x["i"] for x in bt]))
     check("no page errors (with sound)", not errs, "; ".join(errs))
+
+    # 6b. a cycle from rhythm.js (Dec 23)
+    pg, errs = await page(b, FAKE); await pg.add_script_tag(path=str(RHYTHM))
+    async def play(js, ms):
+        await pg.evaluate("M.stop(); __osc.length = 0; B.length = 0; " + js); await pg.wait_for_timeout(ms)
+        osc, bt = await pg.evaluate("__osc"), await pg.evaluate("B"); await pg.evaluate("M.stop()")
+        return osc, bt, diffs([o["at"] for o in osc])
+    near = lambda xs, ys: len(xs) >= len(ys) and all(abs(x - y) < 0.003 for x, y in zip(xs, ys))
+    plain = await play("M.start({ bpm:300, onBeat:rec })", 1500); four = await play("M.start({ bpm:300, cycle:Rhythm.cycle('4/4'), onBeat:rec })", 1500)
+    key = lambda r: [(o["freq"], round(o["vol"], 3)) for o in r[0]][:7]
+    check("a 4/4 cycle with no pulses is exactly the plain beat: pitch, loudness, spacing, onBeat", key(plain) == key(four) and near(four[2], plain[2][:6]) and [(x["i"], x["a"]) for x in plain[1]][:7] == [(x["i"], x["a"]) for x in four[1]][:7])
+    osc, bt, d = await play("M.start({ bpm:300, cycle:Rhythm.cycle('4/4','3+3+2/8','8'), onBeat:rec })", 1900)
+    check("3+3+2 with 8ths: a click every half beat", near(d, [0.1] * 12), str(d))
+    check("three levels: 1600 on the cycle start, 1000 on groups, quieter pulses", [(o["freq"], round(o["vol"], 2)) for o in osc][:9] == [(1600, .6), (1000, .24), (1000, .24), (1000, .6), (1000, .24), (1000, .24), (1000, .6), (1000, .24), (1600, .6)], str(osc[:9]))
+    check("onBeat fires on groups only, index counts groups, accent on the cycle start", [(x["i"], x["a"]) for x in bt][:4] == [(0, True), (1, False), (2, False), (3, True)], str(bt[:4]))
+    check("onBeat spacing follows the groups", all(abs(x - y) < 40 for x, y in zip(diffs([x["t"] for x in bt]), [300, 300, 200, 300])), str(diffs([x["t"] for x in bt])))
+    await pg.evaluate("window.E = []")
+    osc, bt, d = await play("M.start({ bpm:300, count:4, cycle:Rhythm.cycle('4/4','3+3+2/8','8'), onBeat:rec, onCountEnd:() => E.push(B.length) })", 1800)
+    check("count-in: four plain beats with no pulses, then the cycle", near(d, [0.2] * 4 + [0.1] * 4) and await pg.evaluate("E") == [5] and [o["freq"] for o in osc][:5] == [1600, 1000, 1000, 1000, 1600], str(d))
+    osc, bt, d = await play("M.start({ bpm:300, count:3, cycle:Rhythm.cycle('7/8','3+2+2'), onBeat:rec })", 1500)
+    check("7/8 counts its groups", near(d, [0.3, 0.2, 0.2, 0.3]), str(d))
+    for first in ("cycle:Rhythm.cycle('4/4')", "bar:4"):
+        await pg.evaluate("M.stop(); __osc.length = 0; M.start({ bpm:300, " + first + " })"); await pg.wait_for_timeout(300)
+        await pg.evaluate("M.set({ cycle:Rhythm.cycle('4/4',null,'8') })"); await pg.wait_for_timeout(1100)
+        d = diffs([o["at"] for o in await pg.evaluate("__osc")]); await pg.evaluate("M.stop()")
+        check(f"a new cycle set over {first.split(':')[0]} waits for the next cycle start", near(d, [0.2] * 4 + [0.1] * 4), str(d))
+    await pg.evaluate("window.V = []; M.start({ bpm:300, cycle:Rhythm.cycle('4/4',null,'8'), voice:(c, at, level, v) => V.push(level) })"); await pg.wait_for_timeout(500)
+    await pg.evaluate("M.stop()")
+    check("voice replaces the beep and gets each click's level", (await pg.evaluate("V"))[:4] == [3, 1, 2, 1] and not errs, str(await pg.evaluate("V")) + "; ".join(errs))
 
     # 7. no sound possible: suspended context, and no AudioContext at all. The beat and the count-in still arrive.
     for name, init in (("suspended context", FAKE + SUSP), ("no AudioContext", NONE)):
