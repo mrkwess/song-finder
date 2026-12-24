@@ -36,7 +36,7 @@ Layering order is always: profile, then page tweaks, then stored overrides (`ges
 | Test page | `lab/gestures.html` | `lab/box.html` (`?sheet`, `?column`) | **none** | `lab/layout.html`, `lab/split.html` |
 | Tests | `gestures_engine.py`, `sb_gestures_show.py`, `sb_gestures_home.py`, `layout_split.py` | `box_engine.py`, `sb_boxes.py`, `sb_sheet.py` | **none** | `layout_engine.py`, `layout_split.py`, `sb_boxes.py` |
 
-`metronome.js` (Dec 17) is the first engine with no profile and no test page yet: one use (Rehearse's count-in and click in `lab/stage.html`), engine test `lab/tests/metronome_engine.py`. Its lab page waits for a second use or for tap tempo moving into it.
+`metronome.js` (Dec 17) has no profile: one use (Rehearse's count-in and click in `lab/stage.html`), engine test `lab/tests/metronome_engine.py`, lab page `lab/clicks.html` (compare click sounds, groupings and pulses).
 
 `rhythm.js` (Dec 23) is pure: `Rhythm.cycle(meter, grouping, pulse)` returns one cycle of clicks (length in beats, level 3 / 2 / 1) for `metronome.js` to play; `options(meter)` and `pulses(meter, grouping)` say what a picker can offer. No profile, no page of its own; engine test `lab/tests/rhythm_engine.py`.
 

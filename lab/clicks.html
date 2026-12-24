@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Click sounds</title><style>
+:root{--bg:#f4f5f2;--s:#fff;--ink:#1d2421;--mut:#5d6a64;--line:#d9dfdb;--acc:#1f6f6b}
+@media(prefers-color-scheme:dark){:root{--bg:#141917;--s:#1c2320;--ink:#e6ece9;--mut:#9aa8a1;--line:#2e3833;--acc:#5fb3ad;color-scheme:dark}}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,sans-serif;padding:12px;max-width:460px;margin-inline:auto}
+h1{font-size:18px;margin:0}p{color:var(--mut);font-size:13px;margin:4px 0 12px}
+h2{font-size:13px;color:var(--mut);margin:14px 0 6px;font-weight:600}
+.row{display:flex;gap:6px}
+button{flex:1;font:inherit;padding:12px 4px;border:1px solid var(--line);border-radius:10px;background:var(--s);color:var(--ink);touch-action:manipulation}
+button.on{background:var(--acc);border-color:var(--acc);color:var(--bg)}
+input[type=range]{width:100%;accent-color:var(--acc)}
+#dots{display:flex;gap:8px;height:34px;align-items:center;margin-top:14px}
+#dots i{width:16px;height:16px;border-radius:50%;background:var(--line)}#dots i.first{width:22px;height:22px}#dots i.lit{background:var(--acc)}
+#go{width:100%;margin-top:8px;padding:16px;font-weight:600}
+</style></head><body>
+<h1>Click sounds</h1>
+<p>Pick the one to replace the beep. Switching is live. No sound? Turn off the phone's silent switch.</p>
+<h2>Sound</h2><div class="row" id="voice"></div>
+<h2>Grouping</h2><div class="row" id="grouping"></div>
+<h2>Pulse</h2><div class="row" id="pulse"></div>
+<h2>Tempo <span id="bpmv"></span></h2><input id="bpm" type="range" min="50" max="200" value="96" aria-label="Tempo">
+<h2>Volume</h2><input id="vol" type="range" min="0" max="10" value="6" aria-label="Volume">
+<div id="dots"></div>
+<button id="go">Start</button>
+<script src="../rhythm.js?v=1"></script>
+<script src="../metronome.js?v=1"></script>
+<script>
+"use strict";
+let noise = null;
+function hiss(ctx) {                                   // one short noise buffer, reused
+  if (noise && noise.sampleRate === ctx.sampleRate) return noise;
+  noise = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * 0.05), ctx.sampleRate);
+  const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  return noise;
+}
+function env(ctx, at, peak, decay) {
+  const g = ctx.createGain();
+  g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(peak, at + 0.0008); g.gain.exponentialRampToValueAtTime(0.0005, at + decay);
+  g.connect(ctx.destination); return g;
+}
+function tone(ctx, at, type, from, to, peak, decay) {
+  const o = ctx.createOscillator(); o.type = type;
+  o.frequency.setValueAtTime(from, at); if (to !== from) o.frequency.exponentialRampToValueAtTime(to, at + decay);
+  o.connect(env(ctx, at, peak, decay)); o.start(at); o.stop(at + decay + 0.01);
+}
+function burst(ctx, at, hz, q, peak, decay) {
+  const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(); s.buffer = hiss(ctx);
+  f.type = "bandpass"; f.frequency.value = hz; f.Q.value = q;
+  s.connect(f); f.connect(env(ctx, at, peak, decay)); s.start(at); s.stop(at + decay + 0.01);
+}
+const LOUD = { 3:1, 2:0.75, 1:0.35 };
+const VOICES = {
+  Beep: null,                                          // what the app plays today
+  Stick: (c, at, lv, v) => burst(c, at, { 3:4200, 2:3000, 1:2400 }[lv], 1.4, Math.min(1, v * LOUD[lv] * 2), 0.012),
+  Wood: (c, at, lv, v) => { const f = { 3:1250, 2:880, 1:660 }[lv];
+    tone(c, at, "sine", f * 1.25, f, v * LOUD[lv], 0.045); burst(c, at, f * 3, 2, v * LOUD[lv] * 0.6, 0.008); },
+  Clave: (c, at, lv, v) => { const f = { 3:2900, 2:2350, 1:1900 }[lv];
+    tone(c, at, "sine", f, f, v * LOUD[lv], 0.09); tone(c, at, "triangle", f * 1.5, f * 1.5, v * LOUD[lv] * 0.25, 0.03); },
+};
+const BEEP = (c, at, lv, v) => tone(c, at, "sine", lv === 3 ? 1600 : 1000, lv === 3 ? 1600 : 1000, v * (lv === 1 ? 0.4 : 1), 0.05);
+const M = Metronome.make();
+const S = { voice:"Wood", grouping:"4/4", pulse:"off" };
+const GROUPS = { "4/4":null, "3+3+2":"3+3+2/8", "Son clave":"3+3+4+2+4/8" };
+const PULSES = { Off:"off", "8ths":"8", Triplets:"3", "16ths":"16" };
+const $ = id => document.getElementById(id);
+const cycle = () => Rhythm.cycle("4/4", GROUPS[S.grouping], S.pulse);
+let groups = 0, seen = null;
+function dots(c) {
+  if (seen === c.groups.join()) return;
+  seen = c.groups.join(); groups = c.groups.length;
+  $("dots").innerHTML = c.groups.map((g, i) => `<i class="${i ? "" : "first"}"></i>`).join("");
+}
+function choices(id, map, key, value) {
+  $(id).replaceChildren(...Object.keys(map).map(name => {
+    const b = document.createElement("button"); b.textContent = name; const val = value(name);
+    b.className = S[key] === val ? "on" : ""; b.disabled = key === "pulse" && !Rhythm.pulses("4/4", GROUPS[S.grouping]).includes(val);
+    if (b.disabled) b.style.opacity = 0.4;
+    b.onclick = () => { S[key] = val; render(); };
+    return b;
+  }));
+}
+let shown = cycle(), beat = 0;
+function onBeat(i, accent) {
+  if (accent) { beat = 0; shown = playing; dots(shown); }
+  [...$("dots").children].forEach((d, k) => d.classList.toggle("lit", k === beat % groups));
+  beat++;
+}
+let playing = shown;
+function render() {
+  const c = cycle(); S.pulse = c.pulse;
+  choices("voice", VOICES, "voice", n => n); choices("grouping", GROUPS, "grouping", n => n); choices("pulse", PULSES, "pulse", n => PULSES[n]);
+  $("bpmv").textContent = $("bpm").value;
+  $("go").textContent = M.running ? "Stop" : "Start";
+  const changed = c.grouping !== playing.grouping || c.pulse !== playing.pulse;
+  if (changed) playing = c;
+  if (M.running) M.set({ bpm:+$("bpm").value, volume:$("vol").value / 10, voice:VOICES[S.voice] || BEEP, cycle:changed ? c : null });
+  else { shown = playing; dots(shown); }
+}
+$("go").onclick = () => {
+  if (M.running) { M.stop(); [...$("dots").children].forEach(d => d.classList.remove("lit")); }
+  else M.start({ bpm:+$("bpm").value, volume:$("vol").value / 10, voice:VOICES[S.voice] || BEEP, cycle:playing, onBeat });
+  render();
+};
+$("bpm").oninput = $("vol").oninput = render;
+render();
+</script></body></html>
