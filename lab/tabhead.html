@@ -11,17 +11,22 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .ic{min-width:36px;height:36px;display:inline-flex;align-items:center;justify-content:center;font-size:20px}
 .play{background:var(--acc);color:#fff;border-radius:8px;font-size:15px}
 .info{display:flex;align-items:center;gap:10px;padding:0 12px;font-size:13px;color:var(--mut)}.info span:nth-child(3){flex:1}.info .on{background:var(--acc);color:#fff;border-radius:8px}
-#over{display:flex;gap:4px;padding:2px 8px;overflow-x:auto}#over button{flex:none;border:1px solid var(--line);border-radius:14px;padding:3px 10px;font-size:13px}#over button.on{border-color:var(--acc);background:var(--soft)}#over button.pin{border-color:var(--amb);background:var(--ambs)}
-#board{flex:1;min-height:0;display:flex;gap:6px;padding:6px 0 0 6px}
+.strip{display:flex;gap:6px;padding:6px 0 0 6px;flex:none}
+#pin{width:calc(50% - 18px);flex:none;display:flex}
+#tabs{flex:1;min-width:0;display:flex;align-items:flex-end;gap:4px;overflow-x:auto;scrollbar-width:none;scroll-snap-type:x mandatory}#tabs::-webkit-scrollbar,#pager::-webkit-scrollbar{display:none}
+.tab{flex:none;height:36px;padding:0 12px;border:1px solid var(--line);border-bottom:0;border-radius:10px 10px 0 0;background:var(--bg);font-size:15px;white-space:nowrap;display:inline-flex;align-items:center;gap:5px;scroll-snap-align:start;--a:var(--acc);--as:var(--soft)}
+.tab small{font-size:12px;color:var(--mut)}.tab.st{--a:var(--amb);--as:var(--ambs);color:var(--amb)}
+/* the current tab and its column's head are one shape */
+.tab.on{height:40px;background:var(--as);border-color:var(--a);border-top-width:4px;font-weight:600}
+#pin .tab{width:100%;overflow:hidden}
+#board{flex:1;min-height:0;display:flex;gap:6px;padding:0 0 0 6px}
 #left{width:calc(50% - 18px);flex:none;display:flex}
-#pager{flex:1;min-width:0;display:flex;gap:6px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;padding-right:6px}#pager::-webkit-scrollbar{display:none}
+#pager{flex:1;min-width:0;display:flex;gap:6px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;}
 .col{display:flex;flex-direction:column;min-height:0;width:100%;--a:var(--acc);--as:var(--soft)}
 #pager .col{flex:none;width:calc(100% - 30px);scroll-snap-align:start}
 .col.st{--a:var(--amb);--as:var(--ambs)}
-/* the head is the tab: rounded top, coloured cap, open into the list below */
-.head{background:var(--as);border:1px solid var(--a);border-bottom:0;border-radius:12px 12px 0 0;border-top-width:4px}
-.name{display:flex;align-items:center;gap:6px;width:100%;padding:6px 8px 0;font-weight:600;font-size:15px;text-align:left;white-space:nowrap;overflow:hidden}
-.mark{display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;border-radius:9px;border:1.5px solid currentColor;font-size:11px;flex:none}
+/* no name here: the tab above is the name; these rows are the rest of the tab head */
+.head{background:var(--as);border:1px solid var(--a);border-bottom:0;border-top:0;padding-top:4px}
 .stat{padding:0 8px;font-size:12.5px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.stat .over{color:var(--bad)}
 .tools{display:flex;align-items:center;gap:6px;padding:0 2px 0 8px;min-height:34px}.tools .warn{color:var(--warn);font-size:13px;font-weight:600}.tools .add{margin-left:auto;color:var(--a);font-size:24px}
 .rows{flex:1;overflow-y:auto;background:var(--s);border:1px solid var(--a);border-top:0;border-radius:0 0 10px 10px}
@@ -34,10 +39,10 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 </style></head><body>
 <div class="top"><button class="ic" aria-label="Back">‹</button><h1>Friday at the Legion</h1><button class="ic" aria-label="Setup">ⓘ</button><button class="ic" aria-label="Show menu">⋯</button></div>
 <div class="info"><span>Sat 9 Jan 20:00</span><span>42:10 of 90:00</span><span></span><button class="ic" id="sel" aria-label="Select">✓</button><button class="ic play" aria-label="Stage">▶</button></div>
-<div id="over" hidden></div>
+<div class="strip"><div id="pin"></div><div id="tabs"></div></div>
 <div id="board"><div id="left"></div><div id="pager"></div></div>
 <div id="menu" hidden></div>
-<div class="foot"><label><input type="checkbox" id="showover"> Overview row</label><span>Swipe the right side. Left side: tap its name.</span></div>
+<div class="foot"><span>Drag the tabs or swipe the right column: they move together. Left side: tap its tab.</span></div>
 <script>
 const T = ["Harvest Road","Low Tide","Paper Moon","Northbound","Slow Burn","Kitchen Light","Second Wind","River Stones","Night Shift","Open Door","Glass House","Long Way Home","Copper Sky","Wildflower"];
 const len = i => 190 + (i * 37) % 130, mmss = s => Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
@@ -50,8 +55,7 @@ const rest = () => LISTS.filter(l => l.id !== pinned);
 const badge = l => l.st ? "" : el("span", "mark", String(l.id));
 function column(l, left) {
   const total = l.songs.reduce((a, i) => a + len(i), 0), d = total - 1800, empty = l.st ? 0 : l.slots - l.songs.length;
-  const name = el("button", "name", badge(l), l.name + (left ? " ▾" : "")); name.onclick = e => left ? menu(e) : $("pager").scrollTo({ left:name.closest(".col").offsetLeft - $("pager").offsetLeft, behavior:"smooth" });
-  const stat = el("div", "stat"); if (l.st) stat.textContent = l.songs.length + " songs"; else { stat.append(l.songs.length + "/" + l.slots + " · " + mmss(total) + " · "); stat.append(el("span", d > 0 ? "over" : "", (d > 0 ? "+" : "−") + mmss(Math.abs(d)))); }
+  const stat = el("div", "stat"); if (l.st) stat.textContent = mmss(total); else { stat.append(mmss(total) + " · "); stat.append(el("span", d > 0 ? "over" : "", (d > 0 ? "+" : "−") + mmss(Math.abs(d)))); }
   const tools = el("div", "tools");
   if (selecting) { const all = l.songs.every(i => picked.has(l.id + ":" + i)), t = el("button", "tick", all ? "✓" : ""); t.setAttribute("aria-label", "Tick all of " + l.name); t.onclick = () => { l.songs.forEach(i => picked[all ? "delete" : "add"](l.id + ":" + i)); draw(); }; tools.append(t); }
   if (!l.st && (empty || d > 0)) tools.append(el("span", "warn", "⚠ " + (empty + (d > 0 && !l.st ? 1 : 0))));
@@ -60,23 +64,43 @@ function column(l, left) {
   l.songs.forEach((i, p) => { const k = l.id + ":" + i, r = el("div", "row"); if (selecting) r.append(el("span", "tick", picked.has(k) ? "✓" : "")); else if (!l.st) r.append(el("small", "", String(p + 1)));
     r.append(el("b", "", T[i]), el("small", "", mmss(len(i)))); r.onclick = () => { if (!selecting) return; picked[picked.has(k) ? "delete" : "add"](k); draw(); }; rows.append(r); });
   for (let p = l.songs.length; p < (l.slots || 0); p++) rows.append(el("div", "row empty", (p + 1) + "  empty"));
-  const c = el("div", "col" + (l.st ? " st" : ""), el("div", "head", name, stat, tools), rows); c.dataset.id = l.id; return c;
+  const c = el("div", "col" + (l.st ? " st" : ""), el("div", "head", stat, tools), rows); c.dataset.id = l.id; return c;
 }
-function menu(e) { const m = $("menu"), r = e.currentTarget.getBoundingClientRect(); m.replaceChildren(...LISTS.map(l => { const b = el("button", "", l.name); b.onclick = () => { pinned = l.id; m.hidden = true; $("pager").scrollLeft = 0; draw(); }; return b; }));
+function menu(e) { const m = $("menu"), r = e.currentTarget.getBoundingClientRect(); m.replaceChildren(...LISTS.map(l => { const b = el("button", "", l.name); b.onclick = () => { pinned = l.id; m.hidden = true; draw(); go(0); }; return b; }));
   m.style.left = r.left + "px"; m.style.top = r.bottom + "px"; m.hidden = false; }
-document.addEventListener("click", e => { if (!e.target.closest("#menu,.name")) $("menu").hidden = true; });
-function current() { const p = $("pager"), cols = [...p.querySelectorAll(".col[data-id]")]; if (!cols.length) return null; const w = cols[0].offsetWidth + 6; return +cols[Math.min(cols.length - 1, Math.round(p.scrollLeft / w))].dataset.id; }
-function overview() { const now = current(); $("over").replaceChildren(...LISTS.map(l => { const b = el("button", l.id === pinned ? "pin" : l.id === now ? "on" : "", (l.st ? "Shortlist" : String(l.id)) + " · " + l.songs.length + (l.slots ? "/" + l.slots : ""));
-  b.onclick = () => { if (l.id === pinned) return; const c = $("pager").querySelector('[data-id="' + l.id + '"]'); $("pager").scrollTo({ left:c.offsetLeft - $("pager").offsetLeft, behavior:"smooth" }); }; return b; })); }
+document.addEventListener("click", e => { if (!e.target.closest("#menu,#pin")) $("menu").hidden = true; });
+// ---- the link: a position is "page n and a fraction"; tabs differ in width, columns don't, so each side converts from that
+const pageStep = () => $("pager").querySelector(".col").offsetWidth + 6;
+const tabStarts = () => [...$("tabs").querySelectorAll(".tab")].map(t => t.offsetLeft - $("tabs").offsetLeft);
+function fromTabs() { const o = tabStarts(), x = $("tabs").scrollLeft; let i = 0; while (i < o.length - 1 && o[i + 1] <= x) i++; return i < o.length - 1 ? i + (x - o[i]) / (o[i + 1] - o[i]) : i; }
+function toTabs(n) { const o = tabStarts(), i = Math.max(0, Math.min(o.length - 1, Math.floor(n))); return i < o.length - 1 ? o[i] + (n - i) * (o[i + 1] - o[i]) : o[i]; }
+let driver = "pager";
+function drive(who) { driver = who; $("tabs").style.scrollSnapType = who === "tabs" ? "" : "none"; $("pager").style.scrollSnapType = who === "pager" ? "" : "none"; }
+function mark() { const n = Math.round($("pager").scrollLeft / pageStep()); [...$("tabs").children].forEach((t, i) => t.classList.toggle("on", i === n)); }
+function go(n) { drive("pager"); $("pager").scrollTo({ left:n * pageStep(), behavior:"smooth" }); }
+for (const id of ["tabs", "pager"]) for (const ev of ["pointerdown", "touchstart", "wheel"]) $(id).addEventListener(ev, () => drive(id), { passive:true });
+$("tabs").addEventListener("scroll", () => { if (driver !== "tabs") return; $("pager").scrollLeft = fromTabs() * pageStep(); mark(); }, { passive:true });
+$("pager").addEventListener("scroll", () => { if (driver !== "pager") return; $("tabs").scrollLeft = toTabs($("pager").scrollLeft / pageStep()); mark(); }, { passive:true });
+let drag = null;   // a mouse can't swipe a scroller, so drag the strip by hand on a desktop
+$("tabs").addEventListener("pointerdown", e => { if (e.pointerType === "mouse") drag = { x:e.clientX, s:$("tabs").scrollLeft, moved:false }; });
+window.addEventListener("pointermove", e => { if (!drag) return; const d = e.clientX - drag.x; if (Math.abs(d) > 4) { drag.moved = true; $("tabs").style.scrollSnapType = "none"; } if (drag.moved) $("tabs").scrollLeft = drag.s - d; });
+window.addEventListener("pointerup", () => { if (drag && drag.moved) { const n = Math.round(fromTabs()); drag = null; go(n); } else drag = null; });
+function tab(l, label, count) { const t = el("button", "tab" + (l && l.st ? " st" : ""), label); if (count !== undefined) t.append(el("small", "", count)); return t; }
+const label = l => l.st ? "Shortlist" : l.name, count = l => l.st ? String(l.songs.length) : l.songs.length + "/" + l.slots;
 function draw() {
-  const p = $("pager"), x = p.scrollLeft, tops = {}; document.querySelectorAll(".col[data-id]").forEach(c => tops[c.dataset.id] = c.querySelector(".rows").scrollTop);
-  $("left").replaceChildren(column(LISTS[pinned], true));
-  const add = el("button", "col new", "＋ New set"); add.onclick = () => { const id = LISTS.length; LISTS.push({ id, name:"Set " + id, songs:[], slots:8 }); draw(); };
-  p.replaceChildren(...rest().map(l => column(l, false)), add); p.scrollLeft = x;
-  document.querySelectorAll(".col[data-id]").forEach(c => c.querySelector(".rows").scrollTop = tops[c.dataset.id] || 0); overview();
+  const n = Math.round($("pager").scrollLeft / (($("pager").querySelector(".col") ? pageStep() : 1))), tops = {}; document.querySelectorAll(".col[data-id]").forEach(c => tops[c.dataset.id] = c.querySelector(".rows").scrollTop);
+  const newSet = () => { const id = LISTS.length; LISTS.push({ id, name:"Set " + id, songs:[], slots:8 }); draw(); go(rest().length - 1); };
+  const p = LISTS[pinned], pt = tab(p, label(p) + " ▾", count(p)); pt.classList.add("on"); pt.onclick = menu; $("pin").replaceChildren(pt); $("left").replaceChildren(column(p, true));
+  $("tabs").replaceChildren(...rest().map((l, i) => { const t = tab(l, label(l), count(l)); t.onclick = () => go(i); return t; }), tab(null, "＋"));
+  $("tabs").lastChild.onclick = newSet;
+  const add = el("button", "col new", "＋ New set"); add.onclick = newSet;
+  $("pager").replaceChildren(...rest().map(l => column(l, false)), add);
+  // room after the last tab and column so each can reach the left edge of the right side
+  $("tabs").append(Object.assign(el("span"), { style:"flex:none;height:1px;width:" + ($("tabs").clientWidth - 48) + "px" }));
+  $("pager").append(Object.assign(el("span"), { style:"flex:none;width:24px" }));
+  document.querySelectorAll(".col[data-id]").forEach(c => c.querySelector(".rows").scrollTop = tops[c.dataset.id] || 0);
+  drive("pager"); $("pager").scrollLeft = n * pageStep(); $("tabs").scrollLeft = toTabs(n); mark();
 }
-$("pager").addEventListener("scroll", overview, { passive:true });
 $("sel").onclick = () => { selecting = !selecting; picked.clear(); $("sel").classList.toggle("on", selecting); draw(); };
-$("showover").onchange = e => { $("over").hidden = !e.target.checked; };
 draw();
 </script></body></html>
