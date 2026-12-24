@@ -896,3 +896,9 @@ From the column picker (roller.js as a wheel), pickers everywhere behind `?wt`, 
 - **Came from:** Dec 23: a `//` in Rehearse's buildTempo switched off clearing the tempo controls; the existing mockup test caught it.
 - **Test:** Run the page's existing test after any mid-line insertion.
 - **Pass if:** It passes unchanged.
+
+### 119. Ask whether an odd value is real before arguing from it
+- **Notion:** A value in the sheet may be a test entry; when one contradicts a rule, ask what it is before proposing a fix or a design change.
+- **Came from:** Dec 23, night: 202 on a 6/8 song seemed to break "the dotted quarter is the beat"; Yes had only been trying the tap button.
+- **Test:** Next time one row contradicts a rule, ask about the row first.
+- **Pass if:** No correction or design change rests on a value Yes hasn't confirmed.
