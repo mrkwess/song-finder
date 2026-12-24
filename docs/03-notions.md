@@ -926,3 +926,9 @@ From the column picker (roller.js as a wheel), pickers everywhere behind `?wt`, 
 - **Came from:** Dec 24: text boxes became search boxes to keep Android's password strip away. Search boxes empty themselves on Esc; the first guard against that stopped Esc closing Setup. The full test run caught it.
 - **Test:** After a type swap, try Enter, Esc and Back inside a dialog, and run the full suite.
 - **Pass if:** Each does what it did before the swap.
+
+### 124. Say where a change can be seen
+- **Notion:** A report of work names the page that shows it, and says plainly when the app itself hasn't changed.
+- **Came from:** Dec 24: rhythm step 4 was built in the Rehearse mockup; Yes looked for the metronome in the set builder.
+- **Test:** Every brief and release note that names a feature also names the page it is on.
+- **Pass if:** Nobody has to ask where it is.
