@@ -52,6 +52,8 @@ body.stage{background:#000;color:#eee}body.stage main{max-width:none;padding:10p
 .stg-now{font-size:34px;font-weight:700;line-height:1.15}.stg-meta{font-size:18px;color:#9ab}.stg-clock{font-size:20px;font-variant-numeric:tabular-nums}
 .stg-btns{display:flex;gap:10px;flex-wrap:wrap}.stg-btns button{font-size:20px;padding:16px 22px;background:#1b2a28;color:#eee;border:1px solid #2e4a46}
 .stg-btns button.go{background:#1f6f6b;border-color:#1f6f6b;color:#fff;flex:1;min-width:160px}
+.reh-row{display:flex;gap:10px 14px;flex-wrap:wrap;align-items:center;justify-content:center;margin-top:10px}[data-temporow]{margin-top:0}[data-clickopts] input[type=checkbox]{width:auto}[data-tap],[data-listen]{min-width:104px;font-size:18px;padding:12px;touch-action:manipulation;user-select:none}
+.reh-beat{width:18px;height:18px;border-radius:50%;background:#222;margin:8px auto 0}.reh-beat.on{background:#4fd1c5}
 .reh-time{font-size:64px;font-weight:700;text-align:center;font-variant-numeric:tabular-nums;margin:4px 0 10px}.reh-time.idle{color:#566}.reh-time.paused{color:#d9a441}.stg-btns button.go.stop{background:#b3402f;border-color:#b3402f;min-height:68px;flex-basis:100%}.modeseg{margin:0 0 8px}.stg-list .slot{border-color:#222}.stg-list .slot .t b{font-size:19px}.stg-list .slot.done{opacity:.35}.stg-list .slot.cur{background:#10302d}
 body.stage .card{background:#0c0f0e;border-color:#222}body.stage .mut,body.stage .slot .t small{color:#89a}
 body.stage button{background:#151a19;color:#ddd;border-color:#2a3331}
@@ -163,19 +165,23 @@ body.wt.wsbar main#app{padding-bottom:calc(var(--sheet-bottom,0px) + 62px)}body.
 <dialog id="dlg" autofocus tabindex="-1"></dialog>
 <!-- ?v= is the release number, the same as the cache name in sw.js (setbuilder-vNN): a new number means new file addresses,
      so no cache can serve an old copy. Bump both on every change (lab/tests/sw_fresh.py checks they match). -->
-<script src="../nofill.js?v=72"></script>
-<script src="../watch.js?v=72"></script>
-<script src="../filter.js?v=72"></script>
-<script src="../gestures.js?v=72"></script>
-<script src="../roller.js?v=72"></script>
-<script src="../box.js?v=72"></script>
-<script src="../layout.js?v=72"></script>
-<script src="../icons.js?v=72"></script>
-<script src="../tempo.js?v=72"></script>
-<script src="../select.js?v=72"></script>
-<script src="../tone.js?v=72"></script>
-<script src="../takes.js?v=72"></script>
-<script src="../rehearse.js?v=72"></script>
+<script src="../nofill.js?v=73"></script>
+<script src="../watch.js?v=73"></script>
+<script src="../filter.js?v=73"></script>
+<script src="../gestures.js?v=73"></script>
+<script src="../roller.js?v=73"></script>
+<script src="../box.js?v=73"></script>
+<script src="../layout.js?v=73"></script>
+<script src="../icons.js?v=73"></script>
+<script src="../tempo.js?v=73"></script>
+<script src="../select.js?v=73"></script>
+<script src="../tone.js?v=73"></script>
+<script src="../takes.js?v=73"></script>
+<script src="../rhythm.js?v=73"></script>
+<script src="../clicks.js?v=73"></script>
+<script src="../metronome.js?v=73"></script>
+<script src="../listen.js?v=73"></script>
+<script src="../rehearse.js?v=73"></script>
 <script>
 "use strict";
 /* ======================================================================================================
@@ -1627,12 +1633,14 @@ function rehearse(app, showId, gap, run, slots){
   Rehearse.draw(app, { run, at:view.at, runs:() => DB.Runs,
     list:slots.map(x => { const sg = BYKEY.get(x["Entry ID"]), d = sg ? sg.d : {};
       const chart = (d.Chart || "").trim(), shown = chart && !/^https?:/.test(chart);
-      return { id:x["Entry ID"], title:sg ? sg.title : "?", tempo:num(d.Tempo, 0) || "",
+      return { id:x["Entry ID"], title:sg ? sg.title : "?", tempo:num(d.Tempo, 0) || "", key:x["Key here"] || d.Key, meter:d.Meter,
         meta:[x["Key here"] || d.Key, d.Tempo ? d.Tempo + " bpm" : "", d.Meter, d.Feel, x.Note].filter(Boolean).join(" · "), res:sg ? stageRes(sg) : null,
         chart:shown ? el("details", { class:"card" }, el("summary", null, "Chart"), el("pre", { class:"chart", style:"font-size:18px;margin-top:8px" }, d.Chart)) : null }; }),
     log:(runId, row) => { const first = DB.Runs.find(r => r["Run ID"] === runId);
       change({ action:"append", tab:"Runs", rows:[{ "Run ID":runId, "Show ID":first ? first["Show ID"] : showId, Set:lone ? "" : view.set || (setsOf(showId)[0] || {}).Set || 1, Pos:"", Take:"", Tempo:"", ...row, Time:new Date().toISOString() }] });
       if (row.Event !== "discard" && row.Event !== "undo"){ UNDO = null; paintUndo(); } reindex(); },
+    // its own slot: sharing Song details' would replace a waiting full row with this two-field one
+    setTempo:(key, bpm) => { const sg = BYKEY.get(key); change({ action:"upsert", tab:"Details", key:["Entry ID"], rows:[{ "Entry ID":key, Title:sg ? sg.title : "", Tempo:String(bpm) }] }, "tempo:" + key); reindex(); render(); },
     pick:key => { view = { ...view, at:key }; lss("sb.view", view); try { history.replaceState(view, ""); } catch {} render(); },
     length:key => { const t = songTime(key, gap), m = MEAS.get(key);
       return "In a set: " + mmss(t.s) + (t.how === "typed" ? " (typed " + t.label + " + gap)" : t.how === "guess" ? " (a guess until 2 takes)" : m.n >= 2 ? ` (${m.n} ${m.from})` : " (1 run)"); },
