@@ -969,3 +969,15 @@ From the column picker (roller.js as a wheel), pickers everywhere behind `?wt`, 
 - **Came from:** Dec 24: trying things behind `?wt` filled the sheet; Yes asked for manual sync because it "updates constantly" while testing or after an error.
 - **Test:** A request to try a feature names what it writes and how to take it back.
 - **Pass if:** No unwanted row or value reaches the sheet from a try-out.
+
+### 131. A check on random output measures the worst of many runs
+- **Notion:** Where the thing under test uses random numbers (noise, shuffles), one run passes by luck; test the worst of many, or seed it.
+- **Came from:** Dec 24: the click "never clips" check rendered one noise buffer; over 400, Dry went to 1.6 with Boost off, though the check had passed.
+- **Test:** A check on random output says how many runs it covers or which seed it uses.
+- **Pass if:** The same code gives the same result every time the check runs.
+
+### 132. Look for what shouldn't be on the screen
+- **Notion:** Checks assert what should appear; a stray value shows only to someone looking, so one screenshot of the plainest case goes with a new screen.
+- **Came from:** Dec 24: "null" sat under every Rehearse song with no links from release 72; all checks passed and the seed songs had no links.
+- **Test:** A new screen is looked at once with the emptiest data it can have.
+- **Pass if:** No "null", "undefined" or empty box on screen.
