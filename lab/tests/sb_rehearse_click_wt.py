@@ -17,6 +17,7 @@ pg.evaluate(spy)
 on = lambda: (pg.evaluate("__m.filter(x => x[0] == 'start').length - __m.filter(x => x[0] == 'stop').length"))
 
 t.ok(pg.locator("[data-temporow]").count() == 1 and pg.locator(".tonebtn").inner_text() == "♪ A", "tempo row and pitch pipe")
+t.ok("null" not in pg.locator("[data-rehearse]").inner_text(), "a song with no links shows no 'null'", pg.locator("[data-rehearse]").inner_text())
 for _ in range(3): pg.locator("[data-tap]").click(); pg.wait_for_timeout(600)
 bpm = int(det("e0")["Tempo"])
 t.ok(85 <= bpm <= 102 and det("e0")["Notes"] == "keep me", "Tap saves the tempo and leaves the other fields", det("e0"))

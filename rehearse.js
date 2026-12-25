@@ -118,7 +118,7 @@
     // a new take is a new beat 1 (also after Retake); called inside the tap, so the phone lets the click sound
     const go = () => { quiet(); if (ear) ear.stop(); document.querySelector(".tonebtn")?.stop();
       if (set.countIn > 0) cin = { n:set.countIn, i:0 }; else take(s); o.redraw(); };
-    box.append(el("div", { class:"stg-now" }, s.title), el("div", { class:"stg-meta" }, s.meta), s.res ? el("div", { style:"margin:8px 0" }, s.res) : null);
+    box.append(el("div", { class:"stg-now" }, s.title), el("div", { class:"stg-meta" }, s.meta)); if (s.res) box.append(el("div", { style:"margin:8px 0" }, s.res));   // a bare append(null) prints "null"
     const clock = el("div", { class:"reh-time" + (!lt ? " idle" : lt.pa != null ? " paused" : "") }, "0:00");
     const paint = () => { clock.textContent = cin ? cin.i || "\u00b7" : lt ? mmss(Takes.played(lt, Date.now())) : "0:00"; };
     if (cin) clock.className = "reh-time";
