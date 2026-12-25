@@ -138,6 +138,11 @@ body.wt{height:100dvh;overflow:hidden;display:flex;flex-direction:column}body.wt
 #wt .laycols > [data-side="left"] > .boxh .boxt b{position:relative;padding-right:16px}#wt .laycols > [data-side="left"] > .boxh .boxt b::after{content:"▾";position:absolute;right:0;top:0;color:var(--mut)}
 #wt .laycols > [data-side="right"]{position:relative}   /* before the swipe measures the header, so its panel lands behind it */
 body #wt .laycols > [data-side="right"] > .boxh{touch-action:pan-y}   /* its sideways swipe is ours (turns sets), not the browser's */
+/* folder tabs: the tab names the list, so the column's header drops the name and joins its tab */
+#wt.lay-stack .laycols > [data-side]{border-color:var(--acc);border-top:0;border-radius:0 0 10px 10px;margin:0}
+#wt.lay-stack .laycols > [data-side] > .boxh{background:var(--soft);border-radius:0}
+#wt.lay-stack .boxt b{display:none}#wt.lay-stack .boxt{min-height:40px}
+#wt.lay-stack .laytab[data-pane="stage"],#wt.lay-stack .box[data-box="stage"]{--acc:#9a6418;--soft:#f7ebd5}
 #wt .laytab[data-pane="stage"],#wt .box[data-box="stage"]{--acc:#9a6418;--soft:#f7ebd5}#wt .box[data-box="stage"]>.boxh{background:#f7ebd5}
 .sres{display:inline-flex;gap:6px}body.stage .sresb{filter:brightness(1.6)}.sresb{font-size:22px;line-height:1;padding:8px;border-radius:10px;background:rgba(255,255,255,.08);border:1px solid currentColor;display:inline-flex}
 .reslab{display:inline-flex;align-items:center;gap:2px}.reslab .ico{font-size:18px}.sfrow{flex-wrap:nowrap}.sfrow input{flex:1;min-width:0}.fbtn:has(>.ico){font-size:20px;padding:8px 10px;line-height:1;display:inline-flex;align-items:center;gap:4px;flex:none}.icount{font-size:12px;font-weight:700}
@@ -165,23 +170,23 @@ body.wt.wsbar main#app{padding-bottom:calc(var(--sheet-bottom,0px) + 62px)}body.
 <dialog id="dlg" autofocus tabindex="-1"></dialog>
 <!-- ?v= is the release number, the same as the cache name in sw.js (setbuilder-vNN): a new number means new file addresses,
      so no cache can serve an old copy. Bump both on every change (lab/tests/sw_fresh.py checks they match). -->
-<script src="../nofill.js?v=74"></script>
-<script src="../watch.js?v=74"></script>
-<script src="../filter.js?v=74"></script>
-<script src="../gestures.js?v=74"></script>
-<script src="../roller.js?v=74"></script>
-<script src="../box.js?v=74"></script>
-<script src="../layout.js?v=74"></script>
-<script src="../icons.js?v=74"></script>
-<script src="../tempo.js?v=74"></script>
-<script src="../select.js?v=74"></script>
-<script src="../tone.js?v=74"></script>
-<script src="../takes.js?v=74"></script>
-<script src="../rhythm.js?v=74"></script>
-<script src="../clicks.js?v=74"></script>
-<script src="../metronome.js?v=74"></script>
-<script src="../listen.js?v=74"></script>
-<script src="../rehearse.js?v=74"></script>
+<script src="../nofill.js?v=75"></script>
+<script src="../watch.js?v=75"></script>
+<script src="../filter.js?v=75"></script>
+<script src="../gestures.js?v=75"></script>
+<script src="../roller.js?v=75"></script>
+<script src="../box.js?v=75"></script>
+<script src="../layout.js?v=75"></script>
+<script src="../icons.js?v=75"></script>
+<script src="../tempo.js?v=75"></script>
+<script src="../select.js?v=75"></script>
+<script src="../tone.js?v=75"></script>
+<script src="../takes.js?v=75"></script>
+<script src="../rhythm.js?v=75"></script>
+<script src="../clicks.js?v=75"></script>
+<script src="../metronome.js?v=75"></script>
+<script src="../listen.js?v=75"></script>
+<script src="../rehearse.js?v=75"></script>
 <script>
 "use strict";
 /* ======================================================================================================
@@ -900,6 +905,7 @@ function addSetTo(id){ const gap = num((showOf(id) || {})["Gap (sec)"], 30);
    time, one short line (↑↓, the C L R D dots and staging's ✕ are gone: drag reorders, swipe left and Select remove).
    Songs drag between columns and onto tabs with the same aim / drop as the old page (.drop zones, set headers). */
 const WT = () => new URLSearchParams(location.search).has("wt");
+const FOLDERS = () => WT() && new URLSearchParams(location.search).has("folders");   // folder tabs (Dec 25), until rename, reorder and drops work in them
 let WTH = null;   // the split handle of the worktable on screen
 const wtKey = id => "split.show:" + id;
 function worktable(app, id, sets, tot, gap){ const scope = "show:" + id, host = el("div", { id:"wt" }); app.append(host);
@@ -908,8 +914,9 @@ function worktable(app, id, sets, tot, gap){ const scope = "show:" + id, host = 
   const col = (k, side) => k === "stage" ? stageCol(side) : setCol(+k.slice(4), side);
   // the left column's title opens a list of what it can show (▾); picking the right one's swaps them. The right column follows
   // the tabs. (Release 54: a header tap no longer closes a column.)
-  const pickLeft = side => side !== "left" ? null : () => { const b = host.querySelector('.laycols > [data-side="left"] > .boxh .boxt'), v = WTH && WTH.sides(); if (!b || !v) return;
+  const leftMenu = b => { const v = WTH && WTH.sides(); if (!b || !v) return;
     Box.menu(b, panes().map(p => ({ label:[p.lead || null, p.label + (p.key === v.left ? " ✓" : p.key === v.right ? " · swaps sides" : "")], run:() => WTH.show("left", p.key) }))); };
+  const pickLeft = side => side !== "left" ? null : () => leftMenu(host.querySelector('.laycols > [data-side="left"] > .boxh .boxt'));
   const chk = () => el("span", { class:"wchk", "aria-hidden":"true" });   // a song's checkbox while picking
   function stageCol(side){
     return Box.make({ scope, id:"stage", profile:"column", name:SLW("Staging"), add:WSEL.on || SSEL.on ? null : { label:"Add songs to the shortlist", run:() => songPicker(id) }, lead:WSEL.on ? colCheck(id, "stage", SLW("Staging")) : null, status:`${plural(pool.length, "song")} · ${loose} unplaced`, onHeader:pickLeft(side),
@@ -932,10 +939,10 @@ function worktable(app, id, sets, tot, gap){ const scope = "show:" + id, host = 
           return el("div", { class:"wrow" + (sg ? "" : " empty") + (x.Optional === "yes" ? " opt" : "") + (sg && WSEL.has(sg.key) ? " picked" : ""), "data-drag":"slot", "data-set":no, "data-pos":x.Pos, "data-key":x["Entry ID"] || "" }, WSEL.on && sg ? chk() : null, el("span", { class:"n" }, i + 1),
             el("div", { class:"t tap", onclick:() => slotMenu(id, no, x) }, el("b", null, sg ? sg.title : "Empty slot"), sg ? el("small", null, [songTime(sg.key, gap).label, x["Key here"] ? "in " + x["Key here"] : sg.d.Key].filter(Boolean).join(" · ")) : null)); }),
           list.length ? null : el("p", { class:"mut droptip" }, "Drop songs here"))] }); }
-  const panes = () => [{ key:"stage", label:SLW("Staging"), small:loose }, ...sets.map(st => { const no = +st.Set, list = slotsOf(id, no);
-    return { key:"set:" + no, label:setName(id, no), lead:Box.mark(no), small:`${list.filter(x => x["Entry ID"]).length}/${list.length}`, warn:iss.get(no).warn.length > 0 }; })];
-  WTH = Layout.split(host, { scope, panes, render:col, first:{ left:"stage", right:sets.length ? "set:" + sets[0].Set : null },
-    onPinnedTap:() => toast("That one's on the left: tap its title to change it"),
+  const panes = () => [{ key:"stage", label:SLW("Staging"), short:"★", small:loose }, ...sets.map(st => { const no = +st.Set, list = slotsOf(id, no);
+    return { key:"set:" + no, label:setName(id, no), short:String(no), lead:Box.mark(no), small:`${list.filter(x => x["Entry ID"]).length}/${list.length}`, warn:iss.get(no).warn.length > 0 }; })];
+  WTH = Layout.split(host, { scope, panes, render:col, stack:FOLDERS(), first:{ left:"stage", right:sets.length ? "set:" + sets[0].Set : null },
+    onPinnedTap:(k, tab) => FOLDERS() ? leftMenu(tab) : toast("That one's on the left: tap its title to change it"),
     // drag a set's tab along the strip = the sets change order; Staging stays first
     reorder:{ movable:k => k.startsWith("set:"), move:(k, to) => { const no = +k.slice(4), order = sets.map(st => +st.Set).sort((x, y) => x - y);
       order.splice(order.indexOf(no), 1); order.splice(to, 0, no); renumberSets(id, order, `${setName(id, no)} moved to place ${to + 1}`); } },

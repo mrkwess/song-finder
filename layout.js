@@ -31,6 +31,9 @@
    Layout.split(container, { scope, panes() → [{ key, label, lead (a node before the label), small, warn }], render(key, side) → node (the column),
        first:{ left, right } (when nothing is remembered), add:{ label, title, run } (a "+" tab at the end),
        onPinnedTap(key) (a tap on the left one's tab),
+          stack (Dec 25, folder tabs; lab/tabhead.html): the left pane's tab sits over the left column, the others over the right
+            one as folders (front one named, the rest show pane.short); onPinnedTap(key, tab) then opens the page's picker. A tab
+            or header can't be dropped on a column or the strip in this mode yet.
           reorder:{ movable(key), move(key, index) } (a movable tab or header dropped on the tab strip; index = its place among the
           movable tabs without it; the page saves the order and redraws) }) → { sides(), show(side, key), close(side), redraw(), dragFor(), lift }
      dragFor() → { aim, clear, drop } for gestures.js, for the items in lift (the tabs and the columns' headers): a drop on
@@ -55,7 +58,18 @@ css.textContent = `
 .laytabs>.laymark{width:4px;top:6px;height:34px}
 .laytab.add{font-size:20px;color:var(--acc,#1f6f6b)}.laytab.aim{box-shadow:inset 0 0 0 2px var(--acc,#1f6f6b);background:var(--soft,#e3efed)}
 .laycols{flex:1;min-height:0;display:grid;grid-template-columns:repeat(var(--lay-n,2),minmax(0,1fr));gap:6px;padding-top:6px}
-.laycols>*{min-height:0;min-width:0}.laycols>.lay-aim{box-shadow:0 0 0 3px var(--acc,#1f6f6b);border-radius:10px}`;
+.laycols>*{min-height:0;min-width:0}
+.lay-stack .laytabs{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px;height:48px;padding:0;overflow:visible}
+.lay-stack .layrest{display:flex;align-items:flex-end;min-width:0;overflow-x:auto;scrollbar-width:none}.lay-stack .layrest::-webkit-scrollbar{display:none}
+.lay-stack .laytab{height:44px;padding:0 4px;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.15;min-width:0;background:var(--bg,#f4f5f2)}
+.lay-stack .laytab small{margin:0;font-size:11.5px}.lay-stack .laynm{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lay-stack .laytabs>.laytab.pin{height:46px}.lay-stack .laytab.pin::before{content:none}.lay-stack .laytab.pin .laynm::after{content:" ▾"}
+.lay-stack .laytab.pin,.lay-stack .laytab.on{height:46px;color:var(--acc,#1f6f6b);font-weight:600;background:var(--soft,#e3efed);border-color:var(--acc,#1f6f6b);border-top-width:4px}
+.lay-stack .layrest .laytab{flex:0 0 44px;height:41px}.lay-stack .layrest .laytab.on{flex:1 0 64px;max-width:110px;height:46px}
+.lay-stack .layrest .laytab.add{flex:0 0 28px;border:0;background:none;padding:0;height:44px}
+.lay-stack .laytab:not(.on):not(.pin) .laynm,.lay-stack .laytab.on .laysh,.lay-stack .laytab.pin .laysh{display:none}
+.lay-stack .laycols{padding-top:0}
+@keyframes laypop{from{transform:translateY(8px) scale(.97)}to{transform:none}}.lay-stack .laycols>.lay-pop{animation:laypop .14s ease-out}.laycols>.lay-aim{box-shadow:0 0 0 3px var(--acc,#1f6f6b);border-radius:10px}`;
 let styled = false;
 const lift = sel => `${sel}>:not(.open):not(.laymark),${sel}>.open>.boxh`;
 
@@ -95,7 +109,7 @@ function split(box, o){ if (!styled){ document.head.append(css); styled = true; 
   const KEY = "split." + o.scope, get = () => { try { return JSON.parse(localStorage.getItem(KEY) || "null"); } catch { return null; } };
   const put = v => { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch {} };
   let V = get() || { ...(o.first || {}) };
-  box.classList.add("lay-split"); box.replaceChildren();
+  box.classList.add("lay-split"); box.classList.toggle("lay-stack", !!o.stack); box.replaceChildren();
   const tabs = document.createElement("div"); tabs.className = "laytabs"; const cols = document.createElement("div"); cols.className = "laycols"; box.append(tabs, cols);
   const keys = () => o.panes().map(p => p.key);
   // each side shows something that exists; the two never show the same; an empty left takes the right's
@@ -103,19 +117,26 @@ function split(box, o){ if (!styled){ document.head.append(css); styled = true; 
     if (!k.includes(V.left)) V.left = k.find(x => x !== V.right) ?? null;
     if (V.right != null && (!k.includes(V.right) || V.right === V.left)) V.right = k.find(x => x !== V.left) ?? null;
     if (V.left == null && V.right != null){ V.left = V.right; V.right = null; } }
-  function drawTabs(){ const sl = tabs.scrollLeft; tabs.replaceChildren();
-    for (const p of o.panes()){ const b = document.createElement("button"); b.type = "button"; b.dataset.pane = p.key;
+  function drawTabs(){ const old = tabs.querySelector(".layrest"), sl = (old || tabs).scrollLeft; tabs.replaceChildren();
+    const rest = o.stack ? Object.assign(document.createElement("div"), { className:"layrest" }) : tabs, list = o.panes();
+    if (o.stack) list.sort((a, b) => (b.key === V.left) - (a.key === V.left));   // the left one first; the rest keep their order
+    const span = (cls, text) => Object.assign(document.createElement("span"), { className:cls, textContent:text });
+    for (const p of list){ const b = document.createElement("button"); b.type = "button"; b.dataset.pane = p.key;
       b.className = "laytab" + (V.right === p.key ? " on" : V.left === p.key ? " pin" : "") + (p.warn ? " warn" : "");
-      if (p.lead) b.append(p.lead); b.append(p.label);   // lead: a node from the page (e.g. Box.mark); engines don't call each other
+      if (o.stack){ b.setAttribute("aria-label", p.label); b.append(span("laynm", p.label), span("laysh", p.short ?? p.label)); }
+      else { if (p.lead) b.append(p.lead); b.append(p.label); }   // lead: a node from the page (e.g. Box.mark); engines don't call each other
       if (p.small != null && p.small !== ""){ const sm = document.createElement("small"); sm.textContent = p.small; b.append(sm); }
-      b.addEventListener("click", () => { if (p.key === V.left){ o.onPinnedTap && o.onPinnedTap(p.key); return; } show("right", p.key); });
-      tabs.append(b); }
-    if (o.add){ const a = document.createElement("button"); a.type = "button"; a.className = "laytab add"; a.textContent = o.add.label || "+"; a.setAttribute("aria-label", o.add.title || "Add"); a.addEventListener("click", o.add.run); tabs.append(a); }
-    tabs.scrollLeft = sl; }
+      b.addEventListener("click", () => { if (p.key === V.left){ o.onPinnedTap && o.onPinnedTap(p.key, b); return; } show("right", p.key); });
+      (o.stack && p.key === V.left ? tabs : rest).append(b); }
+    if (o.add){ const a = document.createElement("button"); a.type = "button"; a.className = "laytab add"; a.textContent = o.add.label || "+"; a.setAttribute("aria-label", o.add.title || "Add"); a.addEventListener("click", o.add.run); rest.append(a); }
+    if (o.stack) tabs.append(rest);
+    rest.scrollLeft = sl; }
+  let shown = null;   // stack: the folder that was in front, so a new one pops
   function drawCols(){ const keep = {}; for (const c of cols.children) if (c.dataset.key){ const s = c.querySelector("[data-scroll], .boxb"); if (s) keep[c.dataset.key] = s.scrollTop; }
     cols.replaceChildren(); let n = 0;
     for (const side of ["left", "right"]){ const k = V[side]; if (k == null) continue; const node = o.render(k, side); node.dataset.side = side; node.dataset.key = k; cols.append(node); n++;
-      const s = node.querySelector("[data-scroll], .boxb"); if (s && keep[k]) s.scrollTop = keep[k]; }
+      const s = node.querySelector("[data-scroll], .boxb"); if (s && keep[k]) s.scrollTop = keep[k];
+      if (o.stack && side === "right"){ if (shown != null && shown !== k) node.classList.add("lay-pop"); shown = k; } }
     cols.style.setProperty("--lay-n", Math.max(1, n)); }
   function redraw(){ fix(); put(V); drawTabs(); drawCols(); }
   function show(side, key){ const other = side === "left" ? "right" : "left"; if (V[side] === key) return;
@@ -138,7 +159,8 @@ function split(box, o){ if (!styled){ document.head.append(css); styled = true; 
       mark.style.left = (list[index] ? at.offsetLeft - 4 : at.offsetLeft + at.offsetWidth) + "px";
       return { index }; }
     return {
-      aim(row, x, y){ const key = keyOf(row), r = tabs.getBoundingClientRect(); fx = x; unaim();
+      aim(row, x, y){ if (o.stack) return null;
+        const key = keyOf(row), r = tabs.getBoundingClientRect(); fx = x; unaim();
         if (o.reorder && o.reorder.movable(key) && x >= r.left && x <= r.right && y >= r.top - 20 && y <= r.bottom + 4){
           // near either end of a strip that's wider than the screen, it scrolls while the finger waits there
           const d = x < r.left + 36 ? -8 : x > r.right - 36 ? 8 : 0;
