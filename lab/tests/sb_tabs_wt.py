@@ -42,4 +42,7 @@ for i in range(1, 9): t.touch("touchMove", a["x"] + a["width"] / 2 + (s["x"] + s
 pg.wait_for_timeout(1200); sl = pg.locator("#wt .laytabs").evaluate("s => s.scrollLeft"); t.touch("touchEnd"); pg.wait_for_timeout(450)
 t.ok(wide > 0 and sl > 0, "holding a tab at the right end scrolls the strip", (wide, sl))
 t.ok(names() == ["Middle", "Last", "Opener"], "…and dropping there puts the set last", names())
+# later as well as earlier
+see("set:1"); was = names(); order = sorted(was, key=was.index); drag(tab(pg.evaluate("document.querySelector('#wt .laytab[data-pane^=set]').dataset.pane")), *at("set:2", 0.8))
+t.ok(names() == [was[1], was[0], was[2]], "a set dragged later moves too", (was, names()))
 t.done()

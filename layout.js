@@ -33,7 +33,8 @@
        onPinnedTap(key) (a tap on the left one's tab),
           stack (Dec 25, folder tabs; lab/tabhead.html): the left pane's tab sits over the left column, the others over the right
             one as folders (front one named, the rest show pane.short); onPinnedTap(key, tab) then opens the page's picker. A tab
-            or header can't be dropped on a column or the strip in this mode yet.
+            or header dropped on the right-hand row reorders: move(key, null, { before, after }) names the movable tabs beside the
+            spot (the left one can be dragged in); nothing drops on a column in this mode.
           reorder:{ movable(key), move(key, index) } (a movable tab or header dropped on the tab strip; index = its place among the
           movable tabs without it; the page saves the order and redraws) }) → { sides(), show(side, key), close(side), redraw(), dragFor(), lift }
      dragFor() → { aim, clear, drop } for gestures.js, for the items in lift (the tabs and the columns' headers): a drop on
@@ -69,6 +70,7 @@ css.textContent = `
 .lay-stack .layrest .laytab.add{flex:0 0 28px;border:0;background:none;padding:0;height:44px}
 .lay-stack .laytab:not(.on):not(.pin) .laynm,.lay-stack .laytab.on .laysh,.lay-stack .laytab.pin .laysh{display:none}
 .lay-stack .laycols{padding-top:0}
+.lay-stack .laytabs input.inplace{height:46px;width:100%;min-width:0;box-sizing:border-box}.lay-stack .layrest input.inplace{flex:1 1 90px;width:90px}.lay-stack .layrest:has(input.inplace) .add{display:none}
 @keyframes laypop{from{transform:translateY(8px) scale(.97)}to{transform:none}}.lay-stack .laycols>.lay-pop{animation:laypop .14s ease-out}.laycols>.lay-aim{box-shadow:0 0 0 3px var(--acc,#1f6f6b);border-radius:10px}`;
 let styled = false;
 const lift = sel => `${sel}>:not(.open):not(.laymark),${sel}>.open>.boxh`;
@@ -151,29 +153,31 @@ function split(box, o){ if (!styled){ document.head.append(css); styled = true; 
     const unaim = () => { if (aimed) aimed.classList.remove("lay-aim"); aimed = null; if (mark) mark.remove(); mark = null; };
     const clear = () => { unaim(); stop(); };
     // the tabs that can change places, minus the one being dragged
-    const others = key => [...tabs.querySelectorAll(".laytab[data-pane]")].filter(b => o.reorder.movable(b.dataset.pane) && b.dataset.pane !== key);
+    const strip_ = () => o.stack && tabs.querySelector(".layrest") || tabs;   // stack: only the right-hand row takes a tab
+    const others = key => [...strip_().querySelectorAll(".laytab[data-pane]")].filter(b => o.reorder.movable(b.dataset.pane) && b.dataset.pane !== key);
     function onStrip(key){ const list = others(key); if (!list.length) return null;
       const index = list.filter(b => { const r = b.getBoundingClientRect(); return r.left + r.width / 2 < fx; }).length;
       const at = list[index] || list[list.length - 1];
       if (!mark){ mark = document.createElement("div"); mark.className = "laymark"; tabs.append(mark); }
-      mark.style.left = (list[index] ? at.offsetLeft - 4 : at.offsetLeft + at.offsetWidth) + "px";
+      mark.style.left = (list[index] ? at.offsetLeft - 4 : at.offsetLeft + at.offsetWidth) - (o.stack ? strip_().scrollLeft : 0) + "px";
       return { index }; }
     return {
-      aim(row, x, y){ if (o.stack) return null;
-        const key = keyOf(row), r = tabs.getBoundingClientRect(); fx = x; unaim();
+      aim(row, x, y){ const key = keyOf(row), strip = strip_(), r = strip.getBoundingClientRect(); fx = x; unaim();
         if (o.reorder && o.reorder.movable(key) && x >= r.left && x <= r.right && y >= r.top - 20 && y <= r.bottom + 4){
           // near either end of a strip that's wider than the screen, it scrolls while the finger waits there
           const d = x < r.left + 36 ? -8 : x > r.right - 36 ? 8 : 0;
-          if (!d) stop(); else if (!spin) spin = setInterval(() => { if (!tabs.isConnected) return stop(); tabs.scrollLeft += fx < r.left + 36 ? -8 : 8; if (mark) onStrip(key); }, 30);
+          if (!d) stop(); else if (!spin) spin = setInterval(() => { if (!strip.isConnected) return stop(); strip.scrollLeft += fx < r.left + 36 ? -8 : 8; if (mark) onStrip(key); }, 30);
           return onStrip(key); }
         stop();
         const t = document.elementFromPoint(x, y), c = t && t.closest(".laycols > [data-side]");
-        if (!c || !cols.contains(c) || c.dataset.key === key) return null; aimed = c; c.classList.add("lay-aim"); return { side:c.dataset.side }; },
+        if (o.stack || !c || !cols.contains(c) || c.dataset.key === key) return null; aimed = c; c.classList.add("lay-aim"); return { side:c.dataset.side }; },
       clear,
       // the index is read again here: the strip may have scrolled since the last aim
       drop(row, t){ const key = keyOf(row); if (t && t.index != null){ const now = onStrip(key); clear(); if (!now) return;
-          const from = [...tabs.querySelectorAll(".laytab[data-pane]")].map(b => b.dataset.pane).filter(o.reorder.movable).indexOf(key);
-          if (now.index !== from) o.reorder.move(key, now.index); return; }
+          const from = [...strip_().querySelectorAll(".laytab[data-pane]")].map(b => b.dataset.pane).filter(o.reorder.movable).indexOf(key);
+          if (now.index === from) return;   // it was let go where it already sits
+          if (!o.stack) return o.reorder.move(key, now.index);
+          const list = others(key).map(b => b.dataset.pane); o.reorder.move(key, null, { before:list[now.index], after:list[now.index - 1] }); return; }
         clear(); if (t) show(t.side, key); } }; }
   const sel = box.id ? "#" + box.id : null;
   redraw();

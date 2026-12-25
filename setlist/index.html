@@ -170,23 +170,23 @@ body.wt.wsbar main#app{padding-bottom:calc(var(--sheet-bottom,0px) + 62px)}body.
 <dialog id="dlg" autofocus tabindex="-1"></dialog>
 <!-- ?v= is the release number, the same as the cache name in sw.js (setbuilder-vNN): a new number means new file addresses,
      so no cache can serve an old copy. Bump both on every change (lab/tests/sw_fresh.py checks they match). -->
-<script src="../nofill.js?v=75"></script>
-<script src="../watch.js?v=75"></script>
-<script src="../filter.js?v=75"></script>
-<script src="../gestures.js?v=75"></script>
-<script src="../roller.js?v=75"></script>
-<script src="../box.js?v=75"></script>
-<script src="../layout.js?v=75"></script>
-<script src="../icons.js?v=75"></script>
-<script src="../tempo.js?v=75"></script>
-<script src="../select.js?v=75"></script>
-<script src="../tone.js?v=75"></script>
-<script src="../takes.js?v=75"></script>
-<script src="../rhythm.js?v=75"></script>
-<script src="../clicks.js?v=75"></script>
-<script src="../metronome.js?v=75"></script>
-<script src="../listen.js?v=75"></script>
-<script src="../rehearse.js?v=75"></script>
+<script src="../nofill.js?v=76"></script>
+<script src="../watch.js?v=76"></script>
+<script src="../filter.js?v=76"></script>
+<script src="../gestures.js?v=76"></script>
+<script src="../roller.js?v=76"></script>
+<script src="../box.js?v=76"></script>
+<script src="../layout.js?v=76"></script>
+<script src="../icons.js?v=76"></script>
+<script src="../tempo.js?v=76"></script>
+<script src="../select.js?v=76"></script>
+<script src="../tone.js?v=76"></script>
+<script src="../takes.js?v=76"></script>
+<script src="../rhythm.js?v=76"></script>
+<script src="../clicks.js?v=76"></script>
+<script src="../metronome.js?v=76"></script>
+<script src="../listen.js?v=76"></script>
+<script src="../rehearse.js?v=76"></script>
 <script>
 "use strict";
 /* ======================================================================================================
@@ -944,8 +944,10 @@ function worktable(app, id, sets, tot, gap){ const scope = "show:" + id, host = 
   WTH = Layout.split(host, { scope, panes, render:col, stack:FOLDERS(), first:{ left:"stage", right:sets.length ? "set:" + sets[0].Set : null },
     onPinnedTap:(k, tab) => FOLDERS() ? leftMenu(tab) : toast("That one's on the left: tap its title to change it"),
     // drag a set's tab along the strip = the sets change order; Staging stays first
-    reorder:{ movable:k => k.startsWith("set:"), move:(k, to) => { const no = +k.slice(4), order = sets.map(st => +st.Set).sort((x, y) => x - y);
-      order.splice(order.indexOf(no), 1); order.splice(to, 0, no); renumberSets(id, order, `${setName(id, no)} moved to place ${to + 1}`); } },
+    // folder tabs name the neighbour instead of a place, since the left column's set isn't in the row
+    reorder:{ movable:k => k.startsWith("set:"), move:(k, to, by) => { const no = +k.slice(4), was = sets.map(st => +st.Set).sort((x, y) => x - y), order = was.filter(n => n !== no);
+      if (by){ if (by.before) to = order.indexOf(+by.before.slice(4)); else to = order.indexOf(+by.after.slice(4)) + 1; }
+      order.splice(to, 0, no); if (order.join() !== was.join()) renumberSets(id, order, `${setName(id, no)} moved to place ${to + 1}`); } },
     add:{ title:"Add a set", run:() => { const no = sets.reduce((a, x) => Math.max(a, +x.Set || 0), 0) + 1, v = WTH.sides();
       try { localStorage.setItem(wtKey(id), JSON.stringify({ left:v.left, right:"set:" + no })); } catch {} addSetTo(id); } } }); }
 function show(app){
@@ -1589,7 +1591,10 @@ function gesturesInit(){
   // held and let go without moving = rename it where it is (step 3)
   const renameHeld = r => { const id = view.id, k = r.dataset.pane || r.closest("[data-side]").dataset.key;
     if (k === "stage") return toast(SLW("Staging") + " keeps its name"); const no = +k.slice(4);
-    if (!r.dataset.pane) return renameSet(id, no); editInPlace(r, setName(id, no), v => saveSetName(id, no, v), "Set name"); };
+    if (!r.dataset.pane) return renameSet(id, no);
+    // folder tabs: a back folder is too narrow to type in, so it comes to the front first
+    if (FOLDERS() && !r.classList.contains("on") && !r.classList.contains("pin")){ WTH.show("right", k); r = WTH.tabs.querySelector(`.laytab[data-pane="${k}"]`); }
+    editInPlace(r, setName(id, no), v => saveSetName(id, no, v), "Set name"); };
   // swipe the right column's header (release 64): left = the next set, right = the one before. Sets only, never the one on the
   // left (a swipe never swaps the columns), no wrap. From Staging, left goes to the first set.
   const beside = step => { const v = WTH && WTH.sides(); if (!v) return null;
