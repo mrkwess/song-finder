@@ -170,23 +170,23 @@ body.wt.wsbar main#app{padding-bottom:calc(var(--sheet-bottom,0px) + 62px)}body.
 <dialog id="dlg" autofocus tabindex="-1"></dialog>
 <!-- ?v= is the release number, the same as the cache name in sw.js (setbuilder-vNN): a new number means new file addresses,
      so no cache can serve an old copy. Bump both on every change (lab/tests/sw_fresh.py checks they match). -->
-<script src="../nofill.js?v=76"></script>
-<script src="../watch.js?v=76"></script>
-<script src="../filter.js?v=76"></script>
-<script src="../gestures.js?v=76"></script>
-<script src="../roller.js?v=76"></script>
-<script src="../box.js?v=76"></script>
-<script src="../layout.js?v=76"></script>
-<script src="../icons.js?v=76"></script>
-<script src="../tempo.js?v=76"></script>
-<script src="../select.js?v=76"></script>
-<script src="../tone.js?v=76"></script>
-<script src="../takes.js?v=76"></script>
-<script src="../rhythm.js?v=76"></script>
-<script src="../clicks.js?v=76"></script>
-<script src="../metronome.js?v=76"></script>
-<script src="../listen.js?v=76"></script>
-<script src="../rehearse.js?v=76"></script>
+<script src="../nofill.js?v=77"></script>
+<script src="../watch.js?v=77"></script>
+<script src="../filter.js?v=77"></script>
+<script src="../gestures.js?v=77"></script>
+<script src="../roller.js?v=77"></script>
+<script src="../box.js?v=77"></script>
+<script src="../layout.js?v=77"></script>
+<script src="../icons.js?v=77"></script>
+<script src="../tempo.js?v=77"></script>
+<script src="../select.js?v=77"></script>
+<script src="../tone.js?v=77"></script>
+<script src="../takes.js?v=77"></script>
+<script src="../rhythm.js?v=77"></script>
+<script src="../clicks.js?v=77"></script>
+<script src="../metronome.js?v=77"></script>
+<script src="../listen.js?v=77"></script>
+<script src="../rehearse.js?v=77"></script>
 <script>
 "use strict";
 /* ======================================================================================================
@@ -482,14 +482,14 @@ function saveIndex(id, sets, slots){
   change({ action:"replace", tab:"Slots", match:{ "Show ID":id }, rows }, "slots:" + id);
 }
 // fn edits copies of the show's sets and slots; msg (optional) offers an Undo for the change
-function editIndex(id, fn, msg){ const before = { sets:setsOf(id).map(s => ({ ...s })), slots:slotsOf(id).map(s => ({ ...s })) };
-  const sets = setsOf(id).map(s => ({ ...s })), slots = slotsOf(id).map(s => ({ ...s })); if (fn(sets, slots) === false) return; saveIndex(id, sets, slots); reindex(); render(); if (msg) offerUndo(id, before, msg); }
+function editIndex(id, fn, msg, onUndo){ const before = { sets:setsOf(id).map(s => ({ ...s })), slots:slotsOf(id).map(s => ({ ...s })) };
+  const sets = setsOf(id).map(s => ({ ...s })), slots = slotsOf(id).map(s => ({ ...s })); if (fn(sets, slots) === false) return; saveIndex(id, sets, slots); reindex(); render(); if (msg) offerUndo(id, before, msg, onUndo); }
 let UNDO = null, undoT = 0, undoEl = null;
 const UNDOEL = () => undoEl || (undoEl = document.getElementById("undo"));   // kept: a dialog redraw takes the pill out of the page while it sits inside
 // a short notice in the same pill as Undo, with nothing to undo
 function toast(msg){ UNDO = null; clearTimeout(undoT); const b = UNDOEL(); b.hidden = false; b.replaceChildren(el("span", { style:"padding-right:10px" }, msg)); undoT = setTimeout(() => { b.hidden = true; }, 4000); }
 // Undo for a change to a show's sets and slots
-function offerUndo(id, before, msg){ offerRestore(msg, () => saveIndex(id, before.sets, before.slots)); }
+function offerUndo(id, before, msg, more){ offerRestore(msg, () => { saveIndex(id, before.sets, before.slots); more && more(); }); }
 // Undo for anything: restore() puts things back the way they were
 function offerRestore(msg, restore){ UNDO = { msg, restore }; clearTimeout(undoT); undoT = setTimeout(() => { UNDO = null; paintUndo(); }, 9000); paintUndo(); }
 /* The pill lives where the person is (Dec 15 evening, from Yes: a set deleted in Setup had no Undo): while a dialog is open
@@ -1075,15 +1075,24 @@ function paintSel(){ paintWSel(); const bar = $("sselbar"), home = HSEL.on && vi
 // Sets in a new order: order = the old set numbers, in their new order (sets left out are dropped, their slots' songs back to staging).
 // Remembered open/closed follows each set to its new number.
 function renumberSets(id, order, msg){ const scope = "show:" + id, was = order.map(no => Box.isOpen(scope, "set:" + no, false));
-  // the worktable's two sides follow their sets to their new numbers (a dropped set leaves its side to the next tab)
-  try { const v = JSON.parse(localStorage.getItem(wtKey(id)) || "null"); if (v){ const m = k => { if (!k || !k.startsWith("set:")) return k; const i = order.indexOf(+k.slice(4)); return i < 0 ? null : "set:" + (i + 1); };
-    localStorage.setItem(wtKey(id), JSON.stringify({ left:m(v.left), right:m(v.right) })); } } catch {}
+  // the worktable's two sides follow their sets to their new numbers (a dropped set leaves its side to the next tab),
+  // and Undo takes them back: by the set they show now, except a side that lost its set, which gets that one again
+  const sides = () => { try { return JSON.parse(localStorage.getItem(wtKey(id)) || "null"); } catch { return null; } };
+  const setSides = v => { try { localStorage.setItem(wtKey(id), JSON.stringify(v)); } catch {} };
+  const map1 = (k, f) => k && k.startsWith("set:") ? f(+k.slice(4)) : k, had = sides();
+  const to = no => order.includes(no) ? "set:" + (order.indexOf(no) + 1) : null;
+  if (had) setSides({ left:map1(had.left, to), right:map1(had.right, to) });
+  const all = setsOf(id).map(st => +st.Set), open = all.map(no => Box.isOpen(scope, "set:" + no, false));
+  const back = () => { const v = sides(); if (v && had){ const from = no => order[no - 1] != null ? "set:" + order[no - 1] : "set:" + no;
+      const side = x => had[x] && had[x].startsWith("set:") && !order.includes(+had[x].slice(4)) ? had[x] : map1(v[x], from);
+      setSides({ left:side("left"), right:side("right") }); }
+    all.forEach((no, i) => Box.setOpen(scope, "set:" + no, open[i])); };
   editIndex(id, (S, L) => { nameSets(S); const map = new Map(order.map((no, i) => [no, i + 1]));
     for (let i = S.length - 1; i >= 0; i--){ const nw = map.get(+S[i].Set); if (nw) S[i].Set = nw; else S.splice(i, 1); }
     for (const x of L) if (+x.Set > 0){ const nw = map.get(+x.Set); if (nw) x.Set = nw; else { x.Set = 0; x.Pos = ""; } }
     for (let i = L.length - 1; i >= 0; i--){ const x = L[i]; if (+x.Set === 0 && !x["Entry ID"]) L.splice(i, 1); }   // empty slots of a dropped set go
     for (let i = L.length - 1; i >= 0; i--){ const x = L[i]; if (+x.Set === 0 && L.findIndex(y => +y.Set === 0 && y["Entry ID"] === x["Entry ID"]) !== i) L.splice(i, 1); }   // a song in staging once
-  }, msg);
+  }, msg, back);
   order.forEach((no, i) => Box.setOpen(scope, "set:" + (i + 1), was[i])); }
 function moveSets(id, nos, d){ const order = setsOf(id).map(st => +st.Set).sort((x, y) => x - y), pick = new Set(nos);
   const seq = d < 0 ? order.map((_, i) => i) : order.map((_, i) => order.length - 1 - i);

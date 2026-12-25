@@ -32,10 +32,8 @@ pg.locator(tab("stage")).tap(); pg.locator(".boxpop button", has_text="Middle").
 t.ok(sides()[0] == "set:2", "set 2 pinned left", sides())
 drag("set:3", "set:1")
 t.ok(names() == ["Last", "Opener", "Middle"] and sides()[0] == "set:3", "lands before the tab it's dropped on; the pinned set follows its new number", (names(), sides()))
-t.undo()
+t.undo(); t.ok(sides() == ["set:2", "set:1"], "Undo takes the columns back too", sides())
 # the pinned tab dragged into the row
-# (Undo restores the order, not which set each column showed, so pin Middle again)
-pg.locator(tab(sides()[0])).tap(); pg.locator(".boxpop button", has_text="Middle").tap(); pg.wait_for_timeout(300)
 k = sides()[0]; drag(k, "set:1")
 t.ok(names() == ["Middle", "Opener", "Last"] and sides()[0] == "set:1", "the pinned set's own tab drags into the row", (names(), sides()))
 t.undo()
@@ -48,5 +46,8 @@ t.ok(inp.count() == 1 and box("#wt input.inplace")["width"] >= 90, "the box is w
 pg.screenshot(path="/tmp/rename.png")
 if inp.count(): inp.fill("Encore"); inp.press("Enter"); pg.wait_for_timeout(300)
 t.ok(names() == ["Opener", "Middle", "Encore"], "the new name is saved", names())
+# a deleted set: Undo puts it back in the column that was showing it
+was = sides(); pg.evaluate("n => deleteSets('sh-a', [n])", int(was[1].split(":")[1])); pg.wait_for_timeout(300)
+gone = sides(); t.undo(); t.ok(gone != was and sides() == was, "delete a shown set, Undo: it is shown again", (was, gone, sides()))
 drag("stage"); t.ok(pg.locator("#wt input.inplace").count() == 0, "the Shortlist keeps its name")
 t.done()
