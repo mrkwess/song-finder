@@ -957,3 +957,15 @@ From the column picker (roller.js as a wheel), pickers everywhere behind `?wt`, 
 - **Came from:** Dec 24: a tab strip linked to the columns by scroll events. Yes: no lag, make the tab and column one piece. Folder tabs on the columns, then his idea of stacking them, gave both one piece and every tab visible.
 - **Test:** A layout with linked movement is checked for whether one element could do it, before any scroll or pointer syncing.
 - **Pass if:** No script exists only to keep two visible things aligned.
+
+### 129. Two modes on one append-only log get their own runs
+- **Notion:** Where Undo means "take back the last row", each mode that writes to the log has its own run, and a pending Undo is dropped as soon as anything else is logged.
+- **Came from:** Dec 24: rehearsal takes and show timings both go to the Runs tab. Sharing a run, Undo in one could pop the other's row and Show mode would lose its place.
+- **Test:** A new writer to a shared log has a test that undoes after the other mode, or after a later action, has logged.
+- **Pass if:** No Undo removes a row other than the one it offered to.
+
+### 130. A flag hides a screen, not its writes
+- **Notion:** Before asking for a try-out, say what it writes to the real record, and whether there is a way to try without writing.
+- **Came from:** Dec 24: trying things behind `?wt` filled the sheet; Yes asked for manual sync because it "updates constantly" while testing or after an error.
+- **Test:** A request to try a feature names what it writes and how to take it back.
+- **Pass if:** No unwanted row or value reaches the sheet from a try-out.
