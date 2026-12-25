@@ -981,3 +981,21 @@ From the column picker (roller.js as a wheel), pickers everywhere behind `?wt`, 
 - **Came from:** Dec 24: "null" sat under every Rehearse song with no links from release 72; all checks passed and the seed songs had no links.
 - **Test:** A new screen is looked at once with the emptiest data it can have.
 - **Pass if:** No "null", "undefined" or empty box on screen.
+
+### 133. Restyle what already carries the gestures
+- **Notion:** A new look for a control keeps the same elements and their hooks, so the gestures on them come along; a second set would have to earn each one again.
+- **Came from:** Dec 25: the folder tabs are the old tab buttons rearranged; song drop on a tab and rename by hold worked in them with no new code.
+- **Test:** A redesign says which elements it keeps before it is built.
+- **Pass if:** Existing gestures work on the new look without a second implementation.
+
+### 134. A reorder is tested both ways
+- **Notion:** Moving an item earlier and later are different index sums; a test of one says little about the other.
+- **Came from:** Dec 25: the tab reorder test had only ever dragged a set earlier (release 53); later worked, but nothing checked it.
+- **Test:** A reorder test drags one item earlier and one later.
+- **Pass if:** Both orders come out right.
+
+### 135. Undo takes back the view too
+- **Notion:** Where an action also moves what is on screen, its Undo moves it back, not only the data.
+- **Came from:** Dec 25: Undo after a reorder or delete restored the sets, but the columns showed other sets (fixed in release 77).
+- **Test:** After Undo, compare what is on screen as well as what is stored.
+- **Pass if:** Both match what they were before the action.
