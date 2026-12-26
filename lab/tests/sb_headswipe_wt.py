@@ -17,7 +17,7 @@ def swipe(sel, dx, shot=None):
         pg.screenshot(path=shot)
     t.touch("touchEnd"); pg.wait_for_timeout(350)
 t.ok(sides() == ["stage", "set:1"], "starts with the shortlist left, the first set right", sides())
-t.ok(pg.eval_on_selector(head("right"), "e => getComputedStyle(e).touchAction") == "pan-y", "the browser leaves the right header's sideways moves to the app")
+t.ok(pg.eval_on_selector(head("right"), "e => getComputedStyle(e).touchAction") == "none", "the browser leaves the right header's sideways and upward moves to the app")
 swipe(head("right"), -110, "/tmp/headswipe.png"); t.ok(sides() == ["stage", "set:2"], "swipe left: the next set", sides())
 swipe(head("right"), -110); t.ok(sides() == ["stage", "set:3"], "again: the one after", sides())
 swipe(head("right"), -110); t.ok(sides() == ["stage", "set:3"], "stops at the last set", sides())
