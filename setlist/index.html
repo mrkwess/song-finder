@@ -1109,8 +1109,9 @@ function moveSets(id, nos, d){ const order = setsOf(id).map(st => +st.Set).sort(
   const now = nos.map(no => order.indexOf(no) + 1); SSEL.keys = new Set(now.map(x => "set:" + x));   // the ticks follow the sets (before the redraw)
   renumberSets(id, order, nos.length === 1 ? `${setName(id, nos[0])} moved to place ${now[0]}` : plural(nos.length, "set") + " moved"); }
 function deleteSets(id, nos){ const songs = nos.reduce((a, no) => a + slotsOf(id, no).filter(x => x["Entry ID"]).length, 0);
-  if (songs && !confirm(SLW(`Delete ${plural(nos.length, "set")}? ${plural(songs, "song")} in ${nos.length === 1 ? "it go" : "them go"} back to staging.`))) return;
-  SSEL.keys.clear(); renumberSets(id, setsOf(id).map(st => +st.Set).sort((x, y) => x - y).filter(no => !nos.includes(no)), `Deleted ${plural(nos.length, "set")}`); }
+  // no confirm (release 80, Yes): one Undo brings back the sets and their songs, and the message says where the songs went
+  const what = nos.length === 1 ? setName(id, nos[0]) : plural(nos.length, "set");
+  SSEL.keys.clear(); renumberSets(id, setsOf(id).map(st => +st.Set).sort((x, y) => x - y).filter(no => !nos.includes(no)), `Deleted ${what}` + (songs ? SLW(`, ${plural(songs, "song")} back to staging`) : "")); }
 function moveDlg(id, keys){ const w = WSEL.on;   // select mode (?wt) or a box's own Select; the old one's dialog is as it was
   const item = (label, hint, fn, cant) => el("div", { class:"row tap" + (cant ? " cant" : ""), "aria-disabled":cant ? "true" : null, onclick:() => { if (cant) return; closeDlg(); fn(); SSEL.keys.clear(); paintSel(); if (w) WSEL.remove(keys); } }, el("div", { class:"t" }, el("b", null, label), el("small", null, hint)));
   dialog(el("div", null, el("div", { class:"top" }, el("h2", { style:"flex:1;margin:0" }, `Move ${plural(keys.length, "song")} to…`)),
