@@ -55,7 +55,7 @@ t.ok(pg.locator(".boxpick").count() == 2 and pg.locator(B("sets") + " > .boxb > 
 pg.click('[aria-label="Select Set 2"]'); pg.wait_for_timeout(150)
 pg.click('.selbar.inbox >> text="Move up"'); pg.wait_for_timeout(250)
 sets = lambda n: ",".join((s["Entry ID"] or "_") for s in sorted([s for s in t.db()["Slots"] if s["Show ID"] == "sh-a" and str(s["Set"]) == str(n)], key=lambda s: float(s["Pos"])))
-t.ok(sets(2) == "e0,e1,_" and pg.locator('[aria-label="Select Set 1"]').get_attribute("aria-pressed") == "true", "Move up swaps the sets; the tick follows the set", (sets(1), sets(2)))
+t.ok(sets(2) == "e0,e1,_" and pg.locator('[aria-label="Select Set 2"]').get_attribute("aria-pressed") == "true", "Move up swaps the sets; the tick follows the set", (sets(1), sets(2)))
 t.ok(opened("set:2"), "and the moved set keeps its open/closed state")
 pg.click('.selbar.inbox >> text="Delete 1 set"'); pg.wait_for_timeout(250)
 t.ok(len([x for x in t.db()["Sets"] if x["Show ID"] == "sh-a"]) == 1 and sets(1) == "e0,e1,_", "Delete removes the ticked set and renumbers the rest", sets(1))
