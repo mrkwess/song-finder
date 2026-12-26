@@ -170,23 +170,23 @@ body.wt.wsbar main#app{padding-bottom:calc(var(--sheet-bottom,0px) + 62px)}body.
 <dialog id="dlg" autofocus tabindex="-1"></dialog>
 <!-- ?v= is the release number, the same as the cache name in sw.js (setbuilder-vNN): a new number means new file addresses,
      so no cache can serve an old copy. Bump both on every change (lab/tests/sw_fresh.py checks they match). -->
-<script src="../nofill.js?v=77"></script>
-<script src="../watch.js?v=77"></script>
-<script src="../filter.js?v=77"></script>
-<script src="../gestures.js?v=77"></script>
-<script src="../roller.js?v=77"></script>
-<script src="../box.js?v=77"></script>
-<script src="../layout.js?v=77"></script>
-<script src="../icons.js?v=77"></script>
-<script src="../tempo.js?v=77"></script>
-<script src="../select.js?v=77"></script>
-<script src="../tone.js?v=77"></script>
-<script src="../takes.js?v=77"></script>
-<script src="../rhythm.js?v=77"></script>
-<script src="../clicks.js?v=77"></script>
-<script src="../metronome.js?v=77"></script>
-<script src="../listen.js?v=77"></script>
-<script src="../rehearse.js?v=77"></script>
+<script src="../nofill.js?v=78"></script>
+<script src="../watch.js?v=78"></script>
+<script src="../filter.js?v=78"></script>
+<script src="../gestures.js?v=78"></script>
+<script src="../roller.js?v=78"></script>
+<script src="../box.js?v=78"></script>
+<script src="../layout.js?v=78"></script>
+<script src="../icons.js?v=78"></script>
+<script src="../tempo.js?v=78"></script>
+<script src="../select.js?v=78"></script>
+<script src="../tone.js?v=78"></script>
+<script src="../takes.js?v=78"></script>
+<script src="../rhythm.js?v=78"></script>
+<script src="../clicks.js?v=78"></script>
+<script src="../metronome.js?v=78"></script>
+<script src="../listen.js?v=78"></script>
+<script src="../rehearse.js?v=78"></script>
 <script>
 "use strict";
 /* ======================================================================================================
@@ -510,6 +510,8 @@ const placesOf = (id, key) => slotsOf(id).filter(x => +x.Set > 0 && x["Entry ID"
 // unnamed set's name down first, so nothing renames itself. Kept in the Sets tab's Name column (found by header).
 const setName = (id, no) => ((setsOf(id).find(s => +s.Set === +no) || {}).Name || "").trim() || `Set ${no}`;
 const nameSets = S => S.forEach(s => { if (!String(s.Name || "").trim()) s.Name = `Set ${s.Set}`; });
+// a back folder tab is narrow: the set's own number ("Set 2" reads 2 wherever it moves), else the name's first two letters
+const tabName = n => (/^Set (\d+)$/.exec(n) || [])[1] || [...n].slice(0, 2).join("");
 function newSetName(id){ let n = setsOf(id).length + 1; while (setsOf(id).some(s => setName(id, s.Set) === `Set ${n}`)) n++; return `Set ${n}`; }
 /* Rename in place (Dec 16, Yes #8; behind ?wt): the name becomes a text box where it is, in its own font; Enter or leaving it saves,
    Esc cancels. Taps in the box stay in the box (a set's header would close its column). Precedent: renaming in Files / a doc title. */
@@ -940,7 +942,7 @@ function worktable(app, id, sets, tot, gap){ const scope = "show:" + id, host = 
             el("div", { class:"t tap", onclick:() => slotMenu(id, no, x) }, el("b", null, sg ? sg.title : "Empty slot"), sg ? el("small", null, [songTime(sg.key, gap).label, x["Key here"] ? "in " + x["Key here"] : sg.d.Key].filter(Boolean).join(" · ")) : null)); }),
           list.length ? null : el("p", { class:"mut droptip" }, "Drop songs here"))] }); }
   const panes = () => [{ key:"stage", label:SLW("Staging"), short:"★", small:loose }, ...sets.map(st => { const no = +st.Set, list = slotsOf(id, no);
-    return { key:"set:" + no, label:setName(id, no), short:String(no), lead:Box.mark(no), small:`${list.filter(x => x["Entry ID"]).length}/${list.length}`, warn:iss.get(no).warn.length > 0 }; })];
+    return { key:"set:" + no, label:setName(id, no), short:tabName(setName(id, no)), lead:Box.mark(no), small:`${list.filter(x => x["Entry ID"]).length}/${list.length}`, warn:iss.get(no).warn.length > 0 }; })];
   WTH = Layout.split(host, { scope, panes, render:col, stack:FOLDERS(), first:{ left:"stage", right:sets.length ? "set:" + sets[0].Set : null },
     onPinnedTap:(k, tab) => FOLDERS() ? leftMenu(tab) : toast("That one's on the left: tap its title to change it"),
     // drag a set's tab along the strip = the sets change order; Staging stays first
