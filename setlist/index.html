@@ -1083,7 +1083,14 @@ function renumberSets(id, order, msg){ const scope = "show:" + id, was = order.m
   const setSides = v => { try { localStorage.setItem(wtKey(id), JSON.stringify(v)); } catch {} };
   const map1 = (k, f) => k && k.startsWith("set:") ? f(+k.slice(4)) : k, had = sides();
   const to = no => order.includes(no) ? "set:" + (order.indexOf(no) + 1) : null;
-  if (had) setSides({ left:map1(had.left, to), right:map1(had.right, to) });
+  if (had){ let left = map1(had.left, to), right = map1(had.right, to);
+    // a side that lost its set doesn't stay empty (release 80): the left goes to the Shortlist, the right to the set that
+    // came after it (else before it)
+    if (had.left && !left) left = right === "stage" ? null : "stage";
+    if (had.right && !right){ const gone = +had.right.slice(4), at = order.filter(n => n < gone).length;
+      const near = [...order.map((_, i) => i + 1).slice(at), ...order.map((_, i) => i + 1).slice(0, at).reverse()];
+      right = near.map(n => "set:" + n).concat("stage").find(k => k !== left) ?? null; }
+    setSides({ left, right }); }
   const all = setsOf(id).map(st => +st.Set), open = all.map(no => Box.isOpen(scope, "set:" + no, false));
   const back = () => { const v = sides(); if (v && had){ const from = no => order[no - 1] != null ? "set:" + order[no - 1] : "set:" + no;
       const side = x => had[x] && had[x].startsWith("set:") && !order.includes(+had[x].slice(4)) ? had[x] : map1(v[x], from);
