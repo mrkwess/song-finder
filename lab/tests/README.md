@@ -9,6 +9,8 @@ Run from the repo root, with the local server started in the same command:
     python3 -m http.server 8765 >/dev/null 2>&1 & SP=$!; sleep 1
     cd lab/tests && for f in *.py; do case "$f" in harness.py|shot.py) ;; *) { timeout 90 python3 "$f" >/dev/null 2>&1; echo "$f: $?"; } ;; esac; done; kill $SP
 
+The whole suite takes over 10 minutes: run it in the background with a longer time limit (50 minutes is plenty), or it's cut off partway.
+
 (Use the server's PID, not `kill %1`: job numbers got mixed up and killed the test run.)
 
 Each script prints PASS/FAIL per check and exits 1 on any failure.

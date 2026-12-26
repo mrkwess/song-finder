@@ -1011,3 +1011,9 @@ From the column picker (roller.js as a wheel), pickers everywhere behind `?wt`, 
 - **Came from:** Dec 25–26: sets kept their names but tabs and messages built "Set n" from the place (releases 78, 79).
 - **Test:** Reorder, then read every label and message that mentions an item.
 - **Pass if:** Each one names the item that moved.
+
+### 138. Ask so that "yes" can only mean one thing
+- **Notion:** A decision is asked as options or as a single proposal ("Drop the confirm?"), never a question followed by an opposite suggestion.
+- **Came from:** Dec 26: "should it still ask to confirm? I suggest dropping it" got "decision yes", meaning keep; release 80 dropped it, release 81 put it back.
+- **Test:** Read each decision question and answer it "yes".
+- **Pass if:** There is only one thing that yes can mean.
