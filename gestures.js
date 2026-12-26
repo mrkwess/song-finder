@@ -30,7 +30,9 @@
                    (e.g. over a bottom sheet: dropping there, not scrolling).
      swipeUp / swipeDown  vertical swipes, for items that map them (e.g. a bottom sheet's header): past the touch slop,
                    a mostly vertical move is the swipe, run on release. Those items get touch-action: none (no page scroll
-                   from them); every other item keeps pan-y.
+                   from them; with o.pan "x" they keep pan-x, so the strip still scrolls); every other item keeps pan-y.
+                   An action for one may also give ok(row) → false where it doesn't apply, min (px the finger must
+                   travel, else nothing happens) and follow(row) → elements that move with the finger meanwhile.
      o.pan         "x" for items in a strip that scrolls sideways (a row of tabs): they get touch-action: pan-x, so the strip
                    still scrolls under a finger, and a hold still lifts them. Default "y" (list rows). Dec 15.
      o.scrollIn    true (or a function returning true for the moment, for a page that switches layouts): while dragging, the edge-scroll moves the scroll box under the finger (a column's list) instead of
@@ -70,8 +72,12 @@ function attach(o){
   const act = (row, a) => { const x = o.actions[a]; return !x ? null : x.run ? x : o.kind ? x[o.kind(row)] || null : null; };
   Object.assign(map, prof.gestures, o.gestures, over);   // profile, then the page's tweaks, then stored overrides ({ gesture: intent })
   // rows scroll vertically only (pan-y), unless they take vertical swipes themselves
-  css.textContent = o.item + "{touch-action:" + (map.swipeUp || map.swipeDown ? "none" : o.pan === "x" ? "pan-x" : "pan-y") + "}"; document.head.append(css);
-  const want = (row, g) => { const a = map[g]; return !a ? null : a === "drag" ? (o.drag ? a : null) : act(row, a) ? a : null; };
+  css.textContent = o.item + "{touch-action:" + (o.pan === "x" ? "pan-x" : map.swipeUp || map.swipeDown ? "none" : "pan-y") + "}"; document.head.append(css);
+  const want = (row, g) => { const a = map[g]; return !a ? null : a === "drag" ? (o.drag ? a : null) : act(row, a) && (!act(row, a).ok || act(row, a).ok(row)) ? a : null; };
+  // a vertical swipe in progress: its elements follow the finger in its direction, and fade once far enough to count
+  function vsMove(dy){ const v = S.vs; v.dy = v.up ? Math.min(0, dy) : Math.max(0, dy);
+    for (const n of v.els){ n.style.transform = `translateY(${v.dy}px)`; n.style.opacity = Math.abs(v.dy) > (v.act.min || 0) ? ".35" : ""; } }
+  function vsDone(){ const v = S.vs; if (!v) return null; S.vs = null; for (const n of v.els){ n.style.transform = ""; n.style.opacity = ""; } return v; }
 
   const S = { vs:null, row:null, sx:0, sy:0, x:0, y:0, touch:false, onBtn:false, t:0, lifted:false, moved:false, ghost:null, dx:0, dy:0, raf:0, target:null, swipe:null, eat:0, lastTouch:0, follow:null };
   const reset = () => { clearTimeout(S.t); S.row = null; };
@@ -129,16 +135,16 @@ function attach(o){
   function move(e, x, y){
     if (S.lifted){ if (e.cancelable) e.preventDefault(); S.x = x; S.y = y; if (Math.hypot(x - S.sx, y - S.sy) > 10) S.moved = true; follow(); return; }
     if (S.swipe){ if (e.cancelable) e.preventDefault(); swipeTo(x - S.sx); return; }
-    if (S.vs){ if (e.cancelable) e.preventDefault(); return; }
+    if (S.vs){ if (e.cancelable) e.preventDefault(); vsMove(y - S.sy); return; }
     if (!S.row) return; const dx = x - S.sx, dy = y - S.sy;
     if (Math.hypot(dx, dy) <= 10) return;   // inside the touch slop: not decided yet
     if (S.touch && Math.abs(dy) > Math.abs(dx)){ const a = want(S.row, dy < 0 ? "swipeUp" : "swipeDown");   // a vertical swipe, if mapped
-      if (a){ clearTimeout(S.t); S.vs = { row:S.row, act:act(S.row, a) }; S.row = null; if (e.cancelable) e.preventDefault(); return; } }
+      if (a){ clearTimeout(S.t); const ac = act(S.row, a); S.vs = { row:S.row, act:ac, up:dy < 0, dy:0, els:ac.follow ? ac.follow(S.row) : [] }; S.row = null; if (e.cancelable) e.preventDefault(); vsMove(dy); return; } }
     if (S.touch && Math.abs(dx) > Math.abs(dy) && S.sx > edge && S.sx < innerWidth - edge){
       clearTimeout(S.t); const r = S.row; S.row = null; if (swipeStart(r, dx < 0 ? "left" : "right")){ if (e.cancelable) e.preventDefault(); swipeTo(dx); } return; }
     reset(); }
-  function end(e){ clearTimeout(S.t); if (S.vs){ if (e.cancelable) e.preventDefault(); const v = S.vs; S.vs = null; S.eat = Date.now(); v.act.run(v.row); S.row = null; return; } if (S.lifted){ if (e.cancelable) e.preventDefault(); release(); } else if (S.swipe){ if (e.cancelable) e.preventDefault(); swipeEnd(); } S.row = null; }
-  function cancel(){ clearTimeout(S.t); S.vs = null; if (S.lifted) unlift(); swipeDone(); S.row = null; }
+  function end(e){ clearTimeout(S.t); if (S.vs){ if (e.cancelable) e.preventDefault(); const v = vsDone(); S.eat = Date.now(); if (Math.abs(v.dy) > (v.act.min || 0)) v.act.run(v.row); S.row = null; return; } if (S.lifted){ if (e.cancelable) e.preventDefault(); release(); } else if (S.swipe){ if (e.cancelable) e.preventDefault(); swipeEnd(); } S.row = null; }
+  function cancel(){ clearTimeout(S.t); vsDone(); if (S.lifted) unlift(); swipeDone(); S.row = null; }
 
   // A touch's moves and end go to the element it started on, even after the page redraws and removes it (a sync
   // landing mid-drag): a removed element's events never reach document. So each touch is followed on its own target.

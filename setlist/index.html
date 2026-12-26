@@ -137,7 +137,7 @@ body.wt{height:100dvh;overflow:hidden;display:flex;flex-direction:column}body.wt
 /* the Shortlist's own colours on the Work Bench (Dec 15 evening): warm amber, so it never reads as a set (sets stay teal) */
 #wt .laycols > [data-side="left"] > .boxh .boxt b{position:relative;padding-right:16px}#wt .laycols > [data-side="left"] > .boxh .boxt b::after{content:"▾";position:absolute;right:0;top:0;color:var(--mut)}
 #wt .laycols > [data-side="right"]{position:relative}   /* before the swipe measures the header, so its panel lands behind it */
-body #wt .laycols > [data-side="right"] > .boxh{touch-action:pan-y}   /* its sideways swipe is ours (turns sets), not the browser's */
+body #wt .laycols > [data-side="right"] > .boxh{touch-action:none}   /* sideways (turns sets) and up (deletes) are ours, not the browser's */
 /* folder tabs: the tab names the list, so the column's header drops the name and joins its tab */
 #wt.lay-stack .laycols > [data-side]{border-color:var(--acc);border-top:0;border-radius:0 0 10px 10px;margin:0}
 #wt.lay-stack .laycols > [data-side] > .boxh{background:var(--soft);border-radius:0}
@@ -170,23 +170,23 @@ body.wt.wsbar main#app{padding-bottom:calc(var(--sheet-bottom,0px) + 62px)}body.
 <dialog id="dlg" autofocus tabindex="-1"></dialog>
 <!-- ?v= is the release number, the same as the cache name in sw.js (setbuilder-vNN): a new number means new file addresses,
      so no cache can serve an old copy. Bump both on every change (lab/tests/sw_fresh.py checks they match). -->
-<script src="../nofill.js?v=79"></script>
-<script src="../watch.js?v=79"></script>
-<script src="../filter.js?v=79"></script>
-<script src="../gestures.js?v=79"></script>
-<script src="../roller.js?v=79"></script>
-<script src="../box.js?v=79"></script>
-<script src="../layout.js?v=79"></script>
-<script src="../icons.js?v=79"></script>
-<script src="../tempo.js?v=79"></script>
-<script src="../select.js?v=79"></script>
-<script src="../tone.js?v=79"></script>
-<script src="../takes.js?v=79"></script>
-<script src="../rhythm.js?v=79"></script>
-<script src="../clicks.js?v=79"></script>
-<script src="../metronome.js?v=79"></script>
-<script src="../listen.js?v=79"></script>
-<script src="../rehearse.js?v=79"></script>
+<script src="../nofill.js?v=80"></script>
+<script src="../watch.js?v=80"></script>
+<script src="../filter.js?v=80"></script>
+<script src="../gestures.js?v=80"></script>
+<script src="../roller.js?v=80"></script>
+<script src="../box.js?v=80"></script>
+<script src="../layout.js?v=80"></script>
+<script src="../icons.js?v=80"></script>
+<script src="../tempo.js?v=80"></script>
+<script src="../select.js?v=80"></script>
+<script src="../tone.js?v=80"></script>
+<script src="../takes.js?v=80"></script>
+<script src="../rhythm.js?v=80"></script>
+<script src="../clicks.js?v=80"></script>
+<script src="../metronome.js?v=80"></script>
+<script src="../listen.js?v=80"></script>
+<script src="../rehearse.js?v=80"></script>
 <script>
 "use strict";
 /* ======================================================================================================
@@ -1621,9 +1621,15 @@ function gesturesInit(){
     for (let i = at < 0 ? (step > 0 ? 0 : -1) : at + step; i >= 0 && i < all.length; i += step) if (all[i] !== v.left) return all[i]; return null; };
   const turn = (step, label) => ({ label:() => label(setName(view.id, +beside(step).slice(4))), tone:"go", run:() => { const k = beside(step); if (k) WTH.show("right", k); } });
   const next = turn(1, n => n + " \u203a"), prev = turn(-1, n => "\u2039 " + n);
-  Gestures.attach({ profile:"construct", gestures:{ swipeLeft:"next", swipeRight:"previous", hold:"rename" }, item:"#wt .laytab[data-pane], #wt .laycols > [data-side] > .boxh", holdOn:".boxt, .laytab", pan:"x",
+  // swipe a set's tab or header up = delete it, with Undo (release 80, from lab/tabhead.html). The column follows the thumb
+  // when the swipe starts on what's on screen; a back folder's tab moves alone. Not the Shortlist, not while picking.
+  const paneOf = r => r.dataset.pane || r.closest("[data-side]").dataset.key;
+  const lift = r => { const k = paneOf(r), col = WTH && [...document.querySelectorAll("#wt .laycols > [data-side]")].find(c => c.dataset.key === k);
+    return [WTH && WTH.tabs.querySelector(`.laytab[data-pane="${k}"]`), col].filter(Boolean); };
+  const del = { min:45, follow:lift, ok:r => !WSEL.on && paneOf(r).startsWith("set:"), run:r => deleteSets(view.id, [+paneOf(r).slice(4)]) };
+  Gestures.attach({ profile:"construct", gestures:{ swipeLeft:"next", swipeRight:"previous", swipeUp:"delete", hold:"rename" }, item:"#wt .laytab[data-pane], #wt .laycols > [data-side] > .boxh", holdOn:".boxt, .laytab", pan:"x",
     kind:r => r.parentElement.dataset.side !== "right" ? "" : (beside(1) ? "n" : "") + (beside(-1) ? "p" : ""),
-    enabled:() => view.v === "show" && WT() && !SSEL.on, actions:{ rename:{ run:renameHeld }, next:{ n:next, np:next }, previous:{ p:prev, np:prev } },
+    enabled:() => view.v === "show" && WT() && !SSEL.on, actions:{ delete:del, rename:{ run:renameHeld }, next:{ n:next, np:next }, previous:{ p:prev, np:prev } },
     drag:{ aim:(r, x, y) => D() && D().aim(r, x, y), clear:() => D() && D().clear(), drop:(r, t) => D() && D().drop(r, t) } });
   if (TRY_MODULE){ const say = traceInit(); const g = window.__g = { say }; say("module attached"); } }
 
