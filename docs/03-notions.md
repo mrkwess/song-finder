@@ -999,3 +999,15 @@ From the column picker (roller.js as a wheel), pickers everywhere behind `?wt`, 
 - **Came from:** Dec 25: Undo after a reorder or delete restored the sets, but the columns showed other sets (fixed in release 77).
 - **Test:** After Undo, compare what is on screen as well as what is stored.
 - **Pass if:** Both match what they were before the action.
+
+### 136. Show a change as before and after
+- **Notion:** A proposed screen change is explained by what the person will see, before and after, not by its side effects.
+- **Came from:** Dec 25: "1 2 3 4 becomes 2 1 3 4" got the go-ahead; a list of side effects (including a circle not on Yes's screen) only got "not sure what you mean".
+- **Test:** The first reply about a screen change has one before and after example.
+- **Pass if:** Yes can decide without asking what is meant.
+
+### 137. A label names the thing, not its place
+- **Notion:** Where items move, every label and message that means one item uses its own name; place is shown by order.
+- **Came from:** Dec 25–26: sets kept their names but tabs and messages built "Set n" from the place (releases 78, 79).
+- **Test:** Reorder, then read every label and message that mentions an item.
+- **Pass if:** Each one names the item that moved.
