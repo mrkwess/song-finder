@@ -1,4 +1,4 @@
-# Release 80 (?wt, ?wt&folders): swipe a set's tab or header up = delete, no confirm, one Undo; the column never stays empty.
+# Release 80 (?wt, ?wt&folders): swipe a set's tab or header up = delete (a set with songs asks first), one Undo; the column never stays empty.
 from harness import T, seed_db
 def db():
     d = seed_db()
@@ -26,12 +26,13 @@ for q in ("?wt&folders", "?wt"):
     flick(head("right"), 0, -25); t.ok(names() == ALL, "a 25px nudge deletes nothing", names())
     moved = pg.evaluate("document.querySelector('#wt .laycols > [data-side=right]').style.transform")
     t.ok(moved == "", "and the column is back in place", moved)
+    t.answer = False; flick(head("right"), 0, -70); t.ok(names() == ALL and len(t.dialogs) == 1, "a set with songs asks first; Cancel keeps it", (names(), t.dialogs))
+    t.answer = True; t.dialogs.clear()
     moved = flick(head("right"), 4, -70, "document.querySelector('#wt .laycols > [data-side=right]').style.transform")
     t.ok("translateY(-" in (moved or ""), "the column follows the thumb", moved)
     t.ok(names() == ["Set 2", "Set 3"], "a flick up on the header deletes a set that has songs", names())
-    t.ok(t.dialogs == [], "without asking", t.dialogs)
+    t.ok(len(t.dialogs) == 1 and "2 songs" in t.dialogs[0], "after OK, the confirm having counted its songs", t.dialogs)
     t.ok(sides() == ["stage", "set:1"], "the next set comes forward", sides())
-    msg = pg.locator("#undo").inner_text(); t.ok("Set 1" in msg and "2 songs" in msg, "the message names it and counts the songs", msg)
     t.undo(); t.ok(names() == ALL and placed() == ["e0", "e1"] and sides() == ["stage", "set:1"], "Undo brings back the set, its songs and the view", (names(), placed(), sides()))
     flick(tab("set:1"), 0, -70); t.ok(names() == ["Set 2", "Set 3"], "a flick up on the front tab", names()); t.undo()
     flick(tab("set:2"), 0, -70); t.ok(names() == ["Set 1", "Set 3"] and sides() == ["stage", "set:1"], "a flick up on a back tab; the front stays", (names(), sides())); t.undo()
