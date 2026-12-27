@@ -1023,3 +1023,9 @@ From the column picker (roller.js as a wheel), pickers everywhere behind `?wt`, 
 - **Came from:** Dec 26: `clicks_engine.py` failed now and then on noise; with one fixed draw every sound read under 1.0, though 400 draws reached 1.54.
 - **Test:** Run the test twice, then break the code it protects.
 - **Pass if:** Both runs report the same numbers and the broken code fails.
+
+### 140. Run the old path's tests on the new one before saying what's lost
+- **Notion:** When one path replaces another, the list of lost behaviour comes from the old path's tests run against the new one, not only from reading code.
+- **Came from:** Dec 26: before release 82 the list named the tab-to-column drag but missed the column-header drag; `sb_leftlist_wt.py` found it.
+- **Test:** Before the switch-over, run the old tests with the new path on.
+- **Pass if:** Every failure is named to Yes as a change or fixed.
