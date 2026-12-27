@@ -1017,3 +1017,9 @@ From the column picker (roller.js as a wheel), pickers everywhere behind `?wt`, 
 - **Came from:** Dec 26: "should it still ask to confirm? I suggest dropping it" got "decision yes", meaning keep; release 80 dropped it, release 81 put it back.
 - **Test:** Read each decision question and answer it "yes".
 - **Pass if:** There is only one thing that yes can mean.
+
+### 139. A test on random output draws the same numbers every run
+- **Notion:** Seed the randomness, run many draws, and set the limit at the worst measured; never pick one draw that happens to pass.
+- **Came from:** Dec 26: `clicks_engine.py` failed now and then on noise; with one fixed draw every sound read under 1.0, though 400 draws reached 1.54.
+- **Test:** Run the test twice, then break the code it protects.
+- **Pass if:** Both runs report the same numbers and the broken code fails.
