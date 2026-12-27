@@ -57,7 +57,7 @@ pg.evaluate("() => { localStorage.setItem('sb.view', JSON.stringify({v:'song', k
 click("Rehearse this song"); t.ok(title() == "Charlie" and pg.locator("[data-rehlist]").count() == 0, "Song details' timer opens that song alone")
 click("Go"); advance(60); click("Stop")
 r = runs()[-1]; t.ok(r["Show ID"] == "" and r["Entry ID"] == "e2", "a lone take has no show", r)
-pg.locator(".top .navb").click(); pg.wait_for_timeout(300); t.ok(pg.get_by_role("button", name="Rehearse this song").count() == 1, "Back returns to Song details")
+pg.locator(".top .navb:not(.homeb)").click(); pg.wait_for_timeout(300); t.ok(pg.get_by_role("button", name="Rehearse this song").count() == 1, "Back returns to Song details")
 
 pg.goto("http://localhost:8765/setlist/"); pg.wait_for_timeout(400)
 t.ok(pg.get_by_role("button", name="Rehearse this song").count() == 0, "no timer button without ?wt")
