@@ -33,6 +33,30 @@ pg.locator('button[aria-label="Back to Set Builder"]').click(); pg.wait_for_time
 t.ok(not playing(), "leaving stops it")
 pg.reload(); pg.wait_for_timeout(400); pg.locator('[data-tool="metronome"]').click(); pg.wait_for_timeout(400)
 t.ok(pg.evaluate("MetroScreen.state.bpm") == bpm, "the tempo is remembered")
+# ⌂ on every screen
+view = lambda: pg.evaluate("JSON.parse(localStorage.getItem('sb.view')).v")
+def at(v):
+    pg.evaluate("v => go(v)", v); pg.wait_for_timeout(300)
+for v in [{"v": "library"}, {"v": "watch"}, {"v": "song", "key": "e0"}, {"v": "show", "id": "sh-a"}, {"v": "tone"}, {"v": "metro"}]:
+    at(v); n = pg.locator("[data-home]")
+    box = n.bounding_box() if n.count() == 1 else None
+    t.ok(box is not None and box["y"] < 70 and box["x"] + box["width"] > 340, f"⌂ is in the top corner of {v['v']}", box)
+    pg.screenshot(path=f"/tmp/h-{v['v']}.png", clip={"x": 0, "y": 0, "width": 390, "height": 130})
+    if box: n.click(); pg.wait_for_timeout(300); t.ok(view() == "home", f"a tap goes home from {v['v']}", view())
+t.ok(pg.locator("[data-home]").count() == 0, "home has no ⌂")
+for mode in ["show", "reh"]:
+    at({"v": "stage", "id": "sh-a", "mode": mode}); n = pg.locator("[data-home]")
+    pg.screenshot(path=f"/tmp/h-stage-{mode}.png", clip={"x": 0, "y": 0, "width": 390, "height": 160})
+    n.tap(); pg.wait_for_timeout(200)
+    t.ok(view() == "stage" and pg.locator("#holdhint").is_visible(), f"stage ({mode}): a tap stays and says hold for home", view())
+    b = n.bounding_box(); t.touch("touchStart", b["x"] + b["width"] / 2, b["y"] + b["height"] / 2); pg.wait_for_timeout(700); t.touch("touchEnd"); pg.wait_for_timeout(400)
+    t.ok(view() == "home", f"stage ({mode}): press and hold goes home", view())
+pg.goto("http://localhost:8765/?from=sb"); pg.wait_for_timeout(600)
+pg.evaluate("localStorage.setItem('sb.view', JSON.stringify({v:'library'}))")
+pg.locator("#sbhome").click(); pg.wait_for_timeout(700)
+t.ok(view() == "home" and pg.locator("main .tools").count() == 1, "⌂ in Finder goes home", view())
+pg.goto("http://localhost:8765/"); pg.wait_for_timeout(500)
+t.ok(not pg.locator("#sbhome").is_visible(), "Finder opened on its own has no ⌂")
 pg.goto("http://localhost:8765/lab/tone.html"); pg.wait_for_timeout(500)
 t.ok(pg.locator(".tg #go").inner_text() == "Start" and pg.locator(".tg #hz").inner_text() == "440.00 Hz", "the lab page runs on the same module")
 t.done()

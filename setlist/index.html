@@ -112,7 +112,7 @@ body.wtapp .setnums .pk>.unit{font-size:12px}.frac{display:flex;align-items:cent
 .boxpick{width:28px;height:28px;margin:0 2px 0 8px;padding:0;border:2px solid var(--mut);border-radius:6px;background:var(--s);color:#fff;font-weight:700;flex:none}.boxpick[aria-pressed=true]{background:var(--acc);border-color:var(--acc)}
 [data-setbox]>.boxh{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}.boxh.dropon{background:var(--soft);box-shadow:inset 0 0 0 2px var(--acc);border-radius:10px}
 .showstat{display:flex;gap:12px;flex-wrap:wrap;align-items:baseline;font-size:14px;color:var(--mut);margin:-8px 2px 0}.showstat b{color:var(--ink)}
-body.wtapp .apps{display:none}.tools{display:flex;gap:10px}.tools button{font-size:26px;padding:12px 20px;background:var(--s);border-radius:12px;touch-action:manipulation}.top .navb{font-size:22px;line-height:1;padding:6px 14px;flex:none}.door{display:flex;align-items:baseline;gap:8px;cursor:pointer;background:var(--s,#fff);border:1px solid var(--line,#d9dfdb);border-radius:12px;padding:12px 14px;margin:12px 0}.door b{font-size:17px}.door .chev{font-size:24px;line-height:1;color:var(--mut);align-self:center}
+body.wtapp .apps{display:none}.homewrap{margin-left:auto;flex:none;display:inline-flex}.homewrap .homeb{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}#holdhint{position:fixed;top:56px;right:12px;z-index:30;background:var(--ink);color:var(--bg);border-radius:8px;padding:8px 12px;font-size:15px}#holdhint[hidden]{display:none}.tools{display:flex;gap:10px}.tools button{font-size:26px;padding:12px 20px;background:var(--s);border-radius:12px;touch-action:manipulation}.top .navb{font-size:22px;line-height:1;padding:6px 14px;flex:none}.door{display:flex;align-items:baseline;gap:8px;cursor:pointer;background:var(--s,#fff);border:1px solid var(--line,#d9dfdb);border-radius:12px;padding:12px 14px;margin:12px 0}.door b{font-size:17px}.door .chev{font-size:24px;line-height:1;color:var(--mut);align-self:center}
 .wtname{flex:1;min-width:0;display:flex;flex-direction:column}.wtname small{font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);line-height:1.2}.wtname h1{flex:none}
 .inplace{flex:1;min-width:0;width:100%;margin:0;padding:4px 8px;border:1px solid var(--acc);border-radius:6px;background:var(--s);color:inherit;box-sizing:border-box}
 .top h1[title=Rename]{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
@@ -170,27 +170,27 @@ body.wt.wsbar main#app{padding-bottom:calc(var(--sheet-bottom,0px) + 62px)}body.
 <dialog id="dlg" autofocus tabindex="-1"></dialog>
 <!-- ?v= is the release number, the same as the cache name in sw.js (setbuilder-vNN): a new number means new file addresses,
      so no cache can serve an old copy. Bump both on every change (lab/tests/sw_fresh.py checks they match). -->
-<script src="../nofill.js?v=85"></script>
-<script src="../watch.js?v=85"></script>
-<script src="../filter.js?v=85"></script>
-<script src="../gestures.js?v=85"></script>
-<script src="../roller.js?v=85"></script>
-<script src="../box.js?v=85"></script>
-<script src="../layout.js?v=85"></script>
-<script src="../icons.js?v=85"></script>
-<script src="../tempo.js?v=85"></script>
-<script src="../select.js?v=85"></script>
-<script src="../tone.js?v=85"></script>
-<script src="../takes.js?v=85"></script>
-<script src="../rhythm.js?v=85"></script>
-<script src="../clicks.js?v=85"></script>
-<script src="../metronome.js?v=85"></script>
-<script src="../listen.js?v=85"></script>
-<script src="../rehearse.js?v=85"></script>
-<script src="../pitch.js?v=85"></script>
-<script src="../tonegen.js?v=85"></script>
-<script src="../tonescreen.js?v=85"></script>
-<script src="../metroscreen.js?v=85"></script>
+<script src="../nofill.js?v=86"></script>
+<script src="../watch.js?v=86"></script>
+<script src="../filter.js?v=86"></script>
+<script src="../gestures.js?v=86"></script>
+<script src="../roller.js?v=86"></script>
+<script src="../box.js?v=86"></script>
+<script src="../layout.js?v=86"></script>
+<script src="../icons.js?v=86"></script>
+<script src="../tempo.js?v=86"></script>
+<script src="../select.js?v=86"></script>
+<script src="../tone.js?v=86"></script>
+<script src="../takes.js?v=86"></script>
+<script src="../rhythm.js?v=86"></script>
+<script src="../clicks.js?v=86"></script>
+<script src="../metronome.js?v=86"></script>
+<script src="../listen.js?v=86"></script>
+<script src="../rehearse.js?v=86"></script>
+<script src="../pitch.js?v=86"></script>
+<script src="../tonegen.js?v=86"></script>
+<script src="../tonescreen.js?v=86"></script>
+<script src="../metroscreen.js?v=86"></script>
 <script>
 "use strict";
 /* ======================================================================================================
@@ -569,7 +569,18 @@ addEventListener("popstate", e => {
   view = e.state && !e.state.dlg ? e.state : e.state ? (({ dlg, ...v }) => v)(e.state) : { v:"home" }; lss("sb.view", view); render(); });
 function render(){ if (view.v !== "tone") ToneScreen.stop(); if (view.v !== "metro") MetroScreen.stop(); if (view.v !== "show" && WSEL.on) WSEL.stop(); document.body.classList.toggle("stage", view.v === "stage"); document.body.classList.toggle("wtapp", WT()); if (view.v !== "show") document.body.classList.remove("wt"); const app = $("app"); app.replaceChildren(); document.documentElement.style.setProperty("--sheet-space", "0px");
   try { ({ home, library, song, show, stage, watch, tone, metro }[view.v] || home)(app); } catch (e){ console.error(e); app.append(el("div", { class:"card" }, "Something went wrong drawing this page: " + e.message + " ", el("button", { onclick:() => go({ v:"home" }) }, "Back to shows"))); }
-  setWake(view.v === "stage"); if (view.v !== "show") paintSel(); }
+  homeButton(app); setWake(view.v === "stage"); if (view.v !== "show") paintSel(); }
+// ⌂ at the end of every screen's title row but home's (Dec 27). On stage a stray tap mustn't leave the run: press and hold there.
+function homeButton(app){ if (!WT() || view.v === "home") return; const top = app.querySelector(".top"); if (!top) return;   // the first .top is the title row (Song List wraps its own, to freeze it)
+  const stage = view.v === "stage";
+  const b = el("button", { type:"button", class:"navb homeb", "data-home":"", "aria-label":stage ? "Home (press and hold)" : "Home", title:stage ? "Hold for home" : "Home",
+    onclick:() => stage ? holdHint() : go({ v:"home" }) }, Icons.el("home"));
+  top.append(el("span", { class:"homewrap", ...(stage ? { "data-homehold":"" } : {}) }, b));
+  if (stage && !homeHeld && window.Gestures){ homeHeld = true; Gestures.attach({ item:"[data-homehold]", holdOn:"[data-home]", holdMs:500,
+    gestures:{ swipeLeft:null, holdMove:null, hold:"home" }, actions:{ home:{ run:() => { clearInterval(tick); go({ v:"home" }); } } } }); } }
+let homeHeld = false, hintOff = 0;
+function holdHint(){ let h = $("holdhint"); if (!h){ h = el("div", { id:"holdhint", role:"status" }, "hold for home"); document.body.append(h); }
+  h.hidden = false; clearTimeout(hintOff); hintOff = setTimeout(() => { h.hidden = true; }, 1500); }
 // Back: behind ?wt a symbol alone, its place named for screen readers (navigation by symbol, declutter: Yes, Dec 15 evening)
 const back = (label, v) => WT() ? el("button", { type:"button", class:"navb", "aria-label":"Back to " + label, onclick:() => go(v) }, "‹") : el("button", { type:"button", onclick:() => go(v) }, "‹ " + label);
 
