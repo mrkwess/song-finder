@@ -24,7 +24,7 @@ b = pg.locator(f"{R} > .boxh {inp}").bounding_box(); t.touch("touchStart", b["x"
 t.ok(pg.locator(f"{R} > .boxh {inp}").count() == 1 and pg.locator(f"{R}").count() == 1, "a tap inside the box keeps editing; the column stays")
 pg.keyboard.press("Control+a"); pg.keyboard.type("Opener"); pg.keyboard.press("Enter"); pg.wait_for_timeout(400)
 sn = next(s for s in t.db()["Sets"] if s["Show ID"] == "sh-a" and str(s["Set"]) == "1").get("Name")
-t.ok(sn == "Opener" and "Opener" in pg.locator(f"{R} > .boxh .boxt").inner_text() and pg.locator(f"{R} > .boxh .boxt").count() == 1, "Enter saves the set's name; the header is back", sn)
+t.ok(sn == "Opener" and "Opener" in pg.locator('#wt .laytab[data-pane="set:1"]').inner_text() and pg.locator(f"{R} > .boxh .boxt").count() == 1, "Enter saves the set's name; the header is back", sn)
 t.ok("Opener" in pg.locator('#wt .laytab[data-pane="set:1"]').inner_text(), "its tab shows the new name too")
 # a template, from its ✎ in New show
 pg.evaluate("newShow()"); pg.wait_for_timeout(400)

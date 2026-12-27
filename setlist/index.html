@@ -170,23 +170,23 @@ body.wt.wsbar main#app{padding-bottom:calc(var(--sheet-bottom,0px) + 62px)}body.
 <dialog id="dlg" autofocus tabindex="-1"></dialog>
 <!-- ?v= is the release number, the same as the cache name in sw.js (setbuilder-vNN): a new number means new file addresses,
      so no cache can serve an old copy. Bump both on every change (lab/tests/sw_fresh.py checks they match). -->
-<script src="../nofill.js?v=81"></script>
-<script src="../watch.js?v=81"></script>
-<script src="../filter.js?v=81"></script>
-<script src="../gestures.js?v=81"></script>
-<script src="../roller.js?v=81"></script>
-<script src="../box.js?v=81"></script>
-<script src="../layout.js?v=81"></script>
-<script src="../icons.js?v=81"></script>
-<script src="../tempo.js?v=81"></script>
-<script src="../select.js?v=81"></script>
-<script src="../tone.js?v=81"></script>
-<script src="../takes.js?v=81"></script>
-<script src="../rhythm.js?v=81"></script>
-<script src="../clicks.js?v=81"></script>
-<script src="../metronome.js?v=81"></script>
-<script src="../listen.js?v=81"></script>
-<script src="../rehearse.js?v=81"></script>
+<script src="../nofill.js?v=82"></script>
+<script src="../watch.js?v=82"></script>
+<script src="../filter.js?v=82"></script>
+<script src="../gestures.js?v=82"></script>
+<script src="../roller.js?v=82"></script>
+<script src="../box.js?v=82"></script>
+<script src="../layout.js?v=82"></script>
+<script src="../icons.js?v=82"></script>
+<script src="../tempo.js?v=82"></script>
+<script src="../select.js?v=82"></script>
+<script src="../tone.js?v=82"></script>
+<script src="../takes.js?v=82"></script>
+<script src="../rhythm.js?v=82"></script>
+<script src="../clicks.js?v=82"></script>
+<script src="../metronome.js?v=82"></script>
+<script src="../listen.js?v=82"></script>
+<script src="../rehearse.js?v=82"></script>
 <script>
 "use strict";
 /* ======================================================================================================
@@ -907,7 +907,6 @@ function addSetTo(id){ const gap = num((showOf(id) || {})["Gap (sec)"], 30);
    time, one short line (↑↓, the C L R D dots and staging's ✕ are gone: drag reorders, swipe left and Select remove).
    Songs drag between columns and onto tabs with the same aim / drop as the old page (.drop zones, set headers). */
 const WT = () => new URLSearchParams(location.search).has("wt");
-const FOLDERS = () => WT() && new URLSearchParams(location.search).has("folders");   // folder tabs (Dec 25), until rename, reorder and drops work in them
 let WTH = null;   // the split handle of the worktable on screen
 const wtKey = id => "split.show:" + id;
 function worktable(app, id, sets, tot, gap){ const scope = "show:" + id, host = el("div", { id:"wt" }); app.append(host);
@@ -943,9 +942,9 @@ function worktable(app, id, sets, tot, gap){ const scope = "show:" + id, host = 
           list.length ? null : el("p", { class:"mut droptip" }, "Drop songs here"))] }); }
   const panes = () => [{ key:"stage", label:SLW("Staging"), short:"★", small:loose }, ...sets.map(st => { const no = +st.Set, list = slotsOf(id, no);
     return { key:"set:" + no, label:setName(id, no), short:tabName(setName(id, no)), lead:Box.mark(no), small:`${list.filter(x => x["Entry ID"]).length}/${list.length}`, warn:iss.get(no).warn.length > 0 }; })];
-  WTH = Layout.split(host, { scope, panes, render:col, stack:FOLDERS(), first:{ left:"stage", right:sets.length ? "set:" + sets[0].Set : null },
-    onPinnedTap:(k, tab) => FOLDERS() ? leftMenu(tab) : toast("That one's on the left: tap its title to change it"),
-    // drag a set's tab along the strip = the sets change order; Staging stays first
+  WTH = Layout.split(host, { scope, panes, render:col, stack:true, first:{ left:"stage", right:sets.length ? "set:" + sets[0].Set : null },
+    onPinnedTap:(k, tab) => leftMenu(tab),
+    // drag a set's tab along the row = the sets change order; Staging stays first
     // folder tabs name the neighbour instead of a place, since the left column's set isn't in the row
     reorder:{ movable:k => k.startsWith("set:"), move:(k, to, by) => { const no = +k.slice(4), was = sets.map(st => +st.Set).sort((x, y) => x - y), order = was.filter(n => n !== no);
       if (by){ if (by.before) to = order.indexOf(+by.before.slice(4)); else to = order.indexOf(+by.after.slice(4)) + 1; }
@@ -1611,7 +1610,7 @@ function gesturesInit(){
     if (k === "stage") return toast(SLW("Staging") + " keeps its name"); const no = +k.slice(4);
     if (!r.dataset.pane) return renameSet(id, no);
     // folder tabs: a back folder is too narrow to type in, so it comes to the front first
-    if (FOLDERS() && !r.classList.contains("on") && !r.classList.contains("pin")){ WTH.show("right", k); r = WTH.tabs.querySelector(`.laytab[data-pane="${k}"]`); }
+    if (!r.classList.contains("on") && !r.classList.contains("pin")){ WTH.show("right", k); r = WTH.tabs.querySelector(`.laytab[data-pane="${k}"]`); }
     editInPlace(r, setName(id, no), v => saveSetName(id, no, v), "Set name"); };
   // swipe the right column's header (release 64): left = the next set, right = the one before. Sets only, never the one on the
   // left (a swipe never swaps the columns), no wrap. From Staging, left goes to the first set.

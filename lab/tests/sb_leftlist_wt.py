@@ -31,5 +31,5 @@ x0, y0, x1, y1 = a["x"] + 30, a["y"] + a["height"] / 2, b["x"] + b["width"] / 2,
 t.touch("touchStart", x0, y0); pg.wait_for_timeout(450)
 for i in range(1, 11): t.touch("touchMove", x0 + (x1 - x0) * i / 10, y0 + (y1 - y0) * i / 10); pg.wait_for_timeout(20)
 t.touch("touchEnd"); pg.wait_for_timeout(450)
-t.ok(sides() == ["set:2", "set:1"] and pg.locator(".boxpop").count() == 0, "hold and drag the left title onto the right: they swap, no list", sides())
+t.ok(sides() == ["set:1", "set:2"] and pg.locator(".boxpop").count() == 0, "hold and drag the left title onto the right: nothing swaps (release 82), no list", sides())
 t.done()
