@@ -170,27 +170,27 @@ body.wt.wsbar main#app{padding-bottom:calc(var(--sheet-bottom,0px) + 62px)}body.
 <dialog id="dlg" autofocus tabindex="-1"></dialog>
 <!-- ?v= is the release number, the same as the cache name in sw.js (setbuilder-vNN): a new number means new file addresses,
      so no cache can serve an old copy. Bump both on every change (lab/tests/sw_fresh.py checks they match). -->
-<script src="../nofill.js?v=86"></script>
-<script src="../watch.js?v=86"></script>
-<script src="../filter.js?v=86"></script>
-<script src="../gestures.js?v=86"></script>
-<script src="../roller.js?v=86"></script>
-<script src="../box.js?v=86"></script>
-<script src="../layout.js?v=86"></script>
-<script src="../icons.js?v=86"></script>
-<script src="../tempo.js?v=86"></script>
-<script src="../select.js?v=86"></script>
-<script src="../tone.js?v=86"></script>
-<script src="../takes.js?v=86"></script>
-<script src="../rhythm.js?v=86"></script>
-<script src="../clicks.js?v=86"></script>
-<script src="../metronome.js?v=86"></script>
-<script src="../listen.js?v=86"></script>
-<script src="../rehearse.js?v=86"></script>
-<script src="../pitch.js?v=86"></script>
-<script src="../tonegen.js?v=86"></script>
-<script src="../tonescreen.js?v=86"></script>
-<script src="../metroscreen.js?v=86"></script>
+<script src="../nofill.js?v=87"></script>
+<script src="../watch.js?v=87"></script>
+<script src="../filter.js?v=87"></script>
+<script src="../gestures.js?v=87"></script>
+<script src="../roller.js?v=87"></script>
+<script src="../box.js?v=87"></script>
+<script src="../layout.js?v=87"></script>
+<script src="../icons.js?v=87"></script>
+<script src="../tempo.js?v=87"></script>
+<script src="../select.js?v=87"></script>
+<script src="../tone.js?v=87"></script>
+<script src="../takes.js?v=87"></script>
+<script src="../rhythm.js?v=87"></script>
+<script src="../clicks.js?v=87"></script>
+<script src="../metronome.js?v=87"></script>
+<script src="../listen.js?v=87"></script>
+<script src="../rehearse.js?v=87"></script>
+<script src="../pitch.js?v=87"></script>
+<script src="../tonegen.js?v=87"></script>
+<script src="../tonescreen.js?v=87"></script>
+<script src="../metroscreen.js?v=87"></script>
 <script>
 "use strict";
 /* ======================================================================================================
@@ -567,7 +567,7 @@ addEventListener("popstate", e => {
   if (DLG.backing){ DLG.backing = false; const q = DLG.queue; DLG.queue = []; for (const st of q) try { history.pushState(st, ""); } catch {} return; }
   const d = $("dlg"); if (d.open){ DLG.hist = false; if (!requestClose(true)){ DLG.hist = true; try { history.pushState({ ...view, dlg:1 }, ""); } catch {} } return; }
   view = e.state && !e.state.dlg ? e.state : e.state ? (({ dlg, ...v }) => v)(e.state) : { v:"home" }; lss("sb.view", view); render(); });
-function render(){ if (view.v !== "tone") ToneScreen.stop(); if (view.v !== "metro") MetroScreen.stop(); if (view.v !== "show" && WSEL.on) WSEL.stop(); document.body.classList.toggle("stage", view.v === "stage"); document.body.classList.toggle("wtapp", WT()); if (view.v !== "show") document.body.classList.remove("wt"); const app = $("app"); app.replaceChildren(); document.documentElement.style.setProperty("--sheet-space", "0px");
+function render(){ if (view.v !== "show" && WSEL.on) WSEL.stop(); document.body.classList.toggle("stage", view.v === "stage"); document.body.classList.toggle("wtapp", WT()); if (view.v !== "show") document.body.classList.remove("wt"); const app = $("app"); app.replaceChildren(); document.documentElement.style.setProperty("--sheet-space", "0px");
   try { ({ home, library, song, show, stage, watch, tone, metro }[view.v] || home)(app); } catch (e){ console.error(e); app.append(el("div", { class:"card" }, "Something went wrong drawing this page: " + e.message + " ", el("button", { onclick:() => go({ v:"home" }) }, "Back to shows"))); }
   homeButton(app); setWake(view.v === "stage"); if (view.v !== "show") paintSel(); }
 // ⌂ at the end of every screen's title row but home's (Dec 27). On stage a stray tap mustn't leave the run: press and hold there.
