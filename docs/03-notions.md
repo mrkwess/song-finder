@@ -1029,3 +1029,9 @@ From the column picker (roller.js as a wheel), pickers everywhere behind `?wt`, 
 - **Came from:** Dec 26: before release 82 the list named the tab-to-column drag but missed the column-header drag; `sb_leftlist_wt.py` found it.
 - **Test:** Before the switch-over, run the old tests with the new path on.
 - **Pass if:** Every failure is named to Yes as a change or fixed.
+
+### 141. Before proposing a design, look at what the app already has for each thing it names
+- **Notion:** Notion 34 applied before the first proposal, not after Yes agrees: search the page for every noun in the idea (library, song page, chart, watchlist) and say what exists.
+- **Came from:** Dec 27: a "page per song" and a home for charts were proposed, and Yes agreed, before the code was read. Song Details already had both, and the Song List view is already called `library`.
+- **Test:** At the first design reply, list what already exists for each noun.
+- **Pass if:** No agreed proposal is later withdrawn because the app already had it.
