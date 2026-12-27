@@ -112,7 +112,7 @@ body.wtapp .setnums .pk>.unit{font-size:12px}.frac{display:flex;align-items:cent
 .boxpick{width:28px;height:28px;margin:0 2px 0 8px;padding:0;border:2px solid var(--mut);border-radius:6px;background:var(--s);color:#fff;font-weight:700;flex:none}.boxpick[aria-pressed=true]{background:var(--acc);border-color:var(--acc)}
 [data-setbox]>.boxh{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}.boxh.dropon{background:var(--soft);box-shadow:inset 0 0 0 2px var(--acc);border-radius:10px}
 .showstat{display:flex;gap:12px;flex-wrap:wrap;align-items:baseline;font-size:14px;color:var(--mut);margin:-8px 2px 0}.showstat b{color:var(--ink)}
-body.wtapp .apps{display:none}.top .navb{font-size:22px;line-height:1;padding:6px 14px;flex:none}.door{display:flex;align-items:baseline;gap:8px;cursor:pointer;background:var(--s,#fff);border:1px solid var(--line,#d9dfdb);border-radius:12px;padding:12px 14px;margin:12px 0}.door b{font-size:17px}.door .chev{font-size:24px;line-height:1;color:var(--mut);align-self:center}
+body.wtapp .apps{display:none}.tools{display:flex;gap:10px}.tools button{font-size:26px;padding:12px 20px;background:var(--s);border-radius:12px;touch-action:manipulation}.top .navb{font-size:22px;line-height:1;padding:6px 14px;flex:none}.door{display:flex;align-items:baseline;gap:8px;cursor:pointer;background:var(--s,#fff);border:1px solid var(--line,#d9dfdb);border-radius:12px;padding:12px 14px;margin:12px 0}.door b{font-size:17px}.door .chev{font-size:24px;line-height:1;color:var(--mut);align-self:center}
 .wtname{flex:1;min-width:0;display:flex;flex-direction:column}.wtname small{font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);line-height:1.2}.wtname h1{flex:none}
 .inplace{flex:1;min-width:0;width:100%;margin:0;padding:4px 8px;border:1px solid var(--acc);border-radius:6px;background:var(--s);color:inherit;box-sizing:border-box}
 .top h1[title=Rename]{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
@@ -170,23 +170,23 @@ body.wt.wsbar main#app{padding-bottom:calc(var(--sheet-bottom,0px) + 62px)}body.
 <dialog id="dlg" autofocus tabindex="-1"></dialog>
 <!-- ?v= is the release number, the same as the cache name in sw.js (setbuilder-vNN): a new number means new file addresses,
      so no cache can serve an old copy. Bump both on every change (lab/tests/sw_fresh.py checks they match). -->
-<script src="../nofill.js?v=82"></script>
-<script src="../watch.js?v=82"></script>
-<script src="../filter.js?v=82"></script>
-<script src="../gestures.js?v=82"></script>
-<script src="../roller.js?v=82"></script>
-<script src="../box.js?v=82"></script>
-<script src="../layout.js?v=82"></script>
-<script src="../icons.js?v=82"></script>
-<script src="../tempo.js?v=82"></script>
-<script src="../select.js?v=82"></script>
-<script src="../tone.js?v=82"></script>
-<script src="../takes.js?v=82"></script>
-<script src="../rhythm.js?v=82"></script>
-<script src="../clicks.js?v=82"></script>
-<script src="../metronome.js?v=82"></script>
-<script src="../listen.js?v=82"></script>
-<script src="../rehearse.js?v=82"></script>
+<script src="../nofill.js?v=83"></script>
+<script src="../watch.js?v=83"></script>
+<script src="../filter.js?v=83"></script>
+<script src="../gestures.js?v=83"></script>
+<script src="../roller.js?v=83"></script>
+<script src="../box.js?v=83"></script>
+<script src="../layout.js?v=83"></script>
+<script src="../icons.js?v=83"></script>
+<script src="../tempo.js?v=83"></script>
+<script src="../select.js?v=83"></script>
+<script src="../tone.js?v=83"></script>
+<script src="../takes.js?v=83"></script>
+<script src="../rhythm.js?v=83"></script>
+<script src="../clicks.js?v=83"></script>
+<script src="../metronome.js?v=83"></script>
+<script src="../listen.js?v=83"></script>
+<script src="../rehearse.js?v=83"></script>
 <script>
 "use strict";
 /* ======================================================================================================
@@ -591,7 +591,10 @@ function homeWT(app){
   const people = watchList();
   const door2 = el("div", { class:"door tap", role:"button", tabindex:"0", "data-door":"artists", onclick:() => go({ v:"watch" }), onkeydown:e => { if (e.key === "Enter") go({ v:"watch" }); } },
     el("b", null, "Watchlist"), el("span", { class:"mut" }, plural(people.length, "name")), el("span", { style:"flex:1" }), el("span", { class:"chev", "aria-hidden":"true" }, "›"));
-  app.append(shows, door, door2, el("p", { class:"hint" }, "Everything here works with no signal; changes go to your sheet when there is one."));
+  // Home as portal (Dec 27): general tools one tap away, above Shows. A tool appears here only once it works.
+  const tool = (icon, label, run) => el("button", { type:"button", "data-tool":icon, "aria-label":label, title:label, onclick:run }, Icons.el(icon));
+  const tools = el("div", { class:"tools", role:"group", "aria-label":"Tools" }, tool("search", "Finder", () => { location.href = "../?from=sb"; }));
+  app.append(tools, shows, door, door2, el("p", { class:"hint" }, "Everything here works with no signal; changes go to your sheet when there is one."));
 }
 /* Watchlist (release 65): names to check out later. Yours (added by hand, newest first; the sheet's Watch tab) and every writer on
    a master list song (worked out from the songs, never stored). Separate from Finder's Saved ("been there" vs "go see").
