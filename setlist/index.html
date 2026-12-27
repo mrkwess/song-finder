@@ -170,23 +170,26 @@ body.wt.wsbar main#app{padding-bottom:calc(var(--sheet-bottom,0px) + 62px)}body.
 <dialog id="dlg" autofocus tabindex="-1"></dialog>
 <!-- ?v= is the release number, the same as the cache name in sw.js (setbuilder-vNN): a new number means new file addresses,
      so no cache can serve an old copy. Bump both on every change (lab/tests/sw_fresh.py checks they match). -->
-<script src="../nofill.js?v=83"></script>
-<script src="../watch.js?v=83"></script>
-<script src="../filter.js?v=83"></script>
-<script src="../gestures.js?v=83"></script>
-<script src="../roller.js?v=83"></script>
-<script src="../box.js?v=83"></script>
-<script src="../layout.js?v=83"></script>
-<script src="../icons.js?v=83"></script>
-<script src="../tempo.js?v=83"></script>
-<script src="../select.js?v=83"></script>
-<script src="../tone.js?v=83"></script>
-<script src="../takes.js?v=83"></script>
-<script src="../rhythm.js?v=83"></script>
-<script src="../clicks.js?v=83"></script>
-<script src="../metronome.js?v=83"></script>
-<script src="../listen.js?v=83"></script>
-<script src="../rehearse.js?v=83"></script>
+<script src="../nofill.js?v=84"></script>
+<script src="../watch.js?v=84"></script>
+<script src="../filter.js?v=84"></script>
+<script src="../gestures.js?v=84"></script>
+<script src="../roller.js?v=84"></script>
+<script src="../box.js?v=84"></script>
+<script src="../layout.js?v=84"></script>
+<script src="../icons.js?v=84"></script>
+<script src="../tempo.js?v=84"></script>
+<script src="../select.js?v=84"></script>
+<script src="../tone.js?v=84"></script>
+<script src="../takes.js?v=84"></script>
+<script src="../rhythm.js?v=84"></script>
+<script src="../clicks.js?v=84"></script>
+<script src="../metronome.js?v=84"></script>
+<script src="../listen.js?v=84"></script>
+<script src="../rehearse.js?v=84"></script>
+<script src="../pitch.js?v=84"></script>
+<script src="../tonegen.js?v=84"></script>
+<script src="../tonescreen.js?v=84"></script>
 <script>
 "use strict";
 /* ======================================================================================================
@@ -563,8 +566,8 @@ addEventListener("popstate", e => {
   if (DLG.backing){ DLG.backing = false; const q = DLG.queue; DLG.queue = []; for (const st of q) try { history.pushState(st, ""); } catch {} return; }
   const d = $("dlg"); if (d.open){ DLG.hist = false; if (!requestClose(true)){ DLG.hist = true; try { history.pushState({ ...view, dlg:1 }, ""); } catch {} } return; }
   view = e.state && !e.state.dlg ? e.state : e.state ? (({ dlg, ...v }) => v)(e.state) : { v:"home" }; lss("sb.view", view); render(); });
-function render(){ if (view.v !== "show" && WSEL.on) WSEL.stop(); document.body.classList.toggle("stage", view.v === "stage"); document.body.classList.toggle("wtapp", WT()); if (view.v !== "show") document.body.classList.remove("wt"); const app = $("app"); app.replaceChildren(); document.documentElement.style.setProperty("--sheet-space", "0px");
-  try { ({ home, library, song, show, stage, watch }[view.v] || home)(app); } catch (e){ console.error(e); app.append(el("div", { class:"card" }, "Something went wrong drawing this page: " + e.message + " ", el("button", { onclick:() => go({ v:"home" }) }, "Back to shows"))); }
+function render(){ if (view.v !== "tone") ToneScreen.stop(); if (view.v !== "show" && WSEL.on) WSEL.stop(); document.body.classList.toggle("stage", view.v === "stage"); document.body.classList.toggle("wtapp", WT()); if (view.v !== "show") document.body.classList.remove("wt"); const app = $("app"); app.replaceChildren(); document.documentElement.style.setProperty("--sheet-space", "0px");
+  try { ({ home, library, song, show, stage, watch, tone }[view.v] || home)(app); } catch (e){ console.error(e); app.append(el("div", { class:"card" }, "Something went wrong drawing this page: " + e.message + " ", el("button", { onclick:() => go({ v:"home" }) }, "Back to shows"))); }
   setWake(view.v === "stage"); if (view.v !== "show") paintSel(); }
 // Back: behind ?wt a symbol alone, its place named for screen readers (navigation by symbol, declutter: Yes, Dec 15 evening)
 const back = (label, v) => WT() ? el("button", { type:"button", class:"navb", "aria-label":"Back to " + label, onclick:() => go(v) }, "‹") : el("button", { type:"button", onclick:() => go(v) }, "‹ " + label);
@@ -593,9 +596,13 @@ function homeWT(app){
     el("b", null, "Watchlist"), el("span", { class:"mut" }, plural(people.length, "name")), el("span", { style:"flex:1" }), el("span", { class:"chev", "aria-hidden":"true" }, "›"));
   // Home as portal (Dec 27): general tools one tap away, above Shows. A tool appears here only once it works.
   const tool = (icon, label, run) => el("button", { type:"button", "data-tool":icon, "aria-label":label, title:label, onclick:run }, Icons.el(icon));
-  const tools = el("div", { class:"tools", role:"group", "aria-label":"Tools" }, tool("search", "Finder", () => { location.href = "../?from=sb"; }));
+  const tools = el("div", { class:"tools", role:"group", "aria-label":"Tools" }, tool("search", "Finder", () => { location.href = "../?from=sb"; }),
+    tool("wave", "Tone generator", () => go({ v:"tone" })));
   app.append(tools, shows, door, door2, el("p", { class:"hint" }, "Everything here works with no signal; changes go to your sheet when there is one."));
 }
+function tone(app){
+  app.append(el("div", { class:"top" }, back("Set Builder", { v:"home" }), el("h1", null, "Tone generator")));
+  const box = el("div"); app.append(box); ToneScreen.mount(box); }
 /* Watchlist (release 65): names to check out later. Yours (added by hand, newest first; the sheet's Watch tab) and every writer on
    a master list song (worked out from the songs, never stored). Separate from Finder's Saved ("been there" vs "go see").
    A tap opens Finder on that name; swipe left takes out an added one. */
