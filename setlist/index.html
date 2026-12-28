@@ -170,27 +170,27 @@ body.wt.wsbar main#app{padding-bottom:calc(var(--sheet-bottom,0px) + 62px)}body.
 <dialog id="dlg" autofocus tabindex="-1"></dialog>
 <!-- ?v= is the release number, the same as the cache name in sw.js (setbuilder-vNN): a new number means new file addresses,
      so no cache can serve an old copy. Bump both on every change (lab/tests/sw_fresh.py checks they match). -->
-<script src="../nofill.js?v=88"></script>
-<script src="../watch.js?v=88"></script>
-<script src="../filter.js?v=88"></script>
-<script src="../gestures.js?v=88"></script>
-<script src="../roller.js?v=88"></script>
-<script src="../box.js?v=88"></script>
-<script src="../layout.js?v=88"></script>
-<script src="../icons.js?v=88"></script>
-<script src="../tempo.js?v=88"></script>
-<script src="../select.js?v=88"></script>
-<script src="../tone.js?v=88"></script>
-<script src="../takes.js?v=88"></script>
-<script src="../rhythm.js?v=88"></script>
-<script src="../clicks.js?v=88"></script>
-<script src="../metronome.js?v=88"></script>
-<script src="../listen.js?v=88"></script>
-<script src="../rehearse.js?v=88"></script>
-<script src="../pitch.js?v=88"></script>
-<script src="../tonegen.js?v=88"></script>
-<script src="../tonescreen.js?v=88"></script>
-<script src="../metroscreen.js?v=88"></script>
+<script src="../nofill.js?v=89"></script>
+<script src="../watch.js?v=89"></script>
+<script src="../filter.js?v=89"></script>
+<script src="../gestures.js?v=89"></script>
+<script src="../roller.js?v=89"></script>
+<script src="../box.js?v=89"></script>
+<script src="../layout.js?v=89"></script>
+<script src="../icons.js?v=89"></script>
+<script src="../tempo.js?v=89"></script>
+<script src="../select.js?v=89"></script>
+<script src="../tone.js?v=89"></script>
+<script src="../takes.js?v=89"></script>
+<script src="../rhythm.js?v=89"></script>
+<script src="../clicks.js?v=89"></script>
+<script src="../metronome.js?v=89"></script>
+<script src="../listen.js?v=89"></script>
+<script src="../rehearse.js?v=89"></script>
+<script src="../pitch.js?v=89"></script>
+<script src="../tonegen.js?v=89"></script>
+<script src="../tonescreen.js?v=89"></script>
+<script src="../metroscreen.js?v=89"></script>
 <script>
 "use strict";
 /* ======================================================================================================
@@ -558,6 +558,13 @@ function verdict(total, target, flex){ if (!target) return ["", ""]; const d = t
 
 /* ---------- views ---------- */
 let view = lsj("sb.view", { v:"home" });
+/* History entries carry d (steps since this page opened) and f (it was opened from a Finder song page), so ‹ on that song
+   can step back to the very Finder page it came from (release 89). */
+{ const push = history.pushState.bind(history), rep = history.replaceState.bind(history), tag = (st, more) => ({ ...st, d:(history.state?.d || 0) + more, f:history.state?.f || 0 });
+  history.pushState = (st, t, u) => push(tag(st, 1), t, u); history.replaceState = (st, t, u) => rep(tag(st, 0), t, u);
+  const m = location.hash.match(/^#song=(.+)$/);
+  if (m){ view = { v:"song", key:decodeURIComponent(m[1]), from:{ v:"finder" } }; lss("sb.view", view); rep({ ...view, d:0, f:1 }, "", location.pathname + location.search); } }
+const toFinder = () => history.state?.f ? history.go(-(history.state.d + 1)) : (location.href = "../?from=sb");
 function go(v){ view = v; lss("sb.view", v); pushHist(v); render(); scrollTo(0, 0); }
 /* Back: an open dialog has its own history entry, so the phone's Back button closes the dialog and stays on the page.
    Closing a dialog any other way steps back over that entry; anything that wants a new entry meanwhile waits for it. */
@@ -853,7 +860,7 @@ function song(app){
   const sicon = (url, what) => s.mbid ? el("a", { class:"sicon", href:url, target:"_blank", rel:"noopener", "aria-label":what, title:what }, Icons.el("search")) : null;
   const lfld = (labelNode, node, link) => el("div", null, el("div", { class:"lrow" }, el("label", null, labelNode), link), node);
   const ytUrl = "https://www.youtube.com/results?search_query=" + encodeURIComponent(s.title + " " + s.writers), lyUrl = "https://genius.com/search?q=" + encodeURIComponent(s.title);
-  app.append(el("div", { class:"top" }, back(view.from && view.from.v === "show" ? (WT() ? "Work Bench" : "Show") : view.from && view.from.v === "watch" ? "Watchlist" : WT() ? "Song List" : "Songs", view.from || { v:"library" }), el("h1", { style:"flex:1" }, s.title),
+  app.append(el("div", { class:"top" }, view.from && view.from.v === "finder" ? el("button", { type:"button", class:"navb", "aria-label":"Back to Finder", onclick:toFinder }, "‹") : back(view.from && view.from.v === "show" ? (WT() ? "Work Bench" : "Show") : view.from && view.from.v === "watch" ? "Watchlist" : WT() ? "Song List" : "Songs", view.from || { v:"library" }), el("h1", { style:"flex:1" }, s.title),
       WT() ? el("button", { type:"button", class:"navb", "aria-label":"Rehearse this song", title:"Rehearse", onclick:() => go({ v:"stage", solo:s.key, from:view }) }, Icons.el("timer")) : null),
     // the shows this song is in, beside the writers, opening the same list as on Song List (Dec 16, Yes #2; behind ?wt)
     el("div", { class:"card" }, WT() && usedBtn(s) ? el("p", { class:"mut", style:"margin:0 0 10px", "data-inshows":"" }, ...(s.writers ? [...nameLinks(s), " · "] : []), usedBtn(s))

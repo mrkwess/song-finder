@@ -30,7 +30,7 @@ label{font-size:14px}fieldset{border:0;padding:0;margin:0 0 10px;display:flex;ga
 .albnav{display:flex;gap:6px 10px;align-items:center;flex-wrap:wrap;margin:4px 0 8px}.albnav[hidden]{display:none}.albnav button{margin:0;padding:6px 10px;font-size:15px;max-width:42%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.albnav button:disabled{opacity:.35}.albnav small{color:var(--mut)}#navbar{display:flex;gap:8px;margin-bottom:-6px}#navbar[hidden]{display:none}#navbar button{margin:0;padding:8px 14px;font-size:15px}#navbar button:disabled{opacity:.35}
 #sheeturl{width:100%;font:inherit;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--s);color:var(--ink)}#sheetset button{margin:0 6px 0 0;padding:8px 14px;font-size:15px}
 .keep{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin:6px 0 4px}.keep button{margin:0;padding:9px 18px;font-size:16px;border-radius:999px;border:1px solid var(--acc);color:var(--acc);background:var(--s);font-weight:600}
-.keep button.kept{background:var(--soft);border-color:var(--soft)}.keep small{color:var(--mut);font-size:13px}
+.keep button.kept{background:var(--soft);border-color:var(--soft)}.keep small{color:var(--mut);font-size:13px}.keep .sbsong{color:var(--acc);width:100%}
 .srow{display:flex;align-items:stretch;border-top:1px solid var(--line)}.srow .row{border-top:0;flex:1;min-width:0}
 .kt{flex:none;width:48px;margin:0;padding:0;border:0;border-left:1px solid var(--line);border-radius:0;background:none;color:var(--acc);font-size:20px;font-weight:600}
 .kt.kept{background:var(--soft)}.kt:disabled{color:var(--line)}
@@ -93,12 +93,12 @@ body.fromsb .apps{display:none}.navb[hidden]{display:none}.apps{display:flex;gap
 <div id="plist"></div><div class="pfoot"><button id="padd" class="mainb" type="button" disabled>Add to sheet</button><button id="prem" type="button" disabled>Remove</button><span id="pmsg" class="mut" role="status"></span></div></section>
 <div id="kbar" hidden role="status"><span id="ktext"></span><span id="kbtns"></span></div>
 <script>if (new URLSearchParams(location.search).get("from") === "sb"){ document.body.classList.add("fromsb"); document.getElementById("sbback").hidden = false; }</script>
-<script src="icons.js?v=88"></script>
+<script src="icons.js?v=89"></script>
 <script>{ const h = document.getElementById("sbhome"); h.hidden = false; h.style.marginLeft = "auto"; h.append(Icons.el("home"));
   h.addEventListener("click", () => { try { localStorage.setItem("sb.view", JSON.stringify({ v:"home" })); } catch {} }); }</script>
-<script src="nofill.js?v=88"></script>
-<script src="filter.js?v=88"></script>
-<script src="watch.js?v=88"></script>
+<script src="nofill.js?v=89"></script>
+<script src="filter.js?v=89"></script>
+<script src="watch.js?v=89"></script>
 <script>
 "use strict";
 // The search box takes the cursor by itself only with a mouse or trackpad. On a phone the keyboard waits for a tap on the box,
@@ -916,7 +916,9 @@ addEventListener("online", flush); setInterval(() => { if (queue.length) flush()
 // One Keep button. keys: every ID that means "this song" (local position, MusicBrainz ID).
 function keepBtn(song){
   const w = el("div"), b = el("button"), note = el("small"); w.className = "keep"; b.type = "button"; w.append(b, note);
-  const k = { song, w, b, note }; keepButtons.add(k);
+  // "Song details ›" (release 89): a kept song that Set Builder has on this phone links to its page there
+  const det = el("a", "Song details ›"); det.className = "sbsong"; det.hidden = true; w.append(det);
+  const k = { song, w, b, note, det }; keepButtons.add(k);
   b.addEventListener("click", () => {
     if (!sheetUrl && !shownKept(song)){ pendingKeep = song; showSheetSetup(); return; }
     toggleKeep(song);
@@ -930,8 +932,11 @@ function paintKeep(){
   for (const a of [...allBars]){ if (!a.bar.isConnected && a.shown){ allBars.delete(a); continue; } if (a.bar.isConnected) a.shown = true; a.paint(); }
   const n = queue.length; if (sheetUrl && n) sheetInfo(`${n} song${n === 1 ? "" : "s"} waiting to send to your sheet.`);
 }
+// the set builder's name for a kept song, from its copy on this phone ("" until it has synced that song)
+function sbKey(song){ const ids = new Set([...song.keys, song.mbid].filter(Boolean)); const r = (lsj("sb.db", {}).songs || []).find(x => ids.has(x.key) || ids.has(x.id) || ids.has(x.mbid)); return r ? r.key : ""; }
 function paintOne(k){ if (k.w.isConnected) k.shown = true;
     const on = shownKept(k.song), soon = isPending(k.song), waiting = !soon && on && queue.some(it => k.song.keys.includes(it.id) || (it.mbid && k.song.keys.includes(it.mbid)) || (it.i != null && k.song.i === it.i));
+    const mine = on ? sbKey(k.song) : ""; k.det.hidden = !mine; if (mine) k.det.href = "setlist/?wt#song=" + encodeURIComponent(mine);
     k.b.textContent = on ? "Kept ✓" : "Keep"; k.b.className = on ? "kept" : ""; k.b.setAttribute("aria-pressed", String(on));
     k.note.textContent = soon ? (on ? "Keeping in a moment. Tap again to cancel." : "Removing in a moment. Tap again to cancel.") : waiting ? (keepError ? "Waiting to send: " + keepError + ". It'll try again." : navigator.onLine ? "Sending…" : "Waiting for a signal to send.") : on ? "In your sheet. Tap to remove it." : ""; k.note.className = waiting && keepError ? "bad" : "";
 }
