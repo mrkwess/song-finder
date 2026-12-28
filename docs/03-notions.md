@@ -1041,3 +1041,9 @@ From the column picker (roller.js as a wheel), pickers everywhere behind `?wt`, 
 - **Came from:** Dec 27: the metronome screen shipped without grouping and pulse (decided Dec 23), and tone and metronome stopped on leaving; neither was asked, and the list of what it lacked left grouping and pulse out.
 - **Test:** Before building, list what will be left out and each behaviour not specified, and ask.
 - **Pass if:** Yes finds no missing part or behaviour he wasn't asked about.
+
+### 143. A way back returns to the page that was left, in the state it was left
+- **Notion:** ‹ from a page reached across apps steps back through history to the very page it came from; a plain link to the other app lands on its front instead. Carry the depth in the history entry, so detours and a reload don't break it.
+- **Came from:** Dec 27: Finder's song page → Song Details. A link back to Finder would have lost the song page.
+- **Test:** Go there and back three ways: straight, after a detour inside, after a reload.
+- **Pass if:** All three land on the page that was left.
