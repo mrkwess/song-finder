@@ -44,6 +44,8 @@ Layering order is always: profile, then page tweaks, then stored overrides (`ges
 
 `rhythm.js` (Dec 23) is pure: `Rhythm.cycle(meter, grouping, pulse)` returns one cycle of clicks (length in beats, level 3 / 2 / 1) for `metronome.js` to play; `options(meter)` and `pulses(meter, grouping)` say what a picker can offer. No profile, no page of its own; engine test `lab/tests/rhythm_engine.py`.
 
+`tuner.js` (Dec 28) hears a held note: `Tuner.detect(samples, sampleRate)` gives hertz (YIN), `Tuner.mic()` feeds it from the microphone. No profile; used by `lab/tuner.html` only; test `lab/tests/tuner_engine.py`. Its microphone plumbing repeats `listen.js`'s: share it when the tuner goes into the app.
+
 `pitch.js` (Dec 24) is pure: `Pitch.hz({note, octave, a4, temperament, root})`, `nearest(hz, a4)`, `partial(hz, n)`; a temperament is one line in its table (12 cent offsets from equal). `tonegen.js` (Dec 24) is a steady test tone in hertz: source, filter, volume. Neither has a profile or is used by the app; both are used by `lab/tone.html`. Kept apart from `tone.js` (the pitch pipe) so the app is untouched. Engine test for both: `lab/tests/tonegen_engine.py`.
 
 `tempo.js` (Dec 17) is the estimator that turns beats into a tempo: `Tempo.estimator({reset, keep})`, `hit(ms?)` returns a bpm or null. One use so far (the tap button in `lab/stage.html`); Song details still has its own inline copy, which moves onto it as a separate commit with its own test, and mic onsets feed `hit(ms)` later. Engine test `lab/tests/tempo_engine.py`; no test page, no profile (rule 7).
