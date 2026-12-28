@@ -1047,3 +1047,27 @@ From the column picker (roller.js as a wheel), pickers everywhere behind `?wt`, 
 - **Came from:** Dec 27: Finder's song page → Song Details. A link back to Finder would have lost the song page.
 - **Test:** Go there and back three ways: straight, after a detour inside, after a reload.
 - **Pass if:** All three land on the page that was left.
+
+### 144. A second method for part of a range is tested at the hand-over with every signal shape
+- **Notion:** When one method takes over from another above some point, run every kind of input across the joint, not only the inputs that motivated the new method.
+- **Came from:** Dec 28: the tuner's high-pitch path read a B5 with strong overtones an octave up. Only the older weak-fundamental tests caught it.
+- **Test:** List the existing signal shapes; run each just below and just above the hand-over.
+- **Pass if:** No shape reads differently because of which method took it.
+
+### 145. Confirm a deliberate break landed before trusting the result
+- **Notion:** Notion 60's break is checked (diff or grep) before the test is run. A break that changed nothing looks like a test that can't fail, or passes unnoticed as "seen".
+- **Came from:** Dec 28: a sed matched nothing and "all pass" came back on unbroken code.
+- **Test:** After breaking, show the diff; then run.
+- **Pass if:** Every "seen to fail" claim has a non-empty diff behind it.
+
+### 146. Before blaming a change for a failing timing test, run the old code several times
+- **Notion:** A real-time check that fails once is run repeatedly on the commit before, from a second worktree, before anything is changed.
+- **Came from:** Dec 28: `listen_mic.py`'s 500 ms gap check failed after the mic refactor; the old code failed it 2 times in 12.
+- **Test:** Same test, old code, a dozen runs.
+- **Pass if:** A flake is named as one, with a count, and nothing is "fixed" to chase it.
+
+### 147. A control on a try-out page says what it changes, or Claude settles it
+- **Notion:** Yes judges by trying. A setting whose effect isn't visible in its name goes unused; say what it does beside it, or pick the value.
+- **Came from:** Dec 28: the tuner test page's window-length choice; "not sure what window really did anyway". No Measure results came back.
+- **Test:** For each control, can he tell what to expect before touching it?
+- **Pass if:** No setting comes back as unexplained.
