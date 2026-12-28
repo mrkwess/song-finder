@@ -15,7 +15,7 @@
  *   const m = Tuner.mic({ size:8192, every:60, onRead:r => {}, onEnd:reason => {} });
  *   m.start();   // inside a tap; resolves true / false.   m.stop();   m.running;   m.size = 4096;   (longer hears lower, answers slower)
  *
- * The microphone plumbing repeats listen.js's mic(). When the tuner goes into the app, move that into one shared opener.
+ * The microphone itself is opened and let go by mic.js (load it before start()).
  */
 (function () {
   "use strict";
@@ -77,36 +77,21 @@
 
   function mic(o) {
     o = o || {};
-    let run = null, size = o.size || 8192;
-    function end(why) {
-      const r = run; if (!r) return; run = null;
-      clearInterval(r.timer);
-      try { if (r.src) r.src.disconnect(); } catch (e) {}
-      try { if (r.stream) r.stream.getTracks().forEach(t => t.stop()); } catch (e) {}
-      try { if (r.ctx.close) r.ctx.close(); } catch (e) {}
-      if (o.onEnd) o.onEnd(why);
-    }
-    async function start() {
-      if (run) return true;
-      const AC = window.AudioContext || window.webkitAudioContext, md = navigator.mediaDevices;
-      if (!AC || !md || !md.getUserMedia) { if (o.onEnd) o.onEnd("unsupported"); return false; }
-      const r = run = { ctx:new AC() };
-      if (r.ctx.state === "suspended") r.ctx.resume();
-      try { r.stream = await md.getUserMedia({ audio:{ echoCancellation:false, noiseSuppression:false, autoGainControl:false } }); }
-      catch (e) { if (run === r) end("denied"); return false; }
-      if (run !== r) { r.stream.getTracks().forEach(t => t.stop()); return false; }
-      r.src = r.ctx.createMediaStreamSource(r.stream);
-      r.an = r.ctx.createAnalyser(); r.an.fftSize = size; r.src.connect(r.an);
-      r.timer = setInterval(() => {
-        if (r.an.fftSize !== size) r.an.fftSize = size;
-        const buf = new Float32Array(size); r.an.getFloatTimeDomainData(buf);
-        const t0 = performance.now(), res = detect(buf, r.ctx.sampleRate, o);
-        res.ms = performance.now() - t0; res.sampleRate = r.ctx.sampleRate;
+    let size = o.size || 8192;
+    const m = Mic.open({ onEnd:o.onEnd, connect(ctx, source) {
+      const an = ctx.createAnalyser(); an.fftSize = size; source.connect(an);
+      const timer = setInterval(() => {
+        if (ctx.state !== "running") return;
+        if (an.fftSize !== size) an.fftSize = size;
+        const buf = new Float32Array(size); an.getFloatTimeDomainData(buf);
+        const t0 = performance.now(), res = detect(buf, ctx.sampleRate, o);
+        res.ms = performance.now() - t0; res.sampleRate = ctx.sampleRate;
         if (o.onRead) o.onRead(res);
       }, o.every || 60);
-      return true;
-    }
-    return { start, stop() { end("stopped"); }, get running() { return run !== null; }, get size() { return size; }, set size(v) { size = v; } };
+      return () => clearInterval(timer);
+    } });
+    return { start:() => m.start(), stop() { m.stop(); }, resume:() => m.resume(), get running() { return m.running; }, get state() { return m.state; },
+      get size() { return size; }, set size(v) { size = v; } };
   }
   window.Tuner = { detect, instruments, target, mic };
 })();

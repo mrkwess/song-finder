@@ -18,6 +18,7 @@
  * matter to a tempo, so the microphone's fixed delay cancels. Echo cancelling, noise suppression and auto-gain are asked off: they
  * blunt a sharp hit. The mic is held only while listening and let go at the end. It is routed through a muted gain so it can't feed back.
  * ScriptProcessor, not AudioWorklet: it needs no second file and works everywhere today; the sample count makes its timing safe.
+ * The microphone itself is opened and let go by mic.js (load it first).
  * Not here: beat tracking in music (a band playing), starting a take from a count-off.
  */
 (function () {
@@ -51,37 +52,19 @@
   const mic = function (o) {
     o = o || {};
     const IDLE = o.idle ?? 3500, WAIT = o.wait ?? 8000;
-    let run = null;
-    function end(why) {
-      const r = run; if (!r) return; run = null;
-      try { if (r.proc) { r.proc.onaudioprocess = null; r.proc.disconnect(); } if (r.src) r.src.disconnect(); if (r.mute) r.mute.disconnect(); } catch (e) {}
-      try { if (r.stream) r.stream.getTracks().forEach(t => t.stop()); } catch (e) {}
-      try { if (r.ctx && r.ctx.close) r.ctx.close(); } catch (e) {}
-      if (o.onEnd) o.onEnd(why);
-    }
-    async function start() {
-      if (run) return true;
-      const AC = o.AudioContext || window.AudioContext || window.webkitAudioContext;
-      const gum = o.getUserMedia || (navigator.mediaDevices && navigator.mediaDevices.getUserMedia ? c => navigator.mediaDevices.getUserMedia(c) : null);
-      if (!AC || !gum) { if (o.onEnd) o.onEnd("unsupported"); return false; }
-      const r = run = { ctx:new AC() };                                          // made now, inside the tap; claimed before the first wait so a second press does nothing
-      if (r.ctx.state === "suspended" && r.ctx.resume) r.ctx.resume();
-      try { r.stream = await gum({ audio:{ echoCancellation:false, noiseSuppression:false, autoGainControl:false } }); }
-      catch (e) { if (run === r) end("denied"); return false; }
-      if (run !== r) { r.stream.getTracks().forEach(t => t.stop()); return false; }   // stopped while waiting for permission
-      const det = detector({ sampleRate:r.ctx.sampleRate, rise:o.rise, floor:o.floor, gap:o.gap, warm:o.warm });
-      r.src = r.ctx.createMediaStreamSource(r.stream); r.proc = r.ctx.createScriptProcessor(512, 1, 1);
-      r.mute = r.ctx.createGain(); r.mute.gain.value = 0;
-      r.src.connect(r.proc); r.proc.connect(r.mute); r.mute.connect(r.ctx.destination);
-      let lastHit = null;
-      r.proc.onaudioprocess = e => {
-        if (run !== r) return;
-        for (const ms of det.push(e.inputBuffer.getChannelData(0))) { lastHit = ms; if (o.onHit) o.onHit(ms); if (run !== r) return; }
-        if (det.timeMs - (lastHit ?? 0) > (lastHit == null ? WAIT : IDLE)) end("idle");
+    const m = Mic.open({ AudioContext:o.AudioContext, getUserMedia:o.getUserMedia, onEnd:o.onEnd, connect(ctx, source) {
+      const det = detector({ sampleRate:ctx.sampleRate, rise:o.rise, floor:o.floor, gap:o.gap, warm:o.warm });
+      const proc = ctx.createScriptProcessor(512, 1, 1), mute = ctx.createGain(); mute.gain.value = 0;
+      source.connect(proc); proc.connect(mute); mute.connect(ctx.destination);
+      let lastHit = null, on = true;
+      proc.onaudioprocess = e => {
+        if (!on) return;
+        for (const ms of det.push(e.inputBuffer.getChannelData(0))) { lastHit = ms; if (o.onHit) o.onHit(ms); if (!on) return; }
+        if (det.timeMs - (lastHit ?? 0) > (lastHit == null ? WAIT : IDLE)) m.stop("idle");
       };
-      return true;
-    }
-    return { start, stop() { end("stopped"); }, get running() { return run !== null; } };
+      return () => { on = false; proc.onaudioprocess = null; proc.disconnect(); mute.disconnect(); };
+    } });
+    return { start:() => m.start(), stop() { m.stop(); }, get running() { return m.running; } };
   };
   window.Listen = { detector, mic };
 })();

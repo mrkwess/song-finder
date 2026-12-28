@@ -33,7 +33,7 @@ async def main():
     b = await p.chromium.launch(args=["--use-fake-ui-for-media-stream"])
     ctx = await b.new_context(); pg = await ctx.new_page(); errs = []; pg.on("pageerror", lambda e: errs.append(str(e)))
     await pg.goto("data:text/html,<html><body></body></html>")
-    await pg.add_script_tag(path=str(ROOT / "listen.js")); await pg.evaluate(FAKE); ev = pg.evaluate
+    await pg.add_script_tag(path=str(ROOT / "mic.js")); await pg.add_script_tag(path=str(ROOT / "listen.js")); await pg.evaluate(FAKE); ev = pg.evaluate
 
     # 1. wiring and what is asked of the microphone
     await ev("window.M = mk(); 0"); r = await ev("M.start()")
@@ -95,7 +95,7 @@ async def main():
         b2 = await p2.chromium.launch(args=["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream", f"--use-file-for-fake-audio-capture={wav}"])
         c2 = await b2.new_context(permissions=["microphone"]); pg2 = await c2.new_page(); errs2 = []; pg2.on("pageerror", lambda e: errs2.append(str(e)))
         await pg2.route("http://localhost/**", lambda r: r.fulfill(body="<html><body></body></html>", content_type="text/html"))   # localhost counts as a secure page, which getUserMedia needs
-        await pg2.goto("http://localhost/"); await pg2.add_script_tag(path=str(ROOT / "listen.js")); await pg2.add_script_tag(path=str(ROOT / "tempo.js"))
+        await pg2.goto("http://localhost/"); await pg2.add_script_tag(path=str(ROOT / "mic.js")); await pg2.add_script_tag(path=str(ROOT / "listen.js")); await pg2.add_script_tag(path=str(ROOT / "tempo.js"))
         res = await pg2.evaluate("""(async () => { const e = Tempo.estimator(), hits = [], bpms = []; const m = Listen.mic({ onHit: ms => { hits.push(ms); bpms.push(e.hit(ms)); }, onEnd: w => (window.END = w) });
           const ok = await m.start(); await new Promise(r => setTimeout(r, 3300)); const n = hits.length, still = m.running; m.stop(); return { ok, n, hits, last: bpms.filter(x => x).at(-1), still, end: window.END }; })()""")
         check("real fake-microphone stream: it started and heard the clip", res["ok"] is True and res["n"] >= 5, str(res["n"]))
