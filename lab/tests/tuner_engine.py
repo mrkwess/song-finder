@@ -12,7 +12,7 @@ window.off = (f, sr, n, amps, noise) => { const d = Tuner.detect(tone(f, sr, n, 
 async def main():
   async with async_playwright() as p:
     b = await p.chromium.launch(); pg = await b.new_page(); errs = []; pg.on("pageerror", lambda e: errs.append(str(e)))
-    await pg.goto("data:text/html,<body></body>"); await pg.add_script_tag(path=str(ROOT / "tuner.js")); await pg.evaluate(SYN)
+    await pg.goto("data:text/html,<body></body>"); await pg.add_script_tag(path=str(ROOT / "spectrum.js")); await pg.add_script_tag(path=str(ROOT / "tuner.js")); await pg.evaluate(SYN)
     cases = {"sine": [0.3], "string": [0.3, 0.2, 0.15, 0.1], "weak fundamental": [0.02, 0.3, 0.2, 0.1], "no fundamental": [0, 0.3, 0.2, 0.1]}
     for sr in (44100, 48000):
         for f in (30.87, 41.2, 82.41, 110, 196, 329.63, 440, 987.77, 1760):
@@ -22,6 +22,18 @@ async def main():
                     check(f"{f} Hz {label} at {sr} within 2 cents", c is not None and abs(c) < 2, str(c))
     for label, args in (("silence", [100, 48000, 8192, [0], 0]), ("noise", [100, 48000, 8192, [0], 0.5]), ("faint hum", [60, 48000, 8192, [0.002], 0])):
         c = await pg.evaluate("a => off(...a)", args); check(f"{label} reads as nothing", c is None, str(c))
+    for sr in (44100, 48000):
+      for f in (2093, 2500, 4186, 7902, 12543, 16000, 19000):
+        c = await pg.evaluate("a => off(...a)", [f, sr, 8192, [0.3], 0.01]); check(f"{f} Hz at {sr} within 2 cents", c is not None and abs(c) < 2, str(c))
+    T = lambda hz, i, lock=None: pg.evaluate("a => Tuner.target(...a)", [hz, i, lock])
+    t = await T(84, "guitar"); check("guitar: 84 Hz is the low E, sharp", t["string"] == 0 and t["note"] == 40 and 30 < t["cents"] < 36, str(t))
+    t = await T(246.94, "guitar"); check("guitar: B3 is string 5", t["string"] == 4 and abs(t["cents"]) < 1, str(t))
+    check("guitar: a bass note and a high note are ignored", await T(41.2, "guitar") is None and await T(880, "guitar") is None)
+    check("guitar: locked on A, the low E (5 semitones off) is ignored", await T(82.41, "guitar", 1) is None)
+    t = await T(98, "guitar", 1); check("guitar: locked on A, G2 reads 2 semitones flat of A", t["note"] == 45 and -202 < t["cents"] < -198, str(t))
+    t = await T(30.87, "bass5"); check("5-string: low B", t["string"] == 0 and abs(t["cents"]) < 1, str(t))
+    check("4-string ignores low B", await T(30.87, "bass4") is None)
+    check("chromatic stops at 2000 Hz, full range goes on", await T(5000, "chromatic") is None and (await T(5000, "full"))["note"] == 111)
     await b.close()
     sr = 48000; rnd = random.Random(1)
     wav = pathlib.Path(tempfile.mkdtemp()) / "e.wav"
@@ -39,7 +51,13 @@ async def main():
     note = await pg.inner_text("#note"); check("page shows E2", note == "E2", note)
     await pg.click("#meas"); await pg.wait_for_timeout(5300); log = await pg.inner_text("#log")
     check("Measure logs a line for E2 with no other notes", "Medium: E2" in log and "other notes 0" in log, log)
-    print(log.strip()); await pg.screenshot(path="/tmp/tuner.png")
+    await pg.select_option("#inst", "guitar"); await pg.wait_for_timeout(800)
+    check("guitar: six strings, E marked as heard, in tune", await pg.locator("#strings button").count() == 6 and await pg.locator("#strings button.heard").inner_text() == "E2" and await pg.inner_text("#turn") == "In tune", await pg.inner_text("#turn"))
+    await pg.screenshot(path="/tmp/tuner.png")
+    await pg.click("#strings button >> nth=1"); await pg.wait_for_timeout(800); check("locked on A, an E shows nothing", await pg.inner_text("#note") == "–", await pg.inner_text("#note"))
+    await pg.click("#strings button >> nth=1"); await pg.wait_for_timeout(800); check("tapped again: back to nearest", await pg.inner_text("#note") == "E2")
+    await pg.select_option("#inst", "bass4"); await pg.wait_for_timeout(800); check("4-string bass: E2 is high against D2", await pg.inner_text("#note") == "D2" and "down" in await pg.inner_text("#turn"), await pg.inner_text("#note"))
+    print(log.strip())
     await pg.click("#go"); check("Stop lets the mic go", await pg.inner_text("#go") == "Start" and await pg.is_disabled("#meas"))
     check("no page errors", not errs, "; ".join(errs)); await b.close()
   print("FAILED: " + ", ".join(fails) if fails else "all pass"); raise SystemExit(1 if fails else 0)
