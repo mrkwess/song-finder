@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Level meter test</title><style>
+:root{--bg:#f4f5f2;--s:#fff;--ink:#1d2421;--mut:#5d6a64;--line:#d9dfdb;--acc:#1f6f6b}
+@media(prefers-color-scheme:dark){:root{--bg:#141917;--s:#1c2320;--ink:#e6ece9;--mut:#9aa8a1;--line:#2e3833;--acc:#5fb3ad;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,sans-serif;padding:0 12px 24px;max-width:560px;margin-inline:auto}
+button,select{font:inherit;color:var(--ink);background:var(--s);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px;max-width:100%}
+.row{display:flex;gap:8px;justify-content:center;margin-top:10px;flex-wrap:wrap}
+#live,.help{color:var(--mut);font-size:14px;text-align:center;margin-top:8px;min-height:1.4em}
+#log{white-space:pre-wrap;font:13px/1.5 ui-monospace,monospace;margin-top:12px;overflow-wrap:anywhere}
+</style></head><body>
+<div id="screen"></div>
+<div class="row"><button id="go" type="button">Start</button><button id="reset" type="button">Reset</button><button id="w" type="button">dBA</button><button id="cal" type="button" disabled>Calibrate</button></div>
+<div class="row"><select id="line" aria-label="Dashed line"><option value="overall">Line: overall average</option><option value="bands">Line: average of the bands</option></select>
+<select id="src" aria-label="Sound source" hidden></select></div>
+<div id="live"></div>
+<div class="row"><button id="test" type="button" disabled>Gain test, 20 s</button><button id="copy" type="button" hidden>Copy results</button></div>
+<div class="help">Gain test: play a steady sound from another device. When told, clap hard near the phone for 3 seconds, then stay quiet. The steady sound should read the same before and after.</div>
+<div id="log"></div>
+<script src="../spectrum.js?v=1"></script><script src="../mic.js?v=1"></script><script src="../meter.js?v=1"></script><script src="../meterscreen.js?v=1"></script>
+<script>
+const $ = id => document.getElementById(id), KEY = "meter-offsets";
+const saved = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } };
+let mic = null, source = null, test = null, recent = [];
+const scr = MeterScreen.mount($("screen"), {});
+const median = a => { const s = [...a].sort((x, y) => x - y); return s.length ? s[s.length >> 1] : NaN; };
+const mean = a => 10 * Math.log10(a.reduce((s, d) => s + 10 ** (d / 10), 0) / a.length);
+const say = t => $("live").textContent = t;
+
+async function start(id) {
+  if (mic) { const old = mic; mic = null; old.stop(); }
+  recent = []; scr.reset();
+  const m = mic = Meter.mic({ deviceId:id, onRead, onSource:async s => {
+      source = s; const o = saved()[s.label]; scr.offset = o == null ? null : o;       // calibration belongs to the source
+      const L = await Meter.sources(); $("src").hidden = L.length < 2;
+      $("src").replaceChildren(...L.map(d => new Option(d.label, d.id, false, d.id === s.id || d.label === s.label)));
+    }, onEnd:why => { if (mic !== m) return; mic = null; ended(why); } });
+  $("go").textContent = "Stop";
+  if (await m.start()) $("test").disabled = $("cal").disabled = false;
+}
+function ended(why) {
+  $("go").textContent = "Start"; $("test").disabled = $("cal").disabled = true; test = null; $("test").textContent = "Gain test, 20 s";
+  say({ denied:"Microphone refused", unsupported:"No microphone support", ended:"The source was disconnected" }[why] || "");
+}
+function onRead(r) {
+  scr.feed(r); recent.push(r); if (recent.length > 30) recent.shift();
+  if (!test) return say(`${source.label} · ${Math.round(r.sampleRate / 1000)} kHz · ${r.ms.toFixed(1)} ms per read`);
+  const s = (performance.now() - test.t0) / 1000;
+  test.all.push([s, r]);
+  say(s < 8 ? `Steady sound only… ${Math.ceil(8 - s)}` : s < 11 ? "CLAP HARD NOW" : s < 20 ? `Quiet, steady sound only… ${Math.ceil(20 - s)}` : "");
+  if (s >= 20) finish();
+}
+function finish() {
+  const at = (a, b) => median(test.all.filter(([s]) => s >= a && s < b).map(([, r]) => r.Z)), st = source.settings, f = d => d.toFixed(1);
+  const before = at(4, 8), after = at(12, 14), end = at(18, 20), top = Math.max(...test.all.map(([, r]) => r.spike)), claps = Math.max(...test.all.filter(([s]) => s >= 8 && s < 12).map(([, r]) => r.spike));
+  const dip = after - before, drift = at(6, 8) - at(1, 3);
+  const verdict = !(claps > before + 15) ? "claps too quiet to tell: try again" : Math.abs(dip) <= 2 && Math.abs(end - before) <= 2 && Math.abs(drift) <= 2 ? "steady: gain looks fixed" : "MOVED: gain may be changing by itself, or the sound wasn't steady";
+  $("log").textContent += `${verdict}\n before ${f(before)} · just after claps ${f(after)} · end ${f(end)} · first 8 s drift ${f(drift)}\n loudest spike ${f(top)} · reads at the ceiling ${test.all.filter(([, r]) => r.clipped).length} of ${test.all.length}\n ${source.label} · auto gain ${st.autoGainControl} · noise suppression ${st.noiseSuppression} · echo cancel ${st.echoCancellation} · ${test.all[0][1].sampleRate} Hz · ${f(median(test.all.map(([, r]) => r.ms)))} ms per read\n per second: ${Array.from({ length:20 }, (_, i) => Math.round(at(i, i + 1))).join(" ")}\n\n`;
+  test = null; $("test").textContent = "Gain test, 20 s"; $("copy").hidden = false;
+}
+$("go").onclick = () => mic ? mic.stop() : start($("src").value || undefined);
+$("reset").onclick = () => scr.reset();
+$("w").onclick = () => { scr.weighting = scr.weighting === "A" ? "C" : "A"; $("w").textContent = "dB" + scr.weighting; };
+$("line").onchange = () => scr.line = $("line").value;
+$("src").onchange = () => { if (mic) start($("src").value); };
+$("test").onclick = () => { if (test || !mic) return; test = { t0:performance.now(), all:[] }; $("test").textContent = "Testing…"; };
+$("cal").onclick = () => {
+  if (!recent.length) return;
+  const now = mean(recent.map(r => r[scr.weighting])), label = source.label;            // the last two seconds, taken before the question
+  const v = prompt(`What does the other meter read, in dB${scr.weighting}? Leave empty to clear.`); if (v === null) return;
+  const all = saved(), n = parseFloat(v.replace(",", "."));
+  if (v.trim() === "") delete all[label]; else if (n > 0 && n < 160) all[label] = n - now; else return say("That isn't a dB reading");
+  try { localStorage.setItem(KEY, JSON.stringify(all)); } catch (e) {}
+  scr.offset = all[label] == null ? null : all[label];
+};
+$("copy").onclick = async () => { try { await navigator.clipboard.writeText($("log").textContent.trim()); $("copy").textContent = "Copied"; setTimeout(() => $("copy").textContent = "Copy results", 1500); } catch (e) { say("Copy refused: select the text instead"); } };
+</script></body></html>
