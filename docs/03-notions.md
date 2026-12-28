@@ -1035,3 +1035,9 @@ From the column picker (roller.js as a wheel), pickers everywhere behind `?wt`, 
 - **Came from:** Dec 27: a "page per song" and a home for charts were proposed, and Yes agreed, before the code was read. Song Details already had both, and the Song List view is already called `library`.
 - **Test:** At the first design reply, list what already exists for each noun.
 - **Pass if:** No agreed proposal is later withdrawn because the app already had it.
+
+### 142. Ask before a cut or a behaviour choice; check it against what was already decided
+- **Notion:** "Go" covers what was agreed. Leaving a part out, or choosing how something behaves, is put to Yes before the build, after reading what was already decided about it.
+- **Came from:** Dec 27: the metronome screen shipped without grouping and pulse (decided Dec 23), and tone and metronome stopped on leaving; neither was asked, and the list of what it lacked left grouping and pulse out.
+- **Test:** Before building, list what will be left out and each behaviour not specified, and ask.
+- **Pass if:** Yes finds no missing part or behaviour he wasn't asked about.
