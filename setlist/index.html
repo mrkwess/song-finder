@@ -170,27 +170,27 @@ body.wt.wsbar main#app{padding-bottom:calc(var(--sheet-bottom,0px) + 62px)}body.
 <dialog id="dlg" autofocus tabindex="-1"></dialog>
 <!-- ?v= is the release number, the same as the cache name in sw.js (setbuilder-vNN): a new number means new file addresses,
      so no cache can serve an old copy. Bump both on every change (lab/tests/sw_fresh.py checks they match). -->
-<script src="../nofill.js?v=87"></script>
-<script src="../watch.js?v=87"></script>
-<script src="../filter.js?v=87"></script>
-<script src="../gestures.js?v=87"></script>
-<script src="../roller.js?v=87"></script>
-<script src="../box.js?v=87"></script>
-<script src="../layout.js?v=87"></script>
-<script src="../icons.js?v=87"></script>
-<script src="../tempo.js?v=87"></script>
-<script src="../select.js?v=87"></script>
-<script src="../tone.js?v=87"></script>
-<script src="../takes.js?v=87"></script>
-<script src="../rhythm.js?v=87"></script>
-<script src="../clicks.js?v=87"></script>
-<script src="../metronome.js?v=87"></script>
-<script src="../listen.js?v=87"></script>
-<script src="../rehearse.js?v=87"></script>
-<script src="../pitch.js?v=87"></script>
-<script src="../tonegen.js?v=87"></script>
-<script src="../tonescreen.js?v=87"></script>
-<script src="../metroscreen.js?v=87"></script>
+<script src="../nofill.js?v=88"></script>
+<script src="../watch.js?v=88"></script>
+<script src="../filter.js?v=88"></script>
+<script src="../gestures.js?v=88"></script>
+<script src="../roller.js?v=88"></script>
+<script src="../box.js?v=88"></script>
+<script src="../layout.js?v=88"></script>
+<script src="../icons.js?v=88"></script>
+<script src="../tempo.js?v=88"></script>
+<script src="../select.js?v=88"></script>
+<script src="../tone.js?v=88"></script>
+<script src="../takes.js?v=88"></script>
+<script src="../rhythm.js?v=88"></script>
+<script src="../clicks.js?v=88"></script>
+<script src="../metronome.js?v=88"></script>
+<script src="../listen.js?v=88"></script>
+<script src="../rehearse.js?v=88"></script>
+<script src="../pitch.js?v=88"></script>
+<script src="../tonegen.js?v=88"></script>
+<script src="../tonescreen.js?v=88"></script>
+<script src="../metroscreen.js?v=88"></script>
 <script>
 "use strict";
 /* ======================================================================================================
@@ -647,15 +647,23 @@ function watch(app){
   const add = () => { const name = q.value.trim().replace(/\s+/g, " "); if (!name) return;
     if ((DB.Watch || []).some(r => watchKey(r.Name) === watchKey(name))) return toast(name + " is already on your list");
     watchPut({ Name:name, Added:new Date().toISOString() }); q.value = ""; draw(); toast("Added " + name); };
-  const draw = () => { view.q = q.value; lss("sb.view", view); const t = watchKey(q.value.trim()), all = watchList(), res = t ? all.filter(x => x.key.includes(t)) : all;
+  const draw = () => { view.q = q.value; lss("sb.view", view); try { history.replaceState(view, ""); } catch {}
+    const t = watchKey(q.value.trim()), all = watchList(), res = t ? all.filter(x => x.key.includes(t)) : all;
     const mine = res.filter(x => x.row), theirs = res.filter(x => !x.row);
     const line = x => el("div", { class:"row tap", ...(x.row ? { "data-watch":x.name } : {}), onclick:() => { location.href = artistUrl(x.name, x.row && x.row["MusicBrainz ID"]); } },
-      el("div", { class:"t" }, el("b", null, x.name), x.n ? el("small", null, "writer on " + plural(x.n, "song")) : null), el("span", { class:"chev", "aria-hidden":"true" }, "›"));
+      el("div", { class:"t" }, el("b", null, x.name)),
+      // the count is its own button (release 88): it opens your songs by this writer under the row; the rest of the row opens Finder
+      x.n ? el("button", { type:"button", class:"sm", "data-songs":x.key, "aria-expanded":String(view.open === x.key), "aria-label":plural(x.n, "song") + " by " + x.name,
+        onclick:e => { e.stopPropagation(); view.open = view.open === x.key ? "" : x.key; draw(); } }, plural(x.n, "song") + (view.open === x.key ? " ▴" : " ▾")) : null,
+      el("span", { class:"chev", "aria-hidden":"true" }, "›"));
+    const by = x => SONGS.filter(s => s.wr.some(w => !/^\[.*\]$/.test(w.name) && watchKey(w.name) === x.key));
+    const lines = x => view.open === x.key && x.n ? [line(x), el("div", { "data-songlist":x.key, style:"padding-left:14px" },
+      by(x).map(s => el("div", { class:"row tap", "data-song":s.key, onclick:() => go({ v:"song", key:s.key, from:view }) }, el("div", { class:"t" }, el("b", null, s.title)), el("span", { class:"chev", "aria-hidden":"true" }, "›"))))] : [line(x)];
     box.replaceChildren(...[
       q.value.trim() && !all.some(x => x.row && x.key === t) ? el("button", { type:"button", class:"main", "data-add":"", onclick:add }, "＋ Add “" + q.value.trim() + "”") : null,
       sheetUrl && DB.hasWatch === false ? el("p", { class:"mut", "data-oldscript":"" }, "Names stay on this phone until your sheet's script is updated.") : null,
-      mine.length ? el("p", { class:"mut", style:"margin:4px 0" }, "Added by you") : null, ...mine.map(line),
-      theirs.length ? el("p", { class:"mut", style:"margin:10px 0 4px" }, "Writers of your songs" + (theirs.length > 300 ? " (first 300: type to find more)" : "")) : null, ...theirs.slice(0, 300).map(line),
+      mine.length ? el("p", { class:"mut", style:"margin:4px 0" }, "Added by you") : null, ...mine.flatMap(lines),
+      theirs.length ? el("p", { class:"mut", style:"margin:10px 0 4px" }, "Writers of your songs" + (theirs.length > 300 ? " (first 300: type to find more)" : "")) : null, ...theirs.slice(0, 300).flatMap(lines),
       res.length || q.value.trim() ? null : el("p", { class:"mut" }, "No names yet. Type one above.")].filter(Boolean)); };
   q.addEventListener("input", draw); q.addEventListener("keydown", e => { if (e.key === "Enter"){ e.preventDefault(); add(); } });
   app.append(el("div", { class:"top" }, back("Set Builder", { v:"home" }), el("h1", null, "Watchlist")), el("div", { class:"card" }, q), box); draw(); searchFocus(q); }
@@ -845,7 +853,7 @@ function song(app){
   const sicon = (url, what) => s.mbid ? el("a", { class:"sicon", href:url, target:"_blank", rel:"noopener", "aria-label":what, title:what }, Icons.el("search")) : null;
   const lfld = (labelNode, node, link) => el("div", null, el("div", { class:"lrow" }, el("label", null, labelNode), link), node);
   const ytUrl = "https://www.youtube.com/results?search_query=" + encodeURIComponent(s.title + " " + s.writers), lyUrl = "https://genius.com/search?q=" + encodeURIComponent(s.title);
-  app.append(el("div", { class:"top" }, back(view.from && view.from.v === "show" ? (WT() ? "Work Bench" : "Show") : WT() ? "Song List" : "Songs", view.from || { v:"library" }), el("h1", { style:"flex:1" }, s.title),
+  app.append(el("div", { class:"top" }, back(view.from && view.from.v === "show" ? (WT() ? "Work Bench" : "Show") : view.from && view.from.v === "watch" ? "Watchlist" : WT() ? "Song List" : "Songs", view.from || { v:"library" }), el("h1", { style:"flex:1" }, s.title),
       WT() ? el("button", { type:"button", class:"navb", "aria-label":"Rehearse this song", title:"Rehearse", onclick:() => go({ v:"stage", solo:s.key, from:view }) }, Icons.el("timer")) : null),
     // the shows this song is in, beside the writers, opening the same list as on Song List (Dec 16, Yes #2; behind ?wt)
     el("div", { class:"card" }, WT() && usedBtn(s) ? el("p", { class:"mut", style:"margin:0 0 10px", "data-inshows":"" }, ...(s.writers ? [...nameLinks(s), " · "] : []), usedBtn(s))
