@@ -5,91 +5,32 @@
 @media(prefers-color-scheme:dark){:root{--bg:#141917;--s:#1c2320;--ink:#e6ece9;--mut:#9aa8a1;--line:#2e3833;--acc:#5fb3ad;color-scheme:dark}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,sans-serif;padding:0 12px 24px;max-width:460px;margin-inline:auto;text-align:center}
-#note{font-size:72px;font-weight:700;line-height:1.1}
-#dial{display:block;width:100%;max-width:340px;margin:8px auto 0}
-#dial path,#dial line{fill:none;stroke:var(--line);stroke-width:2}
-#dial text{fill:var(--mut);font-size:11px;text-anchor:middle}
-#needle{transform-origin:160px 170px;transition:transform .12s linear}
-#dial #needle line{stroke:var(--acc);stroke-width:4;stroke-linecap:round}
-#dial.intune path{stroke:var(--acc);stroke-width:5}
-#turn{font-weight:600;min-height:1.4em}
-#strings button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:var(--bg)}
-#strings button.heard{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc)}
-#strings button{padding:8px 0;flex:1;min-width:44px}
-#info,#live{color:var(--mut);font-variant-numeric:tabular-nums;min-height:1.4em}
+#live{color:var(--mut);font-variant-numeric:tabular-nums;min-height:1.4em}
 button,select{font:inherit;color:var(--ink);background:var(--s);border:1px solid var(--line);border-radius:10px;padding:10px 14px;min-height:44px}
 .row{display:flex;gap:8px;justify-content:center;margin-top:12px;flex-wrap:wrap}
 #log{text-align:left;white-space:pre-wrap;font:13px/1.5 ui-monospace,monospace;margin-top:12px}
 </style></head><body>
-<div class="row"><select id="inst" aria-label="Instrument"></select></div>
-<div class="row" id="strings"></div>
-<svg id="dial" viewBox="0 0 320 185" role="img" aria-label="Tuning needle"></svg>
-<div id="note">–</div>
-<div id="turn"></div>
-<div id="info">A = 440</div>
+<div id="screen"></div>
 <div id="live"></div>
 <div class="row"><button id="go" type="button">Start</button><button id="meas" type="button" disabled>Measure 5 s</button>
 <select id="size" aria-label="Window length"><option value="4096">Short window</option><option value="8192" selected>Medium window</option><option value="16384">Long window</option></select></div>
 <div id="log"></div>
 <div class="row"><button id="copy" type="button" hidden>Copy results</button></div>
-<script src="../pitch.js?v=1"></script><script src="../spectrum.js?v=1"></script><script src="../mic.js?v=1"></script><script src="../tuner.js?v=3"></script>
+<script src="../pitch.js?v=1"></script><script src="../spectrum.js?v=1"></script><script src="../mic.js?v=1"></script><script src="../tuner.js?v=3"></script><script src="../tunerscreen.js?v=1"></script>
 <script>
 const $ = id => document.getElementById(id);
-let recent = [], quiet = 0, rec = null, inst = "chromatic", locked = null;
+let rec = null;
 const median = a => { const s = [...a].sort((x, y) => x - y); return s[s.length >> 1]; };
 const nameOf = hz => { const n = Pitch.nearest(hz, 440); return n.name + n.octave; };
-const noteName = m => Pitch.names[m % 12] + (Math.floor(m / 12) - 1);
-// the dial: -50..+50 cents drawn as -60..+60 degrees around (160,170)
-const at = (c, r) => { const a = c * 1.2 * Math.PI / 180; return [(160 + r * Math.sin(a)).toFixed(1), (170 - r * Math.cos(a)).toFixed(1)]; };
-let marks = `<path d="M ${at(-50, 140)} A 140 140 0 0 1 ${at(50, 140)}"/>`;
-for (let c = -50; c <= 50; c += 10) marks += `<line x1="${at(c, c ? 132 : 122)[0]}" y1="${at(c, c ? 132 : 122)[1]}" x2="${at(c, 140)[0]}" y2="${at(c, 140)[1]}"/>`;
-for (const c of [-50, -25, 0, 25, 50]) marks += `<text x="${at(c, 155)[0]}" y="${at(c, 155)[1]}">${c > 0 ? "+" + c : c}</text>`;
-$("dial").innerHTML = marks + '<g id="needle"><line x1="160" y1="170" x2="160" y2="42"/></g>';
-function rest() {
-  $("note").textContent = "–"; $("turn").textContent = ""; $("info").textContent = "A = 440";
-  $("needle").style.transform = "rotate(-60deg)"; $("needle").style.opacity = 0.25; $("dial").classList.remove("intune");
-  for (const b of $("strings").children) b.classList.remove("heard");
-}
-function show(hz) {
-  const t = Tuner.target(hz, inst, locked);
-  if (!t) return rest();
-  const c = Math.round(t.cents), off = Math.abs(c);
-  $("note").textContent = noteName(t.note);
-  $("needle").style.opacity = 1; $("needle").style.transform = `rotate(${Math.max(-50, Math.min(50, t.cents)) * 1.2}deg)`;
-  $("dial").classList.toggle("intune", off <= 3);
-  $("turn").textContent = off <= 3 ? "In tune" : c < 0 ? "Too low: tune up ↑" : "Too high: tune down ↓";
-  $("info").textContent = `${c > 0 ? "+" : ""}${c} cents · ${hz.toFixed(1)} Hz`;
-  [...$("strings").children].forEach((b, i) => b.classList.toggle("heard", i === t.string));
-}
-function read(r) {
-  $("live").textContent = `level ${(r.level * 100).toFixed(1)} · clarity ${Math.round(r.clarity * 100)}% · ${Math.round(r.ms)} ms per read`;
-  if (r.hz && !Tuner.target(r.hz, inst, locked)) r.hz = null;           // outside this instrument, or too far from the locked string
-  if (rec) rec.all.push(r);
-  if (r.hz) {
-    if (recent.length && Math.abs(Math.log2(r.hz / median(recent))) > 1 / 12) recent = [];   // a different note: don't average across the jump
-    quiet = 0; recent.push(r.hz); if (recent.length > 5) recent.shift();
-  } else if (++quiet > 8) recent = [];
-  if (recent.length) show(median(recent)); else rest();
-}
-function pick() {
-  const it = Tuner.instruments.find(x => x.id === inst);
-  $("strings").replaceChildren(...(it.strings || []).map((n, i) => {
-    const b = document.createElement("button"); b.type = "button"; b.textContent = noteName(n); b.setAttribute("aria-pressed", "false");
-    b.onclick = () => { locked = locked === i ? null : i; recent = []; [...$("strings").children].forEach((x, j) => x.setAttribute("aria-pressed", String(j === locked))); rest(); };
-    return b;
-  }));
-  locked = null; recent = []; rest();
-}
-$("inst").replaceChildren(...Tuner.instruments.map(x => new Option(x.name, x.id)));
-$("inst").onchange = () => { inst = $("inst").value; pick(); };
-pick();
-const m = Tuner.mic({ onRead:read, onEnd:why => { $("go").textContent = "Start"; $("meas").disabled = true; rec = null; $("meas").textContent = "Measure 5 s";
-  if (why !== "stopped") $("live").textContent = why === "denied" ? "Microphone refused" : "No microphone support"; } });
-$("go").onclick = async () => { if (m.running) return m.stop(); recent = []; $("go").textContent = "Stop"; if (await m.start()) $("meas").disabled = false; };
-$("size").onchange = () => { m.size = +$("size").value; };
+TunerScreen.mount($("screen"), { auto:false,
+  onRead:r => { $("live").textContent = `level ${(r.level * 100).toFixed(1)} · clarity ${Math.round(r.clarity * 100)}% · ${Math.round(r.ms)} ms per read`; if (rec) rec.all.push(r); },
+  onEnd:why => { $("go").textContent = "Start"; $("meas").disabled = true; rec = null; $("meas").textContent = "Measure 5 s";
+    if (why !== "stopped") $("live").textContent = why === "denied" ? "Microphone refused" : "No microphone support"; } });
+$("go").onclick = async () => { if (TunerScreen.running) return TunerScreen.stop(); $("go").textContent = "Stop"; if (await TunerScreen.start()) $("meas").disabled = false; };
+$("size").onchange = () => { TunerScreen.size = +$("size").value; };
 // Measure: play the note, then press. What it heard, as one line per try
 $("meas").onclick = () => {
-  rec = { all:[], size:$("inst").selectedOptions[0].text + (locked == null ? "" : " " + $("strings").children[locked].textContent) + " · " + $("size").selectedOptions[0].text.split(" ")[0] }; $("meas").disabled = true; $("meas").textContent = "Listening…";
+  rec = { all:[], size:TunerScreen.label() + " · " + $("size").selectedOptions[0].text.split(" ")[0] }; $("meas").disabled = true; $("meas").textContent = "Listening…";
   setTimeout(() => {
     if (!rec) return;
     const all = rec.all, got = all.filter(r => r.hz), size = rec.size; rec = null; $("meas").disabled = false; $("meas").textContent = "Measure 5 s";

@@ -170,28 +170,31 @@ body.wt.wsbar main#app{padding-bottom:calc(var(--sheet-bottom,0px) + 62px)}body.
 <dialog id="dlg" autofocus tabindex="-1"></dialog>
 <!-- ?v= is the release number, the same as the cache name in sw.js (setbuilder-vNN): a new number means new file addresses,
      so no cache can serve an old copy. Bump both on every change (lab/tests/sw_fresh.py checks they match). -->
-<script src="../nofill.js?v=90"></script>
-<script src="../watch.js?v=90"></script>
-<script src="../filter.js?v=90"></script>
-<script src="../gestures.js?v=90"></script>
-<script src="../roller.js?v=90"></script>
-<script src="../box.js?v=90"></script>
-<script src="../layout.js?v=90"></script>
-<script src="../icons.js?v=90"></script>
-<script src="../tempo.js?v=90"></script>
-<script src="../select.js?v=90"></script>
-<script src="../tone.js?v=90"></script>
-<script src="../takes.js?v=90"></script>
-<script src="../rhythm.js?v=90"></script>
-<script src="../clicks.js?v=90"></script>
-<script src="../metronome.js?v=90"></script>
-<script src="../mic.js?v=90"></script>
-<script src="../listen.js?v=90"></script>
-<script src="../rehearse.js?v=90"></script>
-<script src="../pitch.js?v=90"></script>
-<script src="../tonegen.js?v=90"></script>
-<script src="../tonescreen.js?v=90"></script>
-<script src="../metroscreen.js?v=90"></script>
+<script src="../nofill.js?v=91"></script>
+<script src="../watch.js?v=91"></script>
+<script src="../filter.js?v=91"></script>
+<script src="../gestures.js?v=91"></script>
+<script src="../roller.js?v=91"></script>
+<script src="../box.js?v=91"></script>
+<script src="../layout.js?v=91"></script>
+<script src="../icons.js?v=91"></script>
+<script src="../tempo.js?v=91"></script>
+<script src="../select.js?v=91"></script>
+<script src="../tone.js?v=91"></script>
+<script src="../takes.js?v=91"></script>
+<script src="../rhythm.js?v=91"></script>
+<script src="../clicks.js?v=91"></script>
+<script src="../metronome.js?v=91"></script>
+<script src="../mic.js?v=91"></script>
+<script src="../listen.js?v=91"></script>
+<script src="../rehearse.js?v=91"></script>
+<script src="../pitch.js?v=91"></script>
+<script src="../tonegen.js?v=91"></script>
+<script src="../tonescreen.js?v=91"></script>
+<script src="../metroscreen.js?v=91"></script>
+<script src="../spectrum.js?v=91"></script>
+<script src="../tuner.js?v=91"></script>
+<script src="../tunerscreen.js?v=91"></script>
 <script>
 "use strict";
 /* ======================================================================================================
@@ -576,7 +579,8 @@ addEventListener("popstate", e => {
   const d = $("dlg"); if (d.open){ DLG.hist = false; if (!requestClose(true)){ DLG.hist = true; try { history.pushState({ ...view, dlg:1 }, ""); } catch {} } return; }
   view = e.state && !e.state.dlg ? e.state : e.state ? (({ dlg, ...v }) => v)(e.state) : { v:"home" }; lss("sb.view", view); render(); });
 function render(){ if (view.v !== "show" && WSEL.on) WSEL.stop(); document.body.classList.toggle("stage", view.v === "stage"); document.body.classList.toggle("wtapp", WT()); if (view.v !== "show") document.body.classList.remove("wt"); const app = $("app"); app.replaceChildren(); document.documentElement.style.setProperty("--sheet-space", "0px");
-  try { ({ home, library, song, show, stage, watch, tone, metro }[view.v] || home)(app); } catch (e){ console.error(e); app.append(el("div", { class:"card" }, "Something went wrong drawing this page: " + e.message + " ", el("button", { onclick:() => go({ v:"home" }) }, "Back to shows"))); }
+  if (view.v !== "tuner" && window.TunerScreen) TunerScreen.stop();   // the mic is held only on its screen
+  try { ({ home, library, song, show, stage, watch, tone, metro, tuner }[view.v] || home)(app); } catch (e){ console.error(e); app.append(el("div", { class:"card" }, "Something went wrong drawing this page: " + e.message + " ", el("button", { onclick:() => go({ v:"home" }) }, "Back to shows"))); }
   homeButton(app); setWake(view.v === "stage"); if (view.v !== "show") paintSel(); }
 // ⌂ at the end of every screen's title row but home's (Dec 27). On stage a stray tap mustn't leave the run: press and hold there.
 function homeButton(app){ if (!WT() || view.v === "home") return; const top = app.querySelector(".top"); if (!top) return;   // the first .top is the title row (Song List wraps its own, to freeze it)
@@ -618,7 +622,8 @@ function homeWT(app){
   const tool = (icon, label, run) => el("button", { type:"button", "data-tool":icon, "aria-label":label, title:label, onclick:run }, Icons.el(icon));
   const tools = el("div", { class:"tools", role:"group", "aria-label":"Tools" }, tool("search", "Finder", () => { location.href = "../?from=sb"; }),
     tool("wave", "Tone generator", () => go({ v:"tone" })),
-    tool("metronome", "Metronome", () => go({ v:"metro" })));
+    tool("metronome", "Metronome", () => go({ v:"metro" })),
+    tool("gauge", "Tuner", () => go({ v:"tuner" })));
   app.append(tools, shows, door, door2, el("p", { class:"hint" }, "Everything here works with no signal; changes go to your sheet when there is one."));
 }
 function tone(app){
@@ -627,6 +632,10 @@ function tone(app){
 function metro(app){
   app.append(el("div", { class:"top" }, back("Set Builder", { v:"home" }), el("h1", null, "Metronome")));
   const box = el("div", { class:"card" }); app.append(box); MetroScreen.mount(box); }
+function tuner(app){
+  app.append(el("div", { class:"top" }, back("Set Builder", { v:"home" }), el("h1", null, "Tuner")));
+  const box = el("div", { class:"card" }); app.append(box);
+  TunerScreen.mount(box, { sound:{ playing:() => !!(ToneScreen.generator && ToneScreen.generator.playing) || MetroScreen.playing, stop:() => { ToneScreen.stop(); MetroScreen.stop(); } } }); }
 /* Watchlist (release 65): names to check out later. Yours (added by hand, newest first; the sheet's Watch tab) and every writer on
    a master list song (worked out from the songs, never stored). Separate from Finder's Saved ("been there" vs "go see").
    A tap opens Finder on that name; swipe left takes out an added one. */
