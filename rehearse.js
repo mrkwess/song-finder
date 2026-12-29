@@ -37,7 +37,7 @@
   // ---- the beat, tap and listen (step 4)
   const stored = (k, d) => { try { return { ...d, ...JSON.parse(localStorage.getItem(k)) }; } catch { return d; } };
   const keep = (k, v) => { try { localStorage.setItem(k, typeof v === "string" ? v : JSON.stringify(v)); } catch { /* this visit only */ } };
-  const set = stored("rehearse.opts", { countIn:0, click:"Off", vol:6, flash:true });
+  const set = stored("rehearse.opts", { countIn:0, click:"Off", vol:6, flash:true, boost:"Off" }), BOOST = { "Off":"", "Beat 1":"one", "Groups":"groups" };   // boost: as on the metronome screen
   const sound = () => { try { const v = localStorage.getItem("rehearse.click"); return Clicks.names.includes(v) ? v : Clicks.names[0]; } catch { return Clicks.names[0]; } };
   const TAPS = Tempo.estimator(), HEARD = Tempo.estimator(), CYCLES = new Map();
   let met = null, ear = null, cin = null, cur = null, taps = 0, tapOff = 0, hits = 0, note = "", opened = false, watch = 0;
@@ -51,7 +51,7 @@
     const audible = set.click === "Take" || (set.click === "Count" && !!cin), bpm = s.tempo || (cin ? 90 : null);
     if (!(bpm && !document.hidden && (cin || (playing && (set.flash || audible))))) { if (met) met.stop(); return; }
     met = met || Metronome.make();
-    const p = { bpm, click:set.click === "Take" ? true : set.click === "Count" ? "count" : false, volume:set.vol / 10, cycle:cycleOf(s.meter), voice:Clicks.voice(sound()) };
+    const p = { bpm, click:set.click === "Take" ? true : set.click === "Count" ? "count" : false, volume:set.vol / 10, cycle:cycleOf(s.meter), voice:Clicks.voice(sound(), BOOST[set.boost]) };
     if (met.running) met.set(p); else met.start({ ...p, count:cin ? cin.n : 0, onBeat:beat, onCountEnd:counted });
   }
   function beat(i) {
@@ -90,6 +90,7 @@
     const more = el("details", { class:"card", "data-clickopts":"" }, el("summary", null, "Click"), el("div", { class:"reh-row", style:"margin-top:10px" },
       pk("Count-in", wheel(set.countIn, { values:[0, 1, 2, 4], width:2.4, label:"Count-in beats", onChange:save("countIn") })),
       pk("Click", wheel(set.click, { values:["Off", "Count", "Take"], width:3.4, label:"Click: off, during the count-in only, or during the take", onChange:save("click") })),
+      pk("Boost", wheel(set.boost, { values:Object.keys(BOOST), width:4, label:"Boost the accented clicks", onChange:save("boost") })),
       pk("Volume", wheel(set.vol, { min:1, max:10, step:1, width:2.4, label:"Click volume", onChange:save("vol") })),
       pk("Sound", wheel(sound(), { values:Clicks.names, width:3.4, label:"Click sound", onChange:v => { keep("rehearse.click", v); sync(); } })),
       pk("A (Hz)", wheel(Tone.a4(), { min:415, max:466, step:1, width:2.8, label:"Reference pitch: A above middle C, in hertz", onChange:v => { Tone.a4(v); } })),
