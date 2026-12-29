@@ -164,33 +164,33 @@ body.wt.wsbar main#app{padding-bottom:calc(var(--sheet-bottom,0px) + 62px)}body.
 <dialog id="dlg" autofocus tabindex="-1"></dialog>
 <!-- ?v= is the release number, the same as the cache name in sw.js (setbuilder-vNN): a new number means new file addresses,
      so no cache can serve an old copy. Bump both on every change (lab/tests/sw_fresh.py checks they match). -->
-<script src="../nofill.js?v=97"></script>
-<script src="../watch.js?v=97"></script>
-<script src="../filter.js?v=97"></script>
-<script src="../gestures.js?v=97"></script>
-<script src="../roller.js?v=97"></script>
-<script src="../box.js?v=97"></script>
-<script src="../layout.js?v=97"></script>
-<script src="../icons.js?v=97"></script>
-<script src="../tempo.js?v=97"></script>
-<script src="../select.js?v=97"></script>
-<script src="../tone.js?v=97"></script>
-<script src="../takes.js?v=97"></script>
-<script src="../rhythm.js?v=97"></script>
-<script src="../clicks.js?v=97"></script>
-<script src="../metronome.js?v=97"></script>
-<script src="../mic.js?v=97"></script>
-<script src="../listen.js?v=97"></script>
-<script src="../rehearse.js?v=97"></script>
-<script src="../pitch.js?v=97"></script>
-<script src="../tonegen.js?v=97"></script>
-<script src="../tonescreen.js?v=97"></script>
-<script src="../metroscreen.js?v=97"></script>
-<script src="../spectrum.js?v=97"></script>
-<script src="../tuner.js?v=97"></script>
-<script src="../tunerscreen.js?v=97"></script>
-<script src="../meter.js?v=97"></script>
-<script src="../meterscreen.js?v=97"></script>
+<script src="../nofill.js?v=98"></script>
+<script src="../watch.js?v=98"></script>
+<script src="../filter.js?v=98"></script>
+<script src="../gestures.js?v=98"></script>
+<script src="../roller.js?v=98"></script>
+<script src="../box.js?v=98"></script>
+<script src="../layout.js?v=98"></script>
+<script src="../icons.js?v=98"></script>
+<script src="../tempo.js?v=98"></script>
+<script src="../select.js?v=98"></script>
+<script src="../tone.js?v=98"></script>
+<script src="../takes.js?v=98"></script>
+<script src="../rhythm.js?v=98"></script>
+<script src="../clicks.js?v=98"></script>
+<script src="../metronome.js?v=98"></script>
+<script src="../mic.js?v=98"></script>
+<script src="../listen.js?v=98"></script>
+<script src="../rehearse.js?v=98"></script>
+<script src="../pitch.js?v=98"></script>
+<script src="../tonegen.js?v=98"></script>
+<script src="../tonescreen.js?v=98"></script>
+<script src="../metroscreen.js?v=98"></script>
+<script src="../spectrum.js?v=98"></script>
+<script src="../tuner.js?v=98"></script>
+<script src="../tunerscreen.js?v=98"></script>
+<script src="../meter.js?v=98"></script>
+<script src="../meterscreen.js?v=98"></script>
 <script>
 "use strict";
 /* ======================================================================================================
@@ -1289,57 +1289,12 @@ function delShow(id){ if (!confirm("Delete this show? Its timing log stays in th
    Hold a song about a third of a second, then drag. Between songs: move it there. Onto an empty slot: fill it.
    Onto staging: back to staging, leaving its slot empty (an empty slot dropped there is removed). Moving the finger
    before the hold is up means you're scrolling, so nothing is picked up. Touch and mouse both work. */
-const DRAG = { t:0, src:null, ghost:null, line:null, fill:null, zone:null, to:null, raf:0, x:0, y:0, dx:0, dy:0, sx:0, sy:0, dropped:0 };
-function dragInit(){
-  // On a button (the dots, ↑ ↓, ✕) a swipe can still start, but holding there doesn't pick the song up: a tap stays a tap.
-  const start = (e, x, y, touch) => { const r = e.target.closest && e.target.closest("[data-drag]"); if (!r || view.v !== "show" || WSEL.blocksDrag || e.target.closest("input,select,textarea,a")) return;
-    const onBtn = !!e.target.closest("button"); if (onBtn && !touch) return;
-    DRAG.src = r; DRAG.sx = x; DRAG.sy = y; DRAG.touch = !!touch; clearTimeout(DRAG.t); if (!onBtn) DRAG.t = setTimeout(() => lift(DRAG.sx, DRAG.sy), 350); };
-  const move = (e, x, y) => { if (DRAG.ghost){ if (e.cancelable) e.preventDefault(); DRAG.x = x; DRAG.y = y; follow(); return; }
-    if (SWIPE.row){ if (e.cancelable) e.preventDefault(); swipeTo(x - DRAG.sx); return; }
-    if (!DRAG.src) return; const dx = x - DRAG.sx, dy = y - DRAG.sy;
-    // sideways straight away is a swipe (touch only; not from the screen's edges, where Android's Back gesture lives)
-    if (DRAG.touch && dx < -10 && Math.abs(dx) > Math.abs(dy) * 1.5 && DRAG.sx > 24 && DRAG.sx < innerWidth - 24){ clearTimeout(DRAG.t); swipeStart(DRAG.src); DRAG.src = null; if (e.cancelable) e.preventDefault(); swipeTo(dx); return; }
-    if (Math.hypot(dx, dy) > 8){ clearTimeout(DRAG.t); DRAG.src = null; } };
-  const end = e => { clearTimeout(DRAG.t); if (DRAG.ghost){ if (e.cancelable) e.preventDefault(); drop(); } else if (SWIPE.row){ if (e.cancelable) e.preventDefault(); swipeEnd(); } DRAG.src = null; };
-  document.addEventListener("touchstart", e => { if (e.touches.length === 1) start(e, e.touches[0].clientX, e.touches[0].clientY, true); else { clearTimeout(DRAG.t); DRAG.src = null; } }, { passive:true });
-  document.addEventListener("touchmove", e => move(e, e.touches[0].clientX, e.touches[0].clientY), { passive:false });
-  document.addEventListener("touchend", end, { passive:false });
-  document.addEventListener("touchcancel", () => { clearTimeout(DRAG.t); unlift(); swipeCancel(); DRAG.src = null; });
-  document.addEventListener("mousedown", e => { if (e.button === 0) start(e, e.clientX, e.clientY); });
-  document.addEventListener("mousemove", e => move(e, e.clientX, e.clientY));
-  document.addEventListener("mouseup", end);
-  document.addEventListener("click", e => { if (DRAG.dropped && Date.now() - DRAG.dropped < 250){ DRAG.dropped = 0; e.stopPropagation(); e.preventDefault(); } }, true);   // the release isn't also a tap
-  document.addEventListener("contextmenu", e => { if (DRAG.ghost || DRAG.src) e.preventDefault(); });
-}
-/* Swipe left on a show-page row: a song in a set goes back to staging (its slot stays), an empty slot is removed,
-   a song in staging is taken out of the show (warned if it's in a set). Past 40% of the row's width it happens; less
-   springs back. Undo covers the rest. */
-const SWIPE = { row:null, bg:null, dx:0 };
-function swipeAction(r){ const k = r.dataset.key; if (r.dataset.drag === "stage") return ["Take out of the show", "bad"]; return k ? ["Back to the shortlist", "go"] : ["Remove slot", "bad"]; }
-function swipeStart(r){ const [label, kind] = swipeAction(r), zone = r.parentElement; SWIPE.row = r; SWIPE.dx = 0;
-  // the coloured strip sits behind the row (same place and size); the row slides over it as one piece
-  SWIPE.bg = el("div", { class:"swipebg " + kind, style:`top:${r.offsetTop}px;height:${r.offsetHeight}px` }, label);
-  zone.classList.add("swipezone"); zone.append(SWIPE.bg); r.classList.add("swiping"); }
-function swipeTo(dx){ const r = SWIPE.row; if (!r) return; SWIPE.dx = Math.min(0, dx); const past = -SWIPE.dx > r.offsetWidth * 0.4;
-  r.style.setProperty("--sx", SWIPE.dx + "px"); SWIPE.bg.classList.toggle("past", past); }
-function swipeCancel(){ const r = SWIPE.row; if (!r) return; r.classList.remove("swiping"); r.style.removeProperty("--sx"); SWIPE.bg && SWIPE.bg.remove(); SWIPE.row = SWIPE.bg = null; }
-function swipeEnd(){ const r = SWIPE.row, go = r && -SWIPE.dx > r.offsetWidth * 0.4; DRAG.dropped = Date.now();
-  if (!go){ r.classList.add("springback"); r.style.setProperty("--sx", "0px"); setTimeout(() => { r.classList.remove("springback"); swipeCancel(); }, 180); return; }
-  swipeCancel(); rowAction(r); }
+const DRAG = { src:null, line:null, fill:null, zone:null, to:null, x:0, y:0 };   // the row, the finger, and where it would land; gestures.js does the rest
 // What a row's remove action does: a song in a set goes back to staging (slot stays), an empty slot goes, a staged song leaves the show.
 function rowAction(r){ const id = view.id, set = +r.dataset.set, pos = r.dataset.pos, key = r.dataset.key || "", title = key ? (BYKEY.get(key) || {}).title || "Song" : "";
   if (r.dataset.drag === "stage"){ if (okToRemove(id, [key])) editIndex(id, (S, L) => dropFromShow(L, [key]), title + " taken out of the show"); return; }
   editIndex(id, (S, L) => { const x = L.find(y => +y.Set === set && String(y.Pos) === String(pos)); if (!x) return false; if (key){ toStaging(L, key); x["Entry ID"] = ""; } else L.splice(L.indexOf(x), 1); },
     key ? title + " back to the shortlist" : "Slot removed"); }
-// Select songs: while selecting, a tap on a song ticks it instead of opening it. Not a gesture: it runs with either gesture code.
-function lift(x, y){ const r = DRAG.src; if (!r || !r.isConnected) return; const b = r.getBoundingClientRect();
-  DRAG.dx = x - b.left; DRAG.dy = y - b.top; DRAG.x = x; DRAG.y = y;
-  const g = r.cloneNode(true); g.classList.add("ghost"); g.style.width = b.width + "px"; document.body.append(g); DRAG.ghost = g;
-  r.classList.add("lifted"); DRAG.line = el("div", { class:"dropline" }); document.body.classList.add("dragging");
-  try { navigator.vibrate && navigator.vibrate(15); } catch {}
-  follow(); cancelAnimationFrame(DRAG.raf); DRAG.raf = requestAnimationFrame(edgeScroll); }
-function follow(){ DRAG.ghost.style.transform = `translate(${DRAG.x - DRAG.dx}px, ${DRAG.y - DRAG.dy}px)`; aim(); }
 function clearAim(){ for (const h of document.querySelectorAll(".boxh.dropon,[data-setbox].dropon,.laytab.dropon")) h.classList.remove("dropon"); DRAG.line && DRAG.line.remove(); DRAG.fill && DRAG.fill.classList.remove("dropfill"); DRAG.zone && DRAG.zone.classList.remove("dropon"); DRAG.fill = DRAG.zone = DRAG.to = null; }
 // where it would land: { set:0 } staging, { set, fill:pos } an empty slot, { set, index } between songs
 function aim(){ clearAim(); const under = document.elementFromPoint(DRAG.x, DRAG.y), zone = under && under.closest(".drop");
@@ -1360,14 +1315,10 @@ function aim(){ clearAim(); const under = document.elementFromPoint(DRAG.x, DRAG
   const rows = [...zone.querySelectorAll(":scope > [data-drag]")].filter(r => r !== src);
   let i = rows.findIndex(r => { const b = r.getBoundingClientRect(); return DRAG.y < b.top + b.height / 2; }); if (i < 0) i = rows.length;
   if (rows[i]) zone.insertBefore(DRAG.line, rows[i]); else zone.append(DRAG.line); DRAG.to = { set, index:i }; }
-function edgeScroll(){ if (!DRAG.ghost) return; const top = 70, bot = innerHeight - 110; let v = 0;
-  if (DRAG.y < top) v = -(top - DRAG.y) / 4; else if (DRAG.y > bot) v = (DRAG.y - bot) / 4;
-  if (v){ scrollBy(0, Math.max(-22, Math.min(22, v))); aim(); } DRAG.raf = requestAnimationFrame(edgeScroll); }
-function unlift(){ cancelAnimationFrame(DRAG.raf); clearAim(); DRAG.ghost && DRAG.ghost.remove(); DRAG.src && DRAG.src.classList.remove("lifted"); DRAG.ghost = null; document.body.classList.remove("dragging"); }
 // a set's first empty slot (by position), or a new slot added at the end (returns its Pos)
 function firstFree(L, set){ const list = L.filter(x => +x.Set === set).sort((a, b) => (+a.Pos || 0) - (+b.Pos || 0)), e = list.find(x => !x["Entry ID"]);
   if (e) return e.Pos; const pos = list.reduce((a, x) => Math.max(a, +x.Pos || 0), 0) + 1; L.push({ Set:set, Pos:pos, "Entry ID":"" }); return pos; }
-function drop(){ const to = DRAG.to, src = DRAG.src, id = view.id; unlift(); DRAG.dropped = Date.now(); if (!to || !src) return;
+function drop(){ const to = DRAG.to, src = DRAG.src, id = view.id; clearAim(); if (!to || !src) return;
   const from = +src.dataset.set, pos = src.dataset.pos, key = src.dataset.key || "", title = key ? (BYKEY.get(key) || {}).title || "Song" : "Empty slot";
   const msg = to.set === 0 ? (key ? title + " back to the shortlist" : "Slot removed") : from === to.set ? title + " moved" : title + " into " + setName(id, to.set);
   editIndex(id, (S, L) => {
@@ -1388,9 +1339,8 @@ function drop(){ const to = DRAG.to, src = DRAG.src, id = view.id; unlift(); DRA
    Defaults are the phone conventions (hold then move = drag; swipe left = the row's remove action, with Undo).
    Swipe right and hold-without-moving are unassigned (no single clear meaning yet). The drag itself (where a song
    lands) is the page's own aim / drop above; gestures.js only recognizes the gesture and moves the lifted copy. */
-// Which gesture code runs. gestures.js is the default (proven on Yes's phone Dec 13). ?old in the address runs the previous
-// inline code (dragInit) for that visit, as a backup until it's removed. ?trace shows a recorder panel of the raw touch events.
-const TRY_MODULE = /[?&](trace|module)\b/.test(location.search), USE_GESTURES_MODULE = !/[?&]old\b/.test(location.search);
+// ?trace shows a recorder panel of the raw touch events.
+const TRACE = /[?&]trace\b/.test(location.search);
 function traceInit(){
   const box = el("div", { id:"trace", style:"position:fixed;left:0;right:0;top:0;z-index:60;max-height:34vh;overflow:auto;background:#111;color:#9f9;font:11px/1.35 ui-monospace,monospace;padding:6px 8px;opacity:.92" });
   const say = t => { const d = document.createElement("div"); d.textContent = t; box.prepend(d); while (box.childNodes.length > 80) box.lastChild.remove(); };
@@ -1442,11 +1392,10 @@ function gesturesInit(){
     kind:r => r.parentElement.dataset.side !== "right" ? "" : (beside(1) ? "n" : "") + (beside(-1) ? "p" : ""),
     enabled:() => view.v === "show", actions:{ delete:del, rename:{ run:renameHeld }, next:{ n:next, np:next }, previous:{ p:prev, np:prev } },
     drag:{ aim:(r, x, y) => D() && D().aim(r, x, y), clear:() => D() && D().clear(), drop:(r, t) => D() && D().drop(r, t) } });
-  if (TRY_MODULE){ const say = traceInit(); const g = window.__g = { say }; say("module attached"); } }
+  if (TRACE) traceInit()("gestures attached"); }
 
 
 // The home list's map: swipe left deletes a show (with Undo). No hold or drag here, so holding then moving scrolls.
-// Runs with either gesture code (the ?old switch covers the show page only).
 function homeGesturesInit(){ if (!window.Gestures) return;
   Gestures.attach({ profile:"construct", item:"[data-watch]", enabled:() => view.v === "watch",
     actions:{ remove:{ label:() => "Remove", tone:"bad", run:r => { const row = (DB.Watch || []).find(x => x.Name === r.dataset.watch); if (!row) return; const was = { ...row };
@@ -1577,6 +1526,6 @@ $("syncb").addEventListener("click", () => refresh());
 addEventListener("online", () => refresh());
 try { history.replaceState(view, ""); } catch {}
 watchTake(); addEventListener("storage", e => { if (e.key === Watch.IN && watchTake()) safeRender(); }); addEventListener("pageshow", e => { if (e.persisted && watchTake()) safeRender(); });
-reindex(); render(); paintStatus(); refresh(); wselTapInit(); homeGesturesInit(); if (USE_GESTURES_MODULE && window.Gestures){ try { gesturesInit(); } catch (e){ dragInit(); if (TRY_MODULE) traceInit()("gesturesInit failed: " + e.message + " — old code used"); } } else { dragInit(); if (TRY_MODULE) traceInit()("gestures.js NOT loaded — old code used"); }
+reindex(); render(); paintStatus(); refresh(); wselTapInit(); homeGesturesInit(); gesturesInit();
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 </script></body></html>
