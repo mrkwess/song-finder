@@ -1,6 +1,6 @@
 # Set builder show page: hold-drag, swipes per row kind, Undo, swipe feel (diagonal, browser never claims it), flick vs slow short swipe.
 from harness import T
-t = T(view={"v": "show", "id": "sh-a"}, width=760)  # the wide layout: Staging in the page; the phone's sheet is sb_sheet.py
+t = T(view={"v": "show", "id": "sh-a"})   # the phone Work Bench: Shortlist left, Set 1 right
 set1 = lambda: ",".join((s["Entry ID"] or "_") for s in sorted([s for s in t.db()["Slots"] if s["Show ID"] == "sh-a" and s["Set"] in ("1", 1)], key=lambda s: float(s["Pos"])))
 staged = lambda: sorted(s["Entry ID"] for s in t.db()["Slots"] if s["Show ID"] == "sh-a" and str(s["Set"]) == "0")
 SONG = lambda k: f'[data-drag="slot"][data-key="{k}"]'
@@ -25,8 +25,8 @@ t.ok("e1" in staged(), "the song is still in staging", staged())
 t.undo()
 t.path(SONG("e1"), [(-4 * i, 0) for i in range(1, 11)], ms=40)   # 40 px, slow
 t.ok(set1() == "e0,e1,_", "slow short swipe springs back", set1())
-fw = t.pg.locator(SONG("e1")).first.bounding_box()["width"] * 0.16 / 6   # 16% of the row in ~50 ms: a flick (66 px on a phone)
-t.path(SONG("e1"), [(-fw * i, 0) for i in range(1, 7)], ms=8)
+# 45 px in 3 moves: headless Chrome hands moves over ~17 ms apart or slower, so more moves would make it a slow swipe, not a flick
+t.path(SONG("e1"), [(-15 * i, 0) for i in range(1, 4)], ms=0)
 t.ok(set1() == "e0,_,_", "fast short flick completes", set1())
 t.undo()
 t.path(SONG("e1"), [(i * 3, -i * 22) for i in range(1, 12)])     # mostly vertical: a scroll
