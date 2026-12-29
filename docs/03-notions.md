@@ -1071,3 +1071,15 @@ From the column picker (roller.js as a wheel), pickers everywhere behind `?wt`, 
 - **Came from:** Dec 28: the tuner test page's window-length choice; "not sure what window really did anyway". No Measure results came back.
 - **Test:** For each control, can he tell what to expect before touching it?
 - **Pass if:** No setting comes back as unexplained.
+
+### 148. A total hides its small parts: test with a signal that fills every part
+- **Notion:** Checking that the parts add up to the whole only tests the biggest parts. Add an input that puts a known amount in each part.
+- **Came from:** Dec 28: sharing bins wrongly among the meter's narrow low bands passed "noise adds up to the overall"; a one-sample click (flat spectrum) caught it.
+- **Test:** Break the handling of the smallest part on purpose.
+- **Pass if:** The test fails, and names that part.
+
+### 149. A reading names its zero
+- **Notion:** A number on a scale says what zero means, on the screen, before it is calibrated as well as after.
+- **Came from:** Dec 28: the level meter showed negative values marked "not calibrated"; Yes asked what the zero was and what it meant physically.
+- **Test:** Can he say what 0 and a negative value mean from the screen alone?
+- **Pass if:** He doesn't have to ask.
