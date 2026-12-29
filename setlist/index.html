@@ -170,33 +170,33 @@ body.wt.wsbar main#app{padding-bottom:calc(var(--sheet-bottom,0px) + 62px)}body.
 <dialog id="dlg" autofocus tabindex="-1"></dialog>
 <!-- ?v= is the release number, the same as the cache name in sw.js (setbuilder-vNN): a new number means new file addresses,
      so no cache can serve an old copy. Bump both on every change (lab/tests/sw_fresh.py checks they match). -->
-<script src="../nofill.js?v=95"></script>
-<script src="../watch.js?v=95"></script>
-<script src="../filter.js?v=95"></script>
-<script src="../gestures.js?v=95"></script>
-<script src="../roller.js?v=95"></script>
-<script src="../box.js?v=95"></script>
-<script src="../layout.js?v=95"></script>
-<script src="../icons.js?v=95"></script>
-<script src="../tempo.js?v=95"></script>
-<script src="../select.js?v=95"></script>
-<script src="../tone.js?v=95"></script>
-<script src="../takes.js?v=95"></script>
-<script src="../rhythm.js?v=95"></script>
-<script src="../clicks.js?v=95"></script>
-<script src="../metronome.js?v=95"></script>
-<script src="../mic.js?v=95"></script>
-<script src="../listen.js?v=95"></script>
-<script src="../rehearse.js?v=95"></script>
-<script src="../pitch.js?v=95"></script>
-<script src="../tonegen.js?v=95"></script>
-<script src="../tonescreen.js?v=95"></script>
-<script src="../metroscreen.js?v=95"></script>
-<script src="../spectrum.js?v=95"></script>
-<script src="../tuner.js?v=95"></script>
-<script src="../tunerscreen.js?v=95"></script>
-<script src="../meter.js?v=95"></script>
-<script src="../meterscreen.js?v=95"></script>
+<script src="../nofill.js?v=96"></script>
+<script src="../watch.js?v=96"></script>
+<script src="../filter.js?v=96"></script>
+<script src="../gestures.js?v=96"></script>
+<script src="../roller.js?v=96"></script>
+<script src="../box.js?v=96"></script>
+<script src="../layout.js?v=96"></script>
+<script src="../icons.js?v=96"></script>
+<script src="../tempo.js?v=96"></script>
+<script src="../select.js?v=96"></script>
+<script src="../tone.js?v=96"></script>
+<script src="../takes.js?v=96"></script>
+<script src="../rhythm.js?v=96"></script>
+<script src="../clicks.js?v=96"></script>
+<script src="../metronome.js?v=96"></script>
+<script src="../mic.js?v=96"></script>
+<script src="../listen.js?v=96"></script>
+<script src="../rehearse.js?v=96"></script>
+<script src="../pitch.js?v=96"></script>
+<script src="../tonegen.js?v=96"></script>
+<script src="../tonescreen.js?v=96"></script>
+<script src="../metroscreen.js?v=96"></script>
+<script src="../spectrum.js?v=96"></script>
+<script src="../tuner.js?v=96"></script>
+<script src="../tunerscreen.js?v=96"></script>
+<script src="../meter.js?v=96"></script>
+<script src="../meterscreen.js?v=96"></script>
 <script>
 "use strict";
 /* ======================================================================================================
@@ -954,14 +954,15 @@ function setupDlg(id, hi){ const d = $("dlg"), keep = d.open && d.querySelector(
         el("button", { type:"button", class:"sm", "aria-label":`Delete ${setName(id, no)}`, style:"color:var(--bad);border:0;background:none;font-size:20px;padding:2px 6px", onclick:() => { deleteSets(id, [no]); again(); } }, "×")),
       el("div", { class:"setnums" }, el("span", { class:"pk" }, "Length", setLenRoll(id, no, num(st["Target (min)"], 0), gap, again), el("span", { class:"mut unit" }, "min")),
         el("span", { class:"pk" }, "±", setFlexRoll(id, no, num(st["Flex (min)"], 0), again), el("span", { class:"mut unit" }, "min")),
-        el("span", { class:"pk sep" }, "Slots", setSlotsRoll(id, no, list.length, again), WT() && num(st["Target (min)"], 0) ? el("span", { class:"mut unit fitsn" }, "fits " + fitCount(id, no, num(st["Target (min)"], 0), gap)) : null))); };
+        el("span", { class:"pk sep" }, "Slots", setSlotsRoll(id, no, list.length, again), WT() && num(st["Target (min)"], 0) ? el("span", { class:"mut unit fitsn" }, "fits " + fitCount(id, no, num(st["Target (min)"], 0), gap)) : null)),
+      slotNote(id, no)); };
   const box = el("div", { class:"setup full" }, el("h2", { style:"margin:0 40px 6px 0" }, "Setup"),
     el("h3", null, "Show"), ...showFields(id),
     el("h3", null, "Sets"),
     sets.length ? el("div", { class:"setstab" }, sets.map(row))
       : el("p", { class:"mut" }, "No sets yet."),
     el("p", null, el("button", { type:"button", onclick:() => { addSetTo(id); again(); } }, "＋ Add a set")),
-    el("p", { class:"hint" }, "Length drives the slots of a set with no songs yet; with songs, the set shows a Fit suggestion instead. ± is how far over or under still counts as on time (0 = strict). Fewer slots only drops empty ones."));
+    el("p", { class:"hint" }, "Length drives the slots of a set with no songs yet; with songs, “fits” beside Slots says how many the length holds. ± is how far over or under still counts as on time (0 = strict). Fewer slots only drops empty ones."));
   dialog(box); box.scrollTop = keep;
   // a name still being typed when Setup closes (Back, Esc) is kept
   DLG.onClose = () => { const a = document.activeElement; if (a && a.closest && a.closest(".sname")) a.dispatchEvent(new Event("change")); };
@@ -1012,7 +1013,7 @@ function worktable(app, id, sets, tot, gap){ const scope = "show:" + id, host = 
       body:() => [
         el("div", { class:"drop", "data-set":no }, list.map((x, i) => { const sg = BYKEY.get(x["Entry ID"]);
           return el("div", { class:"wrow" + (sg ? "" : " empty") + (x.Optional === "yes" ? " opt" : "") + (sg && WSEL.has(sg.key) ? " picked" : ""), "data-drag":"slot", "data-set":no, "data-pos":x.Pos, "data-key":x["Entry ID"] || "" }, WSEL.on && sg ? chk() : null, el("span", { class:"n" }, i + 1),
-            el("div", { class:"t tap", onclick:() => slotMenu(id, no, x) }, el("b", null, sg ? sg.title : "Empty slot"), sg ? el("small", null, [songTime(sg.key, gap).label, x["Key here"] ? "in " + x["Key here"] : sg.d.Key].filter(Boolean).join(" · ")) : null)); }),
+            el("div", { class:"t tap", onclick:() => slotMenu(id, no, x) }, el("b", null, sg ? sg.title : "Empty slot"), sg ? el("small", null, [songTime(sg.key, gap).label, x["Key here"] ? "in " + x["Key here"] : sg.d.Key].filter(Boolean).join(" · ")) : slotWants(x) ? el("small", null, slotWants(x)) : null)); }),
           list.length ? null : el("p", { class:"mut droptip" }, "Drop songs here"))] }); }
   const panes = () => [{ key:"stage", label:SLW("Staging"), short:"★", small:loose }, ...sets.map(st => { const no = +st.Set, list = slotsOf(id, no);
     return { key:"set:" + no, label:setName(id, no), short:tabName(setName(id, no)), lead:Box.mark(no), small:`${list.filter(x => x["Entry ID"]).length}/${list.length}`, warn:iss.get(no).warn.length > 0 }; })];
@@ -1243,7 +1244,8 @@ function setBody(id, st, t, gap, list){
   c.append(el("p", { class:"top", style:"margin:10px 0 0" }, el("button", { type:"button", onclick:() => targetSlot(id, no, null) }, "Add empty slot")));
   return c;
 }
-const SLOTNOTE = new Map();
+const SLOTNOTE = new Map();   // why a slot count stopped short, said once, under that set's numbers in Setup
+function slotNote(id, no){ const k = id + ":" + no, n = SLOTNOTE.get(k); SLOTNOTE.delete(k); return n ? el("p", { class:"under", "data-slotnote":no, role:"status", style:"margin:4px 0 0;font-size:14px" }, n) : null; }
 function setSlots(id, no, v, msg){ editIndex(id, (S, L) => resizeSlots(id, L, no, v), msg); }
 // Inside an edit: give set no `want` slots. Up adds empty slots at the end; down removes empty ones from the end (plain ones
 // before ones with a flow target), never a song. If songs are in the way it stops there and says so.
@@ -1330,6 +1332,8 @@ function targetSlot(id, no, s){
       if (s){ const x = L.find(y => +y.Set === no && +y.Pos === +s.Pos); if (x){ x["Tempo target"] = tb; x["Energy target"] = en; } }
       else L.push({ Set:no, Pos:1e6, "Entry ID":"", "Tempo target":tb, "Energy target":en }); }); } }, s ? "Save" : "Add slot"), el("button", { type:"button", onclick:closeDlg }, "Cancel"))));
 }
+// a slot's flow target in short ("slow · E3"), shown on an empty slot; "" = none
+const slotWants = x => [x["Tempo target"], x["Energy target"] ? "E" + x["Energy target"] : ""].filter(Boolean).join(" · ");
 // how well a song fits a slot's target: 0 is perfect; songs with no data sort after ones that match
 function fit(sg, slot){ if (!slot) return 0; let d = 0; const tb = slot["Tempo target"], en = slot["Energy target"];
   if (tb){ const b = band(sg.d.Tempo); d += b ? Math.abs(["slow", "mid", "up"].indexOf(b) - ["slow", "mid", "up"].indexOf(tb)) * 1.5 : 1; }
