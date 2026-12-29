@@ -3,6 +3,8 @@
 Playwright scripts on a phone-sized screen (390 × 760; `T(width=760)` for the wide layout, which `sb_boxes.py` and `sb_gestures_show.py` use since Staging became a sheet on phones), seeded with data written as text the way the sheet sends it.
 They don't touch the sheet. Not needed to run the app; GitHub Pages serves this folder but nothing links to it.
 
+Since release 95 the new layout is the default. `T()` with no path opens the old one (`/setlist/?classic`), for the older scripts; new tests pass `path="/setlist/"`. The `?wt` in names and paths below still works and means the default.
+
 Run from the repo root, with the local server started in the same command:
 
     pip install playwright && playwright install chromium   # once
@@ -51,6 +53,9 @@ A fix ships with a test that fails on the commit before it (notion 50).
 | mock_tabhead.py | Mockup `lab/tabhead.html` (stacked folder tabs, Dec 24), from the file, **real touch events** through CDP: a 60px flick up deletes the front set, Undo, a nudge does nothing, sideways swipe on the header changes sets, swipe left on a song removes it, a tapped back tab comes forward |
 | tonegen_engine.py | `pitch.js`, `tonegen.js` and `lab/tone.html` (no app, no server): temperament ratios and roots, nearest note, each wave at its pitch, no setting over full scale, noise band follows the pitch, and the page's controls |
 | sb_tuner_wt.py | The tuner in the app (release 91), fake mic: listens on opening, lets go on ‹ and ⌂, remembers the instrument but not a locked string, Stop sound for a running metronome, a refused mic |
+| sb_meter_wt.py | The level meter in the app (release 92), fake mic with a settable level: five tools fit a 360 and a 390 phone, Set floor makes the present level zero overall and per band, a hit near the maximum is flagged, the mic is let go on ‹ and ⌂, a refused mic |
+| sb_feel_wt.py | Grouping and Pulse per song (release 94): pickers only once both columns are in Details, they follow the meter, Rehearse's click uses them, text that isn't a grouping isn't overwritten unasked |
+| sb_default.py | Release 95: a plain address and `?wt` open the new layout, `?classic` the old one |
 | tuner_engine.py | `tuner.js`, `spectrum.js` and `lab/tuner.html` (no server): tones from low B to 19 kHz, the instrument and locked-string rules, with a weak or missing fundamental, within 2 cents; noise and silence read as nothing; the page with Chrome's fake microphone playing a low E, Measure 5 s, Stop. Seen to fail with the threshold loosened |
 | meter_engine.py | `meter.js`, `meterscreen.js` and `lab/meter.html` (no server): sines, noise and a one-sample click against known levels, bands and A / C weighting; averages, peaks, Reset; the page on Chrome's fake microphone: tap a band, calibrate, reference line, gain test, Stop |
 | rhythm_engine.py | `rhythm.js` alone (no app, no server): group lengths and levels for the design's meter table, bad groupings give null, 8th / triplet / 16th pulses, triplets only on whole-quarter groups, count-in bar, every offered grouping parses |

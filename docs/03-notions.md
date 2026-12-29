@@ -1083,3 +1083,15 @@ From the column picker (roller.js as a wheel), pickers everywhere behind `?wt`, 
 - **Came from:** Dec 28: the level meter showed negative values marked "not calibrated"; Yes asked what the zero was and what it meant physically.
 - **Test:** Can he say what 0 and a negative value mean from the screen alone?
 - **Pass if:** He doesn't have to ask.
+
+### 150. A verdict looks at the whole run, not at chosen moments
+- **Notion:** A test that prints pass or fail judges every reading it took, and prints them beside the verdict.
+- **Came from:** Dec 29: the gain test called run 3 "steady" because it sampled from second 12; the per-second line showed an 11 dB dip at seconds 9 to 12.
+- **Test:** Feed it a run with the fault placed outside the sampled moments.
+- **Pass if:** The verdict says so.
+
+### 151. When a tool can't be trusted in absolute terms, give it a reference the user sets
+- **Notion:** A relative tool ships sooner than an exact one, if its zero is something he chose and its known blind spot is stated on the screen.
+- **Came from:** Dec 29: the level meter's true dB waits on a new phone and maybe a microphone; Yes wanted the noise floor now.
+- **Test:** Does he use Set floor at a rehearsal or gig without asking what the number means?
+- **Pass if:** He can say how far over the room's quiet the band was.
