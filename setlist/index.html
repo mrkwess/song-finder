@@ -164,33 +164,34 @@ body.wt.wsbar main#app{padding-bottom:calc(var(--sheet-bottom,0px) + 62px)}body.
 <dialog id="dlg" autofocus tabindex="-1"></dialog>
 <!-- ?v= is the release number, the same as the cache name in sw.js (setbuilder-vNN): a new number means new file addresses,
      so no cache can serve an old copy. Bump both on every change (lab/tests/sw_fresh.py checks they match). -->
-<script src="../nofill.js?v=98"></script>
-<script src="../watch.js?v=98"></script>
-<script src="../filter.js?v=98"></script>
-<script src="../gestures.js?v=98"></script>
-<script src="../roller.js?v=98"></script>
-<script src="../box.js?v=98"></script>
-<script src="../layout.js?v=98"></script>
-<script src="../icons.js?v=98"></script>
-<script src="../tempo.js?v=98"></script>
-<script src="../select.js?v=98"></script>
-<script src="../tone.js?v=98"></script>
-<script src="../takes.js?v=98"></script>
-<script src="../rhythm.js?v=98"></script>
-<script src="../clicks.js?v=98"></script>
-<script src="../metronome.js?v=98"></script>
-<script src="../mic.js?v=98"></script>
-<script src="../listen.js?v=98"></script>
-<script src="../rehearse.js?v=98"></script>
-<script src="../pitch.js?v=98"></script>
-<script src="../tonegen.js?v=98"></script>
-<script src="../tonescreen.js?v=98"></script>
-<script src="../metroscreen.js?v=98"></script>
-<script src="../spectrum.js?v=98"></script>
-<script src="../tuner.js?v=98"></script>
-<script src="../tunerscreen.js?v=98"></script>
-<script src="../meter.js?v=98"></script>
-<script src="../meterscreen.js?v=98"></script>
+<script src="../nofill.js?v=99"></script>
+<script src="../watch.js?v=99"></script>
+<script src="../filter.js?v=99"></script>
+<script src="../gestures.js?v=99"></script>
+<script src="../roller.js?v=99"></script>
+<script src="../box.js?v=99"></script>
+<script src="../layout.js?v=99"></script>
+<script src="../icons.js?v=99"></script>
+<script src="../tempo.js?v=99"></script>
+<script src="../select.js?v=99"></script>
+<script src="../tone.js?v=99"></script>
+<script src="../takes.js?v=99"></script>
+<script src="../rhythm.js?v=99"></script>
+<script src="../clicks.js?v=99"></script>
+<script src="../metronome.js?v=99"></script>
+<script src="../mic.js?v=99"></script>
+<script src="../listen.js?v=99"></script>
+<script src="../rehearse.js?v=99"></script>
+<script src="../pitch.js?v=99"></script>
+<script src="../tonegen.js?v=99"></script>
+<script src="../tonescreen.js?v=99"></script>
+<script src="../metroscreen.js?v=99"></script>
+<script src="../spectrum.js?v=99"></script>
+<script src="../tuner.js?v=99"></script>
+<script src="../tunerscreen.js?v=99"></script>
+<script src="../keyear.js?v=99"></script>
+<script src="../meter.js?v=99"></script>
+<script src="../meterscreen.js?v=99"></script>
 <script>
 "use strict";
 /* ======================================================================================================
@@ -842,7 +843,22 @@ function song(app){
     el("div", { class:"pk sep", "data-pick":"meter" }, "Meter", frac)), feelCols ? feelRow : null, odd);
   // Key and its pitch pipe (tone.js): hold ♪ to hear the root of what the box says now
   const keyFld = () => { const i = inp("Key", { placeholder:"E, or C / G" }), b = Tone.button({ key:() => i.value }); i.addEventListener("input", b.refresh);
-    return fld("Key(s)", el("div", { class:"top", style:"flex-wrap:nowrap", "data-keyrow":"" }, i, b)); };
+    // Listen (release 99): sing the home note, keyear.js names it; ♪ checks it, Add puts it after what's there
+    let heard = ""; const line = el("div", { class:"top", style:"align-items:center;gap:6px;margin-top:6px", "data-keyheard":"", role:"status" });
+    const say = (...n) => { line.hidden = !n.length; line.replaceChildren(...n); }; say();
+    const WHY = { quiet:"No steady note heard: sing and hold it, then press Listen again.", denied:"The microphone isn't allowed for this page.", unsupported:"This browser can't listen." };
+    const found = name => { heard = name; const pipe = Tone.button({ key:() => heard }), there = KeyEar.add(i.value, name) === null;
+      say(pipe,
+        there ? el("span", { class:"mut" }, "is already there") : el("button", { type:"button", "data-keyadd":"", onclick:() => { pipe.stop(); const v = KeyEar.add(i.value, name); if (v !== null){ i.value = v; b.refresh(); save(); } say(); } }, "Add"),
+        el("button", { type:"button", "data-keydrop":"", "aria-label":"Dismiss", onclick:() => { pipe.stop(); say(); } }, "✕")); };
+    let watch = null; const away = () => { if (document.hidden || !line.isConnected) ear.stop(); };
+    const ear = KeyEar.mic({ a4:() => Tone.a4(), onNote:found, onEnd:why => { clearInterval(watch); document.removeEventListener("visibilitychange", away); lb.textContent = "Listen"; if (why !== "heard") say(...(WHY[why] ? [el("span", { class:"hint" }, WHY[why])] : [])); } });
+    const lb = el("button", { type:"button", "data-keylisten":"", "aria-label":"Listen for the note you sing", onclick:() => { if (ear.running) return ear.stop();
+      for (const t of document.querySelectorAll(".tonebtn")) t.stop?.();
+      lb.textContent = "Stop"; say(el("span", { class:"hint" }, "Sing the home note and hold it…")); ear.start();
+      if (ear.running){ watch = setInterval(away, 200); document.addEventListener("visibilitychange", away); } } }, "Listen");
+    b.addEventListener("pointerdown", () => ear.stop(), true);
+    return fld("Key(s)", el("div", null, el("div", { class:"top", style:"flex-wrap:nowrap", "data-keyrow":"" }, i, b), el("div", { style:"margin-top:6px" }, lb), line)); };
   const meas = MEAS.get(s.key);
   const fld = (label, node, hint) => el("div", null, el("label", null, label), node, hint ? el("p", { class:"hint" }, hint) : null);
   // the box grows to fit its text and can't be dragged wider or taller (Dec 16, Yes). The observer regrows it when it becomes
