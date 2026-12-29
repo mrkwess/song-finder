@@ -1095,3 +1095,9 @@ From the column picker (roller.js as a wheel), pickers everywhere behind `?wt`, 
 - **Came from:** Dec 29: the level meter's true dB waits on a new phone and maybe a microphone; Yes wanted the noise floor now.
 - **Test:** Does he use Set floor at a rehearsal or gig without asking what the number means?
 - **Pass if:** He can say how far over the room's quiet the band was.
+
+### 152. A written limit on what can be done goes stale
+- **Notion:** Before handing him a chore because of an old note saying it can't be done for him, check the tools there are now.
+- **Came from:** Dec 29: the state doc said the sheet could be read but not edited, so he was asked to type two column headers; the connector could add them.
+- **Test:** Before asking him to do something by hand, is there a tool that does it today?
+- **Pass if:** He is only asked for what needs him or his phone.
