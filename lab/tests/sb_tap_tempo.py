@@ -1,10 +1,10 @@
 # Song details' Tap button (Dec 17): tap along and the tempo follows. Pins what the button did when its math lived inline (release 42..49),
-# so moving it onto tempo.js changes nothing the user sees. Both ways it shows: with ?wt (the tempo is a wheel; dots count the taps) and without (a text box; "Tap (123)").
+# so moving it onto tempo.js changes nothing the user sees. The tempo is a wheel; dots count the taps.
 import re
 from harness import T, seed_db
 TAP = re.compile(r"^Tap")
 def run(wt):
-    path = "/setlist/?wt" if wt else "/setlist/?classic"; tag = "?wt" if wt else "no ?wt"
+    path = "/setlist/"; tag = "Tap"
     t = T(path=path, view={"v": "song", "key": "e0"}, db=seed_db()); pg = t.pg; pg.wait_for_timeout(300)
     b = pg.locator("button", has_text=TAP).first; label = lambda: b.inner_text().strip()
     tempo = lambda: t.db()["Details"][0].get("Tempo")
@@ -26,5 +26,4 @@ def run(wt):
     t.ok(26 <= m <= 34, f"{tag}: a slow tempo (taps 2 s apart, 30 bpm) is read, not mistaken for a pause", m)
     t.ok(not t.errs, f"{tag}: no page errors", t.errs)
     ok = not t.fails; t.b.close(); t.p.stop(); return ok
-a = run(True); b2 = run(False)
-raise SystemExit(0 if a and b2 else 1)
+raise SystemExit(0 if run(True) else 1)

@@ -1,4 +1,4 @@
-# Set tick list: countdown line ("−n songs · −m:ss", "+n songs" when over) and "Over" tags on the extra ticks.
+# The song picker, opened from a set: countdown line ("−n songs · −m:ss", "+n songs" when over) and "Over" tags on the extra ticks.
 import json, sys
 from playwright.sync_api import sync_playwright
 songs = [{"id": f"k{i}", "title": f"Song {i}", "writers": "", "mbid": ""} for i in range(1, 7)]
@@ -14,13 +14,13 @@ def check(name, cond, got):
     print(("PASS " if cond else "FAIL ") + name + " :: " + repr(got)); cond or fails.append(name)
 with sync_playwright() as p:
     b = p.chromium.launch(); pg = b.new_page(viewport={"width": 390, "height": 760})
-    pg.goto("http://localhost:8765/setlist/?classic")
+    pg.goto("http://localhost:8765/setlist/")
     pg.evaluate("([db]) => { localStorage.setItem('sb.db', JSON.stringify(db)); localStorage.setItem('sb.view', JSON.stringify({v:'show', id:'S1'})); localStorage.setItem('box.show:S1', JSON.stringify({'set:1': true})); }", [db])
     pg.reload(); pg.wait_for_timeout(500)
-    pg.get_by_role("button", name="Add or remove").first.click(); pg.wait_for_timeout(200)
+    pg.click('button[aria-label="Add songs to Set 1"]'); pg.wait_for_timeout(200)
     line = lambda: pg.locator("p.budget").inner_text()
-    over = lambda: [t.get_attribute("data-over") for t in pg.locator("[data-over]").all() if t.is_visible()]
-    tick = lambda i: pg.locator("label.row", has_text=f"Song {i}").locator("input").click()
+    over = lambda: [r.get_attribute("data-k") for r in pg.locator("#dlg .prow:has(.overtag:visible)").all()]
+    tick = lambda i: pg.click(f'#dlg [data-k="k{i}"]')
     check("nothing ticked: 3 to fill", line() == "−3 songs · −6:30", line())
     tick(1); tick(2)
     check("two ticked", line() == "−1 song · −8:30", line())

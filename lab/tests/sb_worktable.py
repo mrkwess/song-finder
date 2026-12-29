@@ -54,7 +54,7 @@ t.ok(sides() == ["set:2", "stage"], "a tap on Staging's folder: it shows on the 
 pg.reload(); pg.wait_for_timeout(400)
 t.ok(sides() == ["set:2", "stage"], "remembered per show after a reload", sides())
 # reorder (the drag itself is sb_tabs_wt.py): the columns follow their sets to their new numbers
-pg.evaluate("moveSets('sh-a', [2], -1)"); pg.wait_for_timeout(300)
+pg.evaluate("renumberSets('sh-a', [2, 1], 'moved')"); pg.wait_for_timeout(300)
 t.ok(sides() == ["set:1", "stage"] and "Set 2" in pg.locator(f"{L} > .boxh b").inner_text() and pg.locator(f"{L} > .boxh .boxmark").inner_text() == "1",
      "the set moved first (circled 1), keeps its name, and stays in its column", (sides(), pg.locator(f"{L} > .boxh b").inner_text()))
 # select mode shades a tapped row: the picked look, not only the class (Dec 16: rows were marked but looked the same)
@@ -67,7 +67,4 @@ pg.locator(".wselb").tap(); pg.wait_for_timeout(300)
 t.ok(pg.evaluate("Gestures && document.querySelector('#wt .laytab') && getComputedStyle(document.querySelector('#wt .laytab')).touchAction") == "pan-x", "tabs keep their sideways scroll (pan-x)")
 t.ok(pg.locator("#wt .boxm, #wt .wfit").count() == 0, "no ⋯ and no fit line on the columns (release 62)")
 t.ok(t.screen_ok(), "nothing reads undefined or NaN")
-# without ?wt the page is the old one
-pg.goto("http://localhost:8765/setlist/?classic"); pg.wait_for_timeout(400)
-t.ok(pg.locator("#wt").count() == 0 and pg.locator("#showtop").count() == 1 and not pg.evaluate("document.body.classList.contains('wt')"), "without ?wt the show page is unchanged")
 t.done()

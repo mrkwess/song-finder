@@ -1,5 +1,5 @@
 # Song List's header freezes while the list scrolls (Dec 16), behind ?wt, phone width: the title row (‹ Song List ＋) and the search row
-# stay at the top; not while the filter editor is open; group headings stick just below the header; without ?wt nothing sticks.
+# stay at the top; not while the filter editor is open; group headings stick just below the header.
 from harness import T, seed_db
 db = seed_db()
 for i in range(6, 40):
@@ -30,8 +30,5 @@ else: t.ok(False, "grouping by writer made group headings", pg.evaluate("localSt
 pg.mouse.wheel(0, -3000); pg.locator('.libhead button[aria-label^="Filter"]').click(); pg.wait_for_timeout(300)
 t.ok(pg.evaluate("getComputedStyle(document.querySelector('.libhead')).position") == "static", "with the filter editor open the header doesn't freeze")
 pg.locator('.libhead button[aria-label^="Filter"]').click(); pg.wait_for_timeout(200)
-# without ?wt: no frozen header
-pg.goto("http://localhost:8765/setlist/?classic"); pg.evaluate("localStorage.setItem('sb.view', JSON.stringify({v:'library'}))"); pg.reload(); pg.wait_for_timeout(400)
-t.ok(pg.locator(".libhead").count() == 0, "without ?wt Song List is unchanged")
 t.ok(t.errs == [], "no page errors", t.errs)
 t.done()

@@ -7,8 +7,8 @@ def db():
         d["Sets"].append({"Show ID": "sh-a", "Set": no, "Name": "Set " + no, "Target (min)": "20", "Flex (min)": "0"})
         d["Slots"].append({"Show ID": "sh-a", "Set": no, "Pos": "1", "Entry ID": ""})
     return d
-for q in ("?wt&folders", "?wt"):
-    t = T(path="/setlist/" + (q or "?classic"), view={"v": "show", "id": "sh-a"}, db=db()); pg = t.pg
+for q in ("",):
+    t = T(path="/setlist/" + q, view={"v": "show", "id": "sh-a"}, db=db()); pg = t.pg
     print("--", q)
     names = lambda: [s["Name"] for s in sorted((x for x in t.db()["Sets"] if x["Show ID"] == "sh-a"), key=lambda x: int(x["Set"]))]
     sides = lambda: pg.evaluate("[...document.querySelectorAll('#wt .laycols > [data-side]')].map(c => c.dataset.key)")
@@ -48,7 +48,4 @@ for q in ("?wt&folders", "?wt"):
     pg.evaluate("deleteSets('sh-a', [1, 2, 3])"); pg.wait_for_timeout(400)
     t.ok(names() == [] and sides() == ["stage"], "with no sets left, only the Shortlist", (names(), sides())); t.undo()
     t.ok(names() == ALL, "Undo brings all three back", names())
-    t.done() if q == "?wt" else None
-    if q != "?wt":
-        t.ok(t.screen_ok() and not t.errs, "no page errors", "|".join(t.errs)); t.b.close(); t.p.stop()
-        if t.fails: raise SystemExit(1)
+    t.done()

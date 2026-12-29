@@ -19,6 +19,4 @@ t.ok(alpha == ["lyrics", "chart"] and bravo == [] and pg.locator("main .dots").c
 pg.locator('main .sresb[aria-label="Lyrics"]').first.click(); pg.wait_for_timeout(200)
 t.ok("La la" in pg.locator("#dlg").inner_text(), "tapping the lyrics icon opens the lyrics")
 pg.keyboard.press("Escape"); pg.wait_for_timeout(200)
-pg.goto("http://localhost:8765/setlist/?classic"); pg.evaluate("localStorage.setItem('sb.view', JSON.stringify({v:'library'}))"); pg.reload(); pg.wait_for_timeout(400)
-t.ok(pg.locator("main .dots").count() == 6, "without ?wt the circles stay")
 t.done()

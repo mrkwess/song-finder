@@ -1,5 +1,5 @@
 # Pickers behind ?wt (Dec 16): every roller is the column wheel; Setup and New show group them side by side with short captions;
-# Song details' Tempo (unset until touched, starts at 90) and Meter (beats / note value, N/A) are pickers. Without ?wt nothing changes.
+# Song details' Tempo (unset until touched, starts at 90) and Meter (beats / note value, N/A) are pickers.
 from harness import T, seed_db
 db = seed_db(); db["Details"][1]["Meter"] = "4/4 then 7/8"; db["Details"][2]["Tempo"] = "128"; db["Details"][2]["Meter"] = "6/8"
 t = T(path="/setlist/?wt", view={"v": "show", "id": "sh-a"}, db=db); pg = t.pg
@@ -69,8 +69,5 @@ t.ok(pg.locator("[data-oddmeter]").count() == 1 and "4/4 then 7/8" in pg.locator
      "text in the sheet that isn't a meter is shown and left alone")
 open_song("e2")
 t.ok(cur(f"{TP} .rv") == "128" and [pg.locator(f"{M} .roller").nth(i).locator(".rv").get_attribute("aria-valuetext") for i in (0, 1)] == ["6", "8"], "saved 128 and 6/8 load into the wheels")
-# without ?wt: the old text boxes
-pg.goto("http://localhost:8765/setlist/?classic"); pg.evaluate("localStorage.setItem('sb.view', JSON.stringify({v:'song', key:'e0', from:{v:'library'}}))"); pg.reload(); pg.wait_for_timeout(400)
-t.ok(pg.locator('input[list="meters"]').count() == 1 and pg.locator(".roller.col").count() == 0, "without ?wt Song details keeps its text boxes")
 t.ok(t.errs == [], "no page errors", t.errs)
 t.done()

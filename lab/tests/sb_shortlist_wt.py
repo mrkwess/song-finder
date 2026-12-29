@@ -18,6 +18,4 @@ t.ok("on the shortlist" in pg.locator('[data-show="sh-a"] small').inner_text() a
 pg.evaluate("localStorage.setItem('sb.view', JSON.stringify({v:'library'}))"); pg.reload(); pg.wait_for_timeout(300)
 pg.click('button[aria-label="Select"]'); pg.wait_for_timeout(200)
 t.ok("Shortlist in…" in pg.locator(".selbar").inner_text() and nostage(), "Song List: ticked songs go 'Shortlist in…'")
-pg.goto("http://localhost:8765/setlist/?classic"); pg.evaluate("localStorage.setItem('sb.view', JSON.stringify({v:'show', id:'sh-a'}))"); pg.reload(); pg.wait_for_timeout(400)
-t.ok("Staging" in pg.locator("body").inner_text(), "without ?wt it still says Staging")
 t.done()

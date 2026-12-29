@@ -1,6 +1,6 @@
 """Rehearse screen in the app (Stage takes step 3, behind ?wt): the Show / Rehearse switch, takes into the Runs log with their own
 run, pause, retake, Next, swipe left discards with Undo, lengths, a running take locks set and mode, Song details' timer button,
-and nothing of it without ?wt. Run with the local server (see README)."""
+Run with the local server (see README)."""
 from harness import T, seed_db
 
 db = seed_db()
@@ -59,8 +59,4 @@ click("Go"); advance(60); click("Stop")
 r = runs()[-1]; t.ok(r["Show ID"] == "" and r["Entry ID"] == "e2", "a lone take has no show", r)
 pg.locator(".top .navb:not(.homeb)").click(); pg.wait_for_timeout(300); t.ok(pg.get_by_role("button", name="Rehearse this song").count() == 1, "Back returns to Song details")
 
-pg.goto("http://localhost:8765/setlist/?classic"); pg.wait_for_timeout(400)
-t.ok(pg.get_by_role("button", name="Rehearse this song").count() == 0, "no timer button without ?wt")
-pg.evaluate("() => { localStorage.setItem('sb.view', JSON.stringify({v:'stage', id:'sh-a'})); history.replaceState(null, ''); }"); pg.reload(); pg.wait_for_timeout(500)
-t.ok(pg.locator("[data-mode]").count() == 0 and pg.locator("[data-rehearse]").count() == 0, "no switch without ?wt, even for a rehearsal show")
 t.done()

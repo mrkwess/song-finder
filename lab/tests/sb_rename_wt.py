@@ -1,5 +1,5 @@
-# Rename in place behind ?wt (Dec 16, Yes #8): the show's title on the Work Bench, a set by holding its column's title (no dialog),
-# a template from its ✎ in New show. Enter saves, leaving the box saves, Esc cancels. Without ?wt the dialogs stay.
+# Rename in place (Dec 16, Yes #8): the show's title on the Work Bench, a set by holding its column's title (no dialog),
+# a template from its ✎ in New show. Enter saves, leaving the box saves, Esc cancels.
 from harness import T, seed_db
 db = seed_db(); db["Shows"].append({"Show ID": "tp-1", "Name": "Pub 3x45", "Type": "template", "Gap (sec)": "30"})
 db["Sets"].append({"Show ID": "tp-1", "Set": "1", "Target (min)": "45", "Flex (min)": "0"})
@@ -37,9 +37,5 @@ t.ok(name("tp-1") == "Pub night 3 sets" and pg.evaluate("document.getElementById
 pg.locator('#dlg button[aria-label^="Rename template"]').click(); pg.keyboard.press("Escape"); pg.wait_for_timeout(200)
 t.ok(pg.evaluate("document.getElementById('dlg').open") and name("tp-1") == "Pub night 3 sets", "Esc in the box cancels the rename and doesn't close New show")
 pg.evaluate("closeDlg()")
-# without ?wt: the dialog
-pg.goto("http://localhost:8765/setlist/?classic"); pg.evaluate("localStorage.setItem('sb.view', JSON.stringify({v:'show', id:'sh-a'}))"); pg.reload(); pg.wait_for_timeout(400)
-pg.locator("main h1[title=Rename]").click(); pg.wait_for_timeout(200)
-t.ok(pg.evaluate("document.getElementById('dlg').open") and pg.locator("#dlg h2").inner_text() == "Rename show" and pg.locator(inp).count() == 0, "without ?wt the title opens the Rename dialog as before")
 t.ok(t.errs == [], "no page errors", t.errs)
 t.done()

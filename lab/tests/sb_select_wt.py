@@ -103,10 +103,4 @@ pg.locator('button[aria-label="Actions on this show"]').tap(); pg.wait_for_timeo
 m = pg.evaluate("[...document.querySelectorAll('.boxpop button')].map(b => b.textContent)")
 t.ok(m == ["Copy this show", "Save as template", "Delete show"], "show ⋯ on the Work Bench: Copy, Save as template, Delete (Rename is the name; Expand/Collapse are the tabs)", m)
 pg.keyboard.press("Escape")
-# the old page has no icon
-pg.goto("http://localhost:8765/setlist/?classic"); pg.wait_for_timeout(500)
-t.ok(pg.locator(".wselb").count() == 0 and pg.locator("#wt").count() == 0, "without ?wt there is no select icon (the old page is unchanged)")
-pg.locator('button[aria-label="Actions on this show"]').click(); pg.wait_for_timeout(250)
-m = pg.evaluate("[...document.querySelectorAll('.boxpop button')].map(b => b.textContent)")
-t.ok(m[0] == "Rename" and "Expand all" in m and "Collapse all" in m, "and the old page's show ⋯ is whole", m)
 t.done()

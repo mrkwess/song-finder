@@ -2,7 +2,7 @@
  *
  * Precedent, what the user sees: multi-select in Gmail and Google Photos. A mode you turn on, taps tick things, a count shows in the
  * header, the ticks stay while you move around, one action applies to all of them, Done leaves.
- * Precedent, how it's built: a Set of keys the page owns the meaning of (the old SSEL in setlist/index.html), kept in tick order,
+ * Precedent, how it's built: a Set of keys the page owns the meaning of, kept in tick order,
  * with the page repainting from one change callback.
  *
  *   const s = Select.make({ profile:"songs", groupsOf: key => ["stage", "set:1"], onChange: s => repaint() });
@@ -18,9 +18,8 @@
  * toggle / add do nothing while the mode is off. stop() clears every pick. onChange fires once per call that changed something.
  *
  * Profiles (ENGINES.md): `songs` is the only one so far. Picks stay across groups, tick order is kept, and drag is off while
- * selecting (`blocksDrag`, which the page's gestures read in their `enabled`). The slots, sets and home states in the page are
- * still the old SSEL and are ported to this engine later, each its own commit; add a profile for each when it is. Until then both
- * exist side by side behind `?wt`, and the old box-scoped bars are retired one commit at a time after Yes's phone check.
+ * selecting (`blocksDrag`, which the page's gestures read in their `enabled`). Home's Select (shows) is still the
+ * page's own (HSEL); add a profile when it moves here.
  * Not here: any painting, tap handling or bar. The page does those (step 2).
  */
 (function () {

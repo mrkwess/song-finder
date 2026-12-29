@@ -6,7 +6,7 @@
 --c-chart:#2f6fb3;--c-lyr:#8a4fb0;--c-rec:#c0532b;--c-demo:#2e8a4f}
 @media(prefers-color-scheme:dark){:root{--bg:#141917;--s:#1c2320;--ink:#e6ece9;--mut:#9aa8a1;--line:#2e3833;--acc:#5fb3ad;--soft:#1f3331;--bad:#e58a7b;--warn:#e0a84a;color-scheme:dark}}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,sans-serif}
-main{max-width:760px;margin:0 auto;padding:18px 14px calc(90px + var(--sheet-space,0px));display:grid;gap:14px}
+main{max-width:760px;margin:0 auto;padding:18px 14px calc(90px);display:grid;gap:14px}
 h1{font-size:22px;margin:0}h2{font-size:18px;margin:0 0 8px}h3{font-size:16px;margin:0}.mut{color:var(--mut);font-size:14px}
 .card{background:var(--s);border:1px solid var(--line);border-radius:10px;padding:14px}
 button{font:inherit;font-size:15px;padding:8px 14px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);cursor:pointer}
@@ -15,7 +15,7 @@ button.sm{font-size:13px;padding:4px 9px}button.lk{border:0;background:none;padd
 button:disabled{opacity:.4}
 input,select,textarea{font:inherit;font-size:16px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--s);color:var(--ink);width:100%}
 textarea{font:14px/1.45 ui-monospace,monospace;min-height:160px}
-textarea.auto{resize:none;overflow:hidden}   /* Song details, ?wt: no drag-to-resize; the box grows with its text (Dec 16, Yes) */
+textarea.auto{resize:none;overflow:hidden}   /* Song details: no drag-to-resize; the box grows with its text (Dec 16, Yes) */
 .lrow{display:flex;align-items:center;gap:2px;margin:0 0 3px}.lrow label{margin:0}
 .sicon{display:inline-flex;align-items:center;justify-content:center;width:40px;height:30px;margin:-6px 0 -6px -4px;font-size:18px;color:var(--acc);text-decoration:none}
 label{display:block;font-size:13px;color:var(--mut);margin:0 0 3px}
@@ -25,12 +25,11 @@ label{display:block;font-size:13px;color:var(--mut);margin:0 0 3px}
 .row .t{flex:1;min-width:0}.row .t b{font-weight:600;overflow-wrap:anywhere}.row .t small{display:block;color:var(--mut);font-size:13px}
 .tap{cursor:pointer}.tap:hover{background:var(--soft)}
 .chips{display:inline-flex;gap:6px;flex-wrap:wrap;font-size:12px;color:var(--mut)}.chips span{white-space:nowrap}
-.dots{display:inline-flex;gap:5px;flex:none}.dot{width:22px;height:22px;border-radius:50%;border:2px solid var(--c);color:var(--c);background:none;padding:0;font-size:11px;font-weight:700;line-height:18px;text-align:center}
+
 .dot.on{background:var(--c);color:#fff}.dot:not(.on){opacity:.45;cursor:default}
 .sum{display:flex;gap:12px;flex-wrap:wrap;align-items:baseline;font-size:14px;margin:6px 0 2px}.ok{color:var(--acc)}.over{color:var(--bad);font-weight:600}.under{color:var(--warn)}
 .slot{display:flex;gap:8px;align-items:center;padding:8px 2px;border-top:1px solid var(--line)}.slot .n{width:22px;color:var(--mut);font-size:13px;text-align:right;flex:none}
 .slot .t{flex:1;min-width:0}.slot .t b{font-weight:600}.slot .t small{display:block;color:var(--mut);font-size:12px}.slot.opt .t b{font-style:italic}.slot.empty .t b{color:var(--mut);font-weight:400}
-.slot .ctl{display:flex;gap:4px;flex:none}.slot .ctl button{padding:3px 8px;font-size:13px}
 .seg{display:inline-flex;gap:0}.seg button{border-radius:0;margin:0;padding:6px 10px}.seg button:first-child{border-radius:8px 0 0 8px}.seg button:last-child{border-radius:0 8px 8px 0}.seg button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
 #status{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding:8px 14px calc(8px + env(safe-area-inset-bottom));font-size:13px;color:var(--mut);display:flex;gap:10px;align-items:center}
 #status .bad{color:var(--bad)}
@@ -39,7 +38,7 @@ label{display:block;font-size:13px;color:var(--mut);margin:0 0 3px}
 dialog{border:1px solid var(--line);border-radius:12px;background:var(--s);color:var(--ink);padding:14px;width:min(640px,94vw);max-height:88vh;max-height:calc(100dvh - 24px);overflow:auto}
 dialog.full{width:100vw;max-width:none;height:100dvh;max-height:none;margin:0;border:0;border-radius:0;padding:14px 16px calc(14px + env(safe-area-inset-bottom))}
 dialog[open]{display:flex;flex-direction:column}dialog[open]>*:not(.dlgx){display:flex;flex-direction:column;min-height:0;flex:1 1 auto}dialog[open]>*>*{flex-shrink:0}
-body.kb #status{display:none}.gap8{height:8px}body.kb .card.typing>.gap8,body.kb .card.typing>.gap8+div{display:none}body.kb main{padding-bottom:16px}
+body.kb #status{display:none}body.kb main{padding-bottom:16px}
 body.kb dialog[open]{margin:calc(var(--vvt, 0px) + 8px) auto auto;max-height:calc(var(--vvh, 100dvh) - 16px)}dialog:focus{outline:none}
 .dlgx{position:absolute;top:6px;right:6px;width:40px;height:40px;padding:0;border:0;background:none;color:var(--mut);font-size:26px;line-height:1;z-index:2}
 dialog[open]>div>.top:first-child,dialog[open]>div>h2:first-child,dialog[open]>form>h2:first-child{padding-right:40px}
@@ -74,7 +73,7 @@ body.stage #status{background:#000;border-color:#222;color:#789}
 .selbar{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:6px 0 8px;font-size:14px}.row.picked{background:var(--soft)}
 .fctl button.on{background:var(--soft);border-color:var(--acc);color:var(--acc);font-weight:600}
 /* undo, select bar, set check */
-.undo{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(max(58px, var(--sheet-bottom,0px) + var(--sheet-space,0px) + 12px) + env(safe-area-inset-bottom));z-index:40;background:var(--ink);color:var(--bg);border-radius:999px;padding:6px 6px 6px 16px;display:flex;gap:12px;align-items:center;font-size:14px;box-shadow:0 6px 20px rgba(0,0,0,.25);width:max-content;max-width:92vw}body.selecting .undo{bottom:calc(116px + env(safe-area-inset-bottom))}
+.undo{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(max(58px, var(--sheet-bottom,0px) + 12px) + env(safe-area-inset-bottom));z-index:40;background:var(--ink);color:var(--bg);border-radius:999px;padding:6px 6px 6px 16px;display:flex;gap:12px;align-items:center;font-size:14px;box-shadow:0 6px 20px rgba(0,0,0,.25);width:max-content;max-width:92vw}body.selecting .undo{bottom:calc(116px + env(safe-area-inset-bottom))}
 .undo[hidden],.sselbar[hidden],dialog[open]>.undo[hidden]{display:none}dialog[open]>.undo:not([hidden]){bottom:calc(16px + env(safe-area-inset-bottom));flex-direction:row;flex:none;width:max-content;max-width:calc(100vw - 32px)}dialog[open]>.undo>*{white-space:nowrap}.undo button{background:none;color:var(--bg);border-color:rgba(255,255,255,.4)}
 .sselbar{position:fixed;left:0;right:0;bottom:calc(46px + env(safe-area-inset-bottom));z-index:30;background:var(--s);border-top:2px solid var(--acc);padding:8px 14px;display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:14px}
 body.selecting main{padding-bottom:150px}body.selecting #app [data-drag][data-key]:not([data-key=""]){cursor:pointer}
@@ -82,8 +81,8 @@ body.selecting main{padding-bottom:150px}body.selecting #app [data-drag][data-ke
 .budget{margin:8px 0 0;font-size:14px;color:var(--mut)}.budget.warn{color:var(--warn);font-weight:600}.overtag{color:var(--warn);font-weight:600;font-size:12px;border:1px solid currentColor;border-radius:4px;padding:0 4px;margin-left:6px;white-space:nowrap}
 .warnb{border:0;background:none;color:var(--warn);font-weight:700;font-size:15px;padding:2px 8px;margin-left:4px}.warnmark{color:var(--warn)}
 .grp{display:flex;gap:4px;align-items:baseline;padding:12px 4px 6px;border-top:1px solid var(--line);font-size:15px;position:sticky;top:0;background:var(--s);z-index:1}
-body.wtapp .libhead{position:sticky;top:0;z-index:5;display:grid;gap:10px;background:var(--bg);margin:-18px -14px 0;padding:12px 14px 8px;box-shadow:0 1px 0 var(--line)}
-body.wtapp .libhead:has(.fb:not([hidden])){position:static}body.wtapp .libhead~.card .grp{top:var(--libtop,0)}.grp b{font-weight:700}
+.libhead{position:sticky;top:0;z-index:5;display:grid;gap:10px;background:var(--bg);margin:-18px -14px 0;padding:12px 14px 8px;box-shadow:0 1px 0 var(--line)}
+.libhead:has(.fb:not([hidden])){position:static}.libhead~.card .grp{top:var(--libtop,0)}.grp b{font-weight:700}
 .also{display:block;color:var(--acc);font-size:12px}
 .setmark{color:var(--acc);font-weight:600}.infotxt{font-weight:400;color:var(--mut)}
 .flash{animation:flash 1.8s}@keyframes flash{0%,40%{background:var(--soft);box-shadow:inset 0 0 0 2px var(--acc)}100%{background:none}}
@@ -99,27 +98,23 @@ button.sm.on{background:var(--soft);border-color:var(--acc);color:var(--acc);fon
 .lifted{opacity:.3}.dropline{height:3px;background:var(--acc);border-radius:2px;margin:-1px 0}
 .dropfill{outline:2px dashed var(--acc);outline-offset:-2px;background:var(--soft)}.drop{min-height:6px;border-radius:8px;position:relative}.drop.dropon{outline:2px dashed var(--acc);background:var(--soft)}.droptip{margin:6px 0;font-size:13px}
 .setnums{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin:8px 0 2px}.setnums label,.setnums .pk{display:inline-flex;gap:6px;align-items:center;margin:0;font-size:14px;color:var(--mut)}
-/* behind ?wt: pickers are columns side by side, caption above, unit below (Dec 16). Captions are plain text in a .pk, not <label>s (tidier; the roller acts on press, so a label never pressed it) */
-body.wtapp .setnums{align-items:flex-start;gap:8px 10px}body.wtapp .setnums .pk{flex-direction:column;gap:2px;font-size:13px}body.wtapp .setnums .pk.sep{border-left:1px solid var(--line);padding-left:10px}
-body.wtapp .setnums .pk>.unit{font-size:12px}.frac{display:flex;align-items:center;gap:4px}.frac>.slash{font-size:22px;color:var(--mut)}.frac.na .roller:last-child{opacity:.35;pointer-events:none}
+/* pickers are columns side by side, caption above, unit below (Dec 16). Captions are plain text in a .pk, not <label>s (tidier; the roller acts on press, so a label never pressed it) */
+.setnums{align-items:flex-start;gap:8px 10px}.setnums .pk{flex-direction:column;gap:2px;font-size:13px}.setnums .pk.sep{border-left:1px solid var(--line);padding-left:10px}
+.setnums .pk>.unit{font-size:12px}.frac{display:flex;align-items:center;gap:4px}.frac>.slash{font-size:22px;color:var(--mut)}.frac.na .roller:last-child{opacity:.35;pointer-events:none}
 .roller .rb{background:var(--bg);color:var(--ink);border:1px solid var(--line)}.roller .rv{color:var(--ink);font-size:16px}.roller .rin{background:var(--bg);color:var(--ink);border:1px solid var(--acc);border-radius:6px}
-.setgrid{margin-top:4px}
-.box.sheet.dropon{box-shadow:0 -6px 22px rgba(0,0,0,.18),inset 0 0 0 2px var(--acc)}
-.slotdots{display:flex;gap:5px;flex-wrap:wrap}.slotdots i{width:9px;height:9px;border-radius:50%;background:var(--acc)}.slotdots i.e{background:none;border:1.5px solid var(--mut)}
 [data-setbox]:not(.open).dropon{background:var(--soft);box-shadow:inset 0 0 0 2px var(--acc)}
 [data-setbox]:not(.open),[data-setbox]:not(.open) *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-.selbar.inbox{margin:4px 0 6px;padding:8px 10px;background:var(--soft);border:1px solid var(--acc);border-radius:8px}
 .boxpick{width:28px;height:28px;margin:0 2px 0 8px;padding:0;border:2px solid var(--mut);border-radius:6px;background:var(--s);color:#fff;font-weight:700;flex:none}.boxpick[aria-pressed=true]{background:var(--acc);border-color:var(--acc)}
 [data-setbox]>.boxh{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}.boxh.dropon{background:var(--soft);box-shadow:inset 0 0 0 2px var(--acc);border-radius:10px}
 .showstat{display:flex;gap:12px;flex-wrap:wrap;align-items:baseline;font-size:14px;color:var(--mut);margin:-8px 2px 0}.showstat b{color:var(--ink)}
-body.wtapp .apps{display:none}.homewrap{margin-left:auto;flex:none;display:inline-flex}.homewrap .homeb{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}#holdhint{position:fixed;top:56px;right:12px;z-index:30;background:var(--ink);color:var(--bg);border-radius:8px;padding:8px 12px;font-size:15px}#holdhint[hidden]{display:none}.tools{display:flex;gap:10px}.tools button{flex:1 1 0;max-width:68px;font-size:26px;padding:12px 0;background:var(--s);border-radius:12px;touch-action:manipulation}.top .navb{font-size:22px;line-height:1;padding:6px 14px;flex:none}.door{display:flex;align-items:baseline;gap:8px;cursor:pointer;background:var(--s,#fff);border:1px solid var(--line,#d9dfdb);border-radius:12px;padding:12px 14px;margin:12px 0}.door b{font-size:17px}.door .chev{font-size:24px;line-height:1;color:var(--mut);align-self:center}
+.homewrap{margin-left:auto;flex:none;display:inline-flex}.homewrap .homeb{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}#holdhint{position:fixed;top:56px;right:12px;z-index:30;background:var(--ink);color:var(--bg);border-radius:8px;padding:8px 12px;font-size:15px}#holdhint[hidden]{display:none}.tools{display:flex;gap:10px}.tools button{flex:1 1 0;max-width:68px;font-size:26px;padding:12px 0;background:var(--s);border-radius:12px;touch-action:manipulation}.top .navb{font-size:22px;line-height:1;padding:6px 14px;flex:none}.door{display:flex;align-items:baseline;gap:8px;cursor:pointer;background:var(--s,#fff);border:1px solid var(--line,#d9dfdb);border-radius:12px;padding:12px 14px;margin:12px 0}.door b{font-size:17px}.door .chev{font-size:24px;line-height:1;color:var(--mut);align-self:center}
 .wtname{flex:1;min-width:0;display:flex;flex-direction:column}.wtname small{font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);line-height:1.2}.wtname h1{flex:none}
 .inplace{flex:1;min-width:0;width:100%;margin:0;padding:4px 8px;border:1px solid var(--acc);border-radius:6px;background:var(--s);color:inherit;box-sizing:border-box}
 .top h1[title=Rename]{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .top button.info{border:0;background:none;font-size:21px;padding:2px;margin:0 -4px;color:var(--mut);flex:none}
 .setup{overflow-y:auto}.setup h3{font-size:13px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em;margin:16px 0 4px}
 .setrow{padding:8px 6px;border-top:1px solid var(--line);border-radius:6px}.setrow:first-child{border-top:0}.setrow.hi{background:var(--soft)}
-/* the worktable (Dec 15, port step 3, behind ?wt): the page never scrolls; tabs on top, two columns, only columns scroll */
+/* the worktable (Dec 15): the page never scrolls; tabs on top, two columns, only columns scroll */
 .wtrow2{display:flex;align-items:center;gap:6px;margin:-2px 0 0 2px}.wtrow2>button{flex:none}
 .syncdot{width:32px;height:38px;padding:0;border:0;background:none;display:inline-flex;align-items:center;justify-content:center}.syncdot i{width:11px;height:11px;border-radius:50%;background:#2e8a4f}.syncdot[data-s=wait] i{background:#d99a1f}.syncdot[data-s=bad] i{background:#c0392b}
 body.wt #status{display:none}body.wt .wselbar{padding-bottom:calc(8px + env(safe-area-inset-bottom))}
@@ -132,7 +127,6 @@ body.wt{height:100dvh;overflow:hidden;display:flex;flex-direction:column}body.wt
 .wchk{flex:none;width:22px;height:22px;margin-left:4px;border:2px solid var(--mut);border-radius:5px;background:var(--s);box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;color:#fff;font-size:14px;font-weight:700;line-height:1}.wrow.picked .wchk{background:var(--acc);border-color:var(--acc)}.wrow.picked .wchk::after{content:"✓"}
 .boxpick[data-s=some]{border-color:var(--acc);color:var(--acc);background:var(--s)}.boxpick:disabled{opacity:.35}
 .wrow.empty .t b{font-weight:400;font-style:italic;color:var(--mut)}.wrow.inset .t b{opacity:.65;font-weight:500}.wrow.opt .t b::after{content:" (opt)";font-weight:400;color:var(--mut)}
-.fitline{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:14px;margin:4px 0 2px}
 .playb{font-size:20px;line-height:1;display:inline-flex;align-items:center;justify-content:center;min-width:48px}.playb .ico{fill:currentColor}
 /* the Shortlist's own colours on the Work Bench (Dec 15 evening): warm amber, so it never reads as a set (sets stay teal) */
 #wt .laycols > [data-side="left"] > .boxh .boxt b{position:relative;padding-right:16px}#wt .laycols > [data-side="left"] > .boxh .boxt b::after{content:"▾";position:absolute;right:0;top:0;color:var(--mut)}
@@ -148,7 +142,7 @@ body #wt .laycols > [data-side="right"] > .boxh{touch-action:none}   /* sideways
 .reslab{display:inline-flex;align-items:center;gap:2px}.reslab .ico{font-size:18px}.sfrow{flex-wrap:nowrap}.sfrow input{flex:1;min-width:0}.fbtn:has(>.ico){font-size:20px;padding:8px 10px;line-height:1;display:inline-flex;align-items:center;gap:4px;flex:none}.icount{font-size:12px;font-weight:700}
 .fbtn.on{background:var(--soft);border-color:var(--acc);color:var(--acc);font-weight:600}
 .apps{display:flex;gap:16px;justify-content:flex-end;align-items:baseline;font-size:14px;max-width:760px;margin:0 auto -14px;padding:10px 14px 0}.apps a{color:var(--acc);padding:8px 0}.apps b{color:var(--mut);font-weight:600}
-/* the song picker and Setup names (step 3, behind ?wt) */
+/* the song picker and Setup names */
 dialog.nox>.dlgx{display:none}.pbar{display:flex;align-items:center;gap:8px}.pbar h2{flex:1;margin:0;text-align:center;font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .picker>.sfrow{margin-top:10px;display:flex;flex-direction:row}.picker>.sfrow input{flex:1;min-width:0}.picker .list{flex:1 1 0}.plist h3{font-size:13px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em;margin:14px 0 2px}
 .phead{display:flex;align-items:baseline;justify-content:space-between;gap:8px}.prow{align-items:center}.pcb{width:24px;height:24px;flex:none;border:2px solid var(--line);border-radius:6px;display:grid;place-items:center;font-size:13px;font-weight:700}
@@ -165,38 +159,38 @@ dialog.nox>.dlgx{display:none}.pbar{display:flex;align-items:center;gap:8px}.pba
 .wselbar[hidden]{display:none}.wselbar{bottom:var(--sheet-bottom,46px);justify-content:space-around;flex-wrap:nowrap}.wselbar button{flex:1;white-space:nowrap}
 body.wt.wsbar main#app{padding-bottom:calc(var(--sheet-bottom,0px) + 62px)}body.wsbar .undo{bottom:calc(var(--sheet-bottom,46px) + 66px + env(safe-area-inset-bottom))}
 .row.tap.cant{opacity:.45;pointer-events:none}
-</style></head><body><nav class="apps" aria-label="Switch app"><a href="../">Finder</a><b aria-current="page">Set builder</b></nav><main id="app"></main>
+</style></head><body><main id="app"></main>
 <div id="sselbar" class="sselbar" hidden></div><div id="wselbar" class="sselbar wselbar" hidden></div><div id="undo" class="undo" hidden role="status"></div><div id="status"><span id="stx">Starting…</span><span style="flex:1"></span><button class="sm" id="syncb" type="button">Sync now</button></div>
 <dialog id="dlg" autofocus tabindex="-1"></dialog>
 <!-- ?v= is the release number, the same as the cache name in sw.js (setbuilder-vNN): a new number means new file addresses,
      so no cache can serve an old copy. Bump both on every change (lab/tests/sw_fresh.py checks they match). -->
-<script src="../nofill.js?v=96"></script>
-<script src="../watch.js?v=96"></script>
-<script src="../filter.js?v=96"></script>
-<script src="../gestures.js?v=96"></script>
-<script src="../roller.js?v=96"></script>
-<script src="../box.js?v=96"></script>
-<script src="../layout.js?v=96"></script>
-<script src="../icons.js?v=96"></script>
-<script src="../tempo.js?v=96"></script>
-<script src="../select.js?v=96"></script>
-<script src="../tone.js?v=96"></script>
-<script src="../takes.js?v=96"></script>
-<script src="../rhythm.js?v=96"></script>
-<script src="../clicks.js?v=96"></script>
-<script src="../metronome.js?v=96"></script>
-<script src="../mic.js?v=96"></script>
-<script src="../listen.js?v=96"></script>
-<script src="../rehearse.js?v=96"></script>
-<script src="../pitch.js?v=96"></script>
-<script src="../tonegen.js?v=96"></script>
-<script src="../tonescreen.js?v=96"></script>
-<script src="../metroscreen.js?v=96"></script>
-<script src="../spectrum.js?v=96"></script>
-<script src="../tuner.js?v=96"></script>
-<script src="../tunerscreen.js?v=96"></script>
-<script src="../meter.js?v=96"></script>
-<script src="../meterscreen.js?v=96"></script>
+<script src="../nofill.js?v=97"></script>
+<script src="../watch.js?v=97"></script>
+<script src="../filter.js?v=97"></script>
+<script src="../gestures.js?v=97"></script>
+<script src="../roller.js?v=97"></script>
+<script src="../box.js?v=97"></script>
+<script src="../layout.js?v=97"></script>
+<script src="../icons.js?v=97"></script>
+<script src="../tempo.js?v=97"></script>
+<script src="../select.js?v=97"></script>
+<script src="../tone.js?v=97"></script>
+<script src="../takes.js?v=97"></script>
+<script src="../rhythm.js?v=97"></script>
+<script src="../clicks.js?v=97"></script>
+<script src="../metronome.js?v=97"></script>
+<script src="../mic.js?v=97"></script>
+<script src="../listen.js?v=97"></script>
+<script src="../rehearse.js?v=97"></script>
+<script src="../pitch.js?v=97"></script>
+<script src="../tonegen.js?v=97"></script>
+<script src="../tonescreen.js?v=97"></script>
+<script src="../metroscreen.js?v=97"></script>
+<script src="../spectrum.js?v=97"></script>
+<script src="../tuner.js?v=97"></script>
+<script src="../tunerscreen.js?v=97"></script>
+<script src="../meter.js?v=97"></script>
+<script src="../meterscreen.js?v=97"></script>
 <script>
 "use strict";
 /* ======================================================================================================
@@ -295,13 +289,13 @@ function usage(){ const u = new Map(), known = new Set(DB.Shows.map(s => s["Show
 const showCount = s => (USE.get(s.key) || new Map()).size;
 // "3 shows" on a song's row; tap for which show, set and place
 function usedBtn(s){ const n = showCount(s); if (!n) return null; const placed = [...USE.get(s.key).values()].some(l => l.some(x => x.set > 0));
-  return el("button", { type:"button", class:"lk", style:"font-size:12px;" + (placed ? "" : "color:var(--mut)"), title:placed ? "" : SLW("staged only"), onclick:e => { e.stopPropagation(); usedIn(s); } }, n + " show" + (n === 1 ? "" : "s")); }
+  return el("button", { type:"button", class:"lk", style:"font-size:12px;" + (placed ? "" : "color:var(--mut)"), title:placed ? "" : "shortlisted only", onclick:e => { e.stopPropagation(); usedIn(s); } }, n + " show" + (n === 1 ? "" : "s")); }
 function usedIn(s){ const m = USE.get(s.key) || new Map();
   const rows = [...m].map(([id, l]) => [showOf(id), l]).sort((a, b) => String(b[0].Date).localeCompare(String(a[0].Date)));
   dialog(el("div", null, el("div", { class:"top" }, el("h2", { style:"flex:1;margin:0" }, s.title)),
     el("p", { class:"hint" }, "The shows this song is in. Tap one to open it."),
     el("div", { class:"list" }, rows.map(([sh, l]) => el("div", { class:"row tap", onclick:() => { closeDlg(); go({ v:"show", id:sh["Show ID"] }); } },
-      el("div", { class:"t" }, el("b", null, sh.Name || "(unnamed)"), el("small", null, [sh.Date, l.sort((a, b) => a.set - b.set).map(x => x.set ? `${setName(sh["Show ID"], x.set)}, #${x.pos}` : SLW("staged")).join(" · ")].filter(Boolean).join(" · ")))))))); }
+      el("div", { class:"t" }, el("b", null, sh.Name || "(unnamed)"), el("small", null, [sh.Date, l.sort((a, b) => a.set - b.set).map(x => x.set ? `${setName(sh["Show ID"], x.set)}, #${x.pos}` : "shortlisted").join(" · ")].filter(Boolean).join(" · ")))))))); }
 const mmss = s => { if (s == null || !isFinite(s)) return "–"; s = Math.round(s); const neg = s < 0; s = Math.abs(s); return (neg ? "−" : "") + Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); };
 const parseDur = v => { v = String(v || "").trim(); if (!v) return null; const m = v.match(/^(\d+):(\d{1,2})$/); if (m) return +m[1] * 60 + +m[2]; const n = parseFloat(v); return isFinite(n) ? Math.round(n * 60) : null; };
 // The timing log: each "song" event starts a song, "end" closes a set, "undo" cancels the event before it.
@@ -331,12 +325,7 @@ function songTime(key, gap){ const m = MEAS.get(key); if (m && m.n >= 2) return 
 const band = t => { t = parseFloat(t); return !isFinite(t) ? "" : t < 90 ? "slow" : t <= 125 ? "mid" : "up"; };
 function chips(s){ const d = s.d, c = []; if (d.Key) c.push(d.Key); if (d.Tempo) c.push(d.Tempo + " bpm"); if (d.Meter) c.push(d.Meter); if (d.Feel) c.push(d.Feel); if (d.Energy) c.push("E" + d.Energy);
   return el("span", { class:"chips" }, c.map(x => el("span", null, x))); }
-// Readiness dots: filled means you have it. A link opens it; text opens here, with no signal needed.
-/* Shortlist (Dec 15 evening, Yes): behind the Work Bench flag, "staging" reads "shortlist", so it never sounds like Stage.
-   The data and the code keep the old word; only the text shown changes. */
-const SLW = t => !WT() ? t : String(t).replace(/Back to staging/g, "Back to the shortlist").replace(/back to staging/g, "back to the shortlist").replace(/To staging/g, "To the shortlist")
-  .replace(/to staging/g, "to the shortlist").replace(/in staging/g, "on the shortlist").replace(/from staging/g, "from the shortlist").replace(/staging list/g, "shortlist")
-  .replace(/Staging/g, "Shortlist").replace(/staging/g, "shortlist").replace(/Staged/g, "Shortlisted").replace(/staged/g, "shortlisted").replace(/^Stage (?=\d|in…)/, "Shortlist ");
+/* Shortlist (Dec 15, Yes): the word on screen, so it never sounds like Stage. The data and the code keep the old word, "staging". */
 // the details page names each icon once (icon + word, in its colour) so Stage can show the icon alone (Dec 15 evening)
 const RESC = { chart:"--c-chart", lyrics:"--c-lyr", recording:"--c-rec" };
 const resLabel = (icon, word, more) => el("span", { class:"reslab" }, el("span", { style:`color:var(${RESC[icon]})` }, Icons.el(icon)), " " + word, more ? el("span", { class:"mut" }, " (" + more + ")") : null);
@@ -346,9 +335,6 @@ const linkOut = (v, inline) => { v = (v || "").trim(); if (!/^https?:\/\/\S+$/.t
 function stageRes(s){ const d = s ? s.d : {}, have = [["Lyrics", "lyrics"], ["Chart", "chart"]].filter(([f]) => (d[f] || "").trim());
   return have.length ? el("span", { class:"sres" }, have.map(([f, icon]) => el("button", { type:"button", class:"sresb", style:`color:var(${RESC[icon]})`, "aria-label":f, title:f,
     onclick:e => { e.stopPropagation(); openRes(s, f); } }, Icons.el(icon)))) : null; }
-function dots(s){ const d = s ? s.d : {}; const D = [["Chart", "C", "--c-chart"], ["Lyrics", "L", "--c-lyr"], ["Recording", "R", "--c-rec"], ["Demo", "D", "--c-demo"]];
-  return el("span", { class:"dots" }, D.map(([f, ch, c]) => { const v = (d[f] || "").trim();
-    return el("button", { type:"button", class:"dot" + (v ? " on" : ""), style:`--c:var(${c})`, title:f + (v ? "" : ": none yet"), "aria-label":f, onclick:e => { e.stopPropagation(); if (v) openRes(s, f); } }, ch); })); }
 function openRes(s, f){ const v = s.d[f].trim(); if (/^https?:\/\/\S+$/.test(v)) { window.open(v, "_blank", "noopener"); return; }
   dialog(el("div", null, el("div", { class:"top" }, el("h2", { style:"flex:1;margin:0" }, s.title + " · " + f)), el("pre", { class:"chart", style:"margin-top:10px" }, v))); }
 
@@ -412,30 +398,26 @@ const SORTS = [
   ["new", "Newest added", (a, b) => b.n - a.n],
   ["old", "Oldest added", (a, b) => a.n - b.n]];
 let FQ = (() => { const q = lsj("sb.filter", null); return q && Array.isArray(q.rules) ? q : { match:"all", rules:[] }; })(), FOPEN = false;
-// One filter and one sort for the Songs screen and Add to staging, remembered on this device.
+// One filter and one sort for the Song List and the song picker, remembered on this device.
 // Returns the controls to put on screen; redraw() is called whenever the results should change.
 function filterControls(redraw){
   const fb = el("button", { type:"button", class:"fbtn", "aria-expanded":String(FOPEN) }), box = el("div", { class:"fb", hidden:!FOPEN });
   const paintBtn = () => { const n = Filter.count(FQ, FIELDS);
-    if (WT()){ fb.replaceChildren(Icons.el("filter"), n ? el("span", { class:"icount" }, n) : ""); fb.setAttribute("aria-label", n ? `Filter, ${plural(n, "rule")}` : "Filter"); fb.title = "Filter"; }
-    else fb.textContent = n ? `Filter (${n} rule${n === 1 ? "" : "s"})` : "Filter";
+    fb.replaceChildren(Icons.el("filter"), n ? el("span", { class:"icount" }, n) : ""); fb.setAttribute("aria-label", n ? `Filter, ${plural(n, "rule")}` : "Filter"); fb.title = "Filter";
     fb.classList.toggle("on", !!n || FOPEN); fb.setAttribute("aria-expanded", String(FOPEN)); };
   const ui = Filter.mount(box, { fields:FIELDS, get:() => FQ, set:q => { FQ = q; lss("sb.filter", q); }, onChange:() => { paintBtn(); redraw(); },
     text:{ get:() => lsj("sb.ftext", false), set:v => lss("sb.ftext", v) } });
   fb.addEventListener("click", () => { FOPEN = !FOPEN; box.hidden = !FOPEN; paintBtn(); });
-  const so = el("select", { "aria-label":"Sort", onchange:e => { lss("sb.sort", e.target.value); redraw(); } }, SORTS.map(([k, t]) => el("option", { value:k, selected:k === lsj("sb.sort", "az") }, t)));
-  const gr = el("select", { "aria-label":"Group by", onchange:e => { lss("sb.group", e.target.value); redraw(); } }, GROUPS.map(([k, t]) => el("option", { value:k, selected:k === lsj("sb.group", "none") }, t)));
   paintBtn();
-  if (WT()){   // Work Bench flag: Sort is an icon; its menu holds the sorts and, under them, Group by (no common Group icon exists)
-    const sb = el("button", { type:"button", class:"fbtn", "aria-label":"Sort and group", title:"Sort and group", "aria-haspopup":"menu" }, Icons.el("sort"));
-    const paintSort = () => sb.classList.toggle("on", lsj("sb.group", "none") !== "none" || lsj("sb.sort", "az") !== "az");
-    const pick = (k, v) => () => { lss(k, v); paintSort(); redraw(); };
-    sb.addEventListener("click", () => { const so = lsj("sb.sort", "az"), g = lsj("sb.group", "none");
-      Box.menu(sb, [...SORTS.map(([k, t]) => ({ label:(k === so ? "✓ " : "\u2003") + t, run:pick("sb.sort", k) })),
-        ...GROUPS.map(([k, t], i) => ({ label:(k === g ? "✓ " : "\u2003") + (k === "none" ? "No groups" : "Group by " + t.toLowerCase()), sep:i === 0, run:pick("sb.group", k) }))]); });
-    paintSort();
-    return { node:el("div", null, el("div", { class:"fctl" }, fb, sb), box), ui, fb, sb, box }; }
-  return { node:el("div", null, el("div", { class:"fctl" }, fb, el("label", null, "Group"), gr, el("label", null, "Sort"), so), box), ui };
+  // Sort is an icon; its menu holds the sorts and, under them, Group by (no common Group icon exists)
+  const sb = el("button", { type:"button", class:"fbtn", "aria-label":"Sort and group", title:"Sort and group", "aria-haspopup":"menu" }, Icons.el("sort"));
+  const paintSort = () => sb.classList.toggle("on", lsj("sb.group", "none") !== "none" || lsj("sb.sort", "az") !== "az");
+  const pick = (k, v) => () => { lss(k, v); paintSort(); redraw(); };
+  sb.addEventListener("click", () => { const so = lsj("sb.sort", "az"), g = lsj("sb.group", "none");
+    Box.menu(sb, [...SORTS.map(([k, t]) => ({ label:(k === so ? "✓ " : "\u2003") + t, run:pick("sb.sort", k) })),
+      ...GROUPS.map(([k, t], i) => ({ label:(k === g ? "✓ " : "\u2003") + (k === "none" ? "No groups" : "Group by " + t.toLowerCase()), sep:i === 0, run:pick("sb.group", k) }))]); });
+  paintSort();
+  return { node:el("div", null, el("div", { class:"fctl" }, fb, sb), box), ui, fb, sb, box };
 }
 /* Group by: headings, with the sort applied inside each group. A song with several writers (keys, feels, shows)
    appears under each of them, marked "also under…"; counts of songs stay unique. Groups read A–Z, except where an
@@ -523,7 +505,7 @@ const nameSets = S => S.forEach(s => { if (!String(s.Name || "").trim()) s.Name 
 // a back folder tab is narrow: the set's own number ("Set 2" reads 2 wherever it moves), else the name's first two letters
 const tabName = n => (/^Set (\d+)$/.exec(n) || [])[1] || [...n].slice(0, 2).join("");
 function newSetName(id){ let n = setsOf(id).length + 1; while (setsOf(id).some(s => setName(id, s.Set) === `Set ${n}`)) n++; return `Set ${n}`; }
-/* Rename in place (Dec 16, Yes #8; behind ?wt): the name becomes a text box where it is, in its own font; Enter or leaving it saves,
+/* Rename in place (Dec 16, Yes #8): the name becomes a text box where it is, in its own font; Enter or leaving it saves,
    Esc cancels. Taps in the box stay in the box (a set's header would close its column). Precedent: renaming in Files / a doc title. */
 function editInPlace(node, value, save, label){ if (!node || !node.isConnected) return false;
   const inp = el("input", { class:"inplace", value, "aria-label":label, autocomplete:"off", enterkeyhint:"done" }); inp.style.font = getComputedStyle(node).font;
@@ -533,7 +515,7 @@ function editInPlace(node, value, save, label){ if (!node || !node.isConnected) 
   inp.addEventListener("blur", () => end(true)); node.replaceWith(inp); inp.focus(); inp.select(); return true; }
 const saveSetName = (id, no, v) => editIndex(id, S => { nameSets(S); S.find(s => +s.Set === no).Name = v; }, `Renamed to ${v}`);
 function renameSet(id, no){
-  if (WT() && editInPlace(document.querySelector(`#wt [data-setbox="${no}"] > .boxh > .boxt`), setName(id, no), v => saveSetName(id, no, v), "Set name")) return;
+  if (editInPlace(document.querySelector(`#wt [data-setbox="${no}"] > .boxh > .boxt`), setName(id, no), v => saveSetName(id, no, v), "Set name")) return;
   const inp = el("input", { value:setName(id, no), "aria-label":"Set name", autocomplete:"off" });
   const ok = () => { const v = inp.value.trim(); closeDlg(); if (v && v !== setName(id, no)) editIndex(id, S => { nameSets(S); S.find(s => +s.Set === no).Name = v; }, `Renamed to ${v}`); };
   inp.addEventListener("keydown", e => { if (e.key === "Enter") ok(); });
@@ -580,13 +562,13 @@ addEventListener("popstate", e => {
   if (DLG.backing){ DLG.backing = false; const q = DLG.queue; DLG.queue = []; for (const st of q) try { history.pushState(st, ""); } catch {} return; }
   const d = $("dlg"); if (d.open){ DLG.hist = false; if (!requestClose(true)){ DLG.hist = true; try { history.pushState({ ...view, dlg:1 }, ""); } catch {} } return; }
   view = e.state && !e.state.dlg ? e.state : e.state ? (({ dlg, ...v }) => v)(e.state) : { v:"home" }; lss("sb.view", view); render(); });
-function render(){ if (view.v !== "show" && WSEL.on) WSEL.stop(); document.body.classList.toggle("stage", view.v === "stage"); document.body.classList.toggle("wtapp", WT()); if (view.v !== "show") document.body.classList.remove("wt"); const app = $("app"); app.replaceChildren(); document.documentElement.style.setProperty("--sheet-space", "0px");
+function render(){ if (view.v !== "show" && WSEL.on) WSEL.stop(); document.body.classList.toggle("stage", view.v === "stage"); if (view.v !== "show") document.body.classList.remove("wt"); const app = $("app"); app.replaceChildren();
   if (view.v !== "tuner" && window.TunerScreen) TunerScreen.stop();   // the mic is held only on its screen
   if (view.v !== "level" && window.MeterScreen) MeterScreen.stop();
   try { ({ home, library, song, show, stage, watch, tone, metro, tuner, level }[view.v] || home)(app); } catch (e){ console.error(e); app.append(el("div", { class:"card" }, "Something went wrong drawing this page: " + e.message + " ", el("button", { onclick:() => go({ v:"home" }) }, "Back to shows"))); }
   homeButton(app); setWake(view.v === "stage"); if (view.v !== "show") paintSel(); }
 // ⌂ at the end of every screen's title row but home's (Dec 27). On stage a stray tap mustn't leave the run: press and hold there.
-function homeButton(app){ if (!WT() || view.v === "home") return; const top = app.querySelector(".top"); if (!top) return;   // the first .top is the title row (Song List wraps its own, to freeze it)
+function homeButton(app){ if (view.v === "home") return; const top = app.querySelector(".top"); if (!top) return;   // the first .top is the title row (Song List wraps its own, to freeze it)
   const stage = view.v === "stage";
   const b = el("button", { type:"button", class:"navb homeb", "data-home":"", "aria-label":stage ? "Home (press and hold)" : "Home", title:stage ? "Hold for home" : "Home",
     onclick:() => stage ? holdHint() : go({ v:"home" }) }, Icons.el("home"));
@@ -596,18 +578,18 @@ function homeButton(app){ if (!WT() || view.v === "home") return; const top = ap
 let homeHeld = false, hintOff = 0;
 function holdHint(){ let h = $("holdhint"); if (!h){ h = el("div", { id:"holdhint", role:"status" }, "hold for home"); document.body.append(h); }
   h.hidden = false; clearTimeout(hintOff); hintOff = setTimeout(() => { h.hidden = true; }, 1500); }
-// Back: behind ?wt a symbol alone, its place named for screen readers (navigation by symbol, declutter: Yes, Dec 15 evening)
-const back = (label, v) => WT() ? el("button", { type:"button", class:"navb", "aria-label":"Back to " + label, onclick:() => go(v) }, "‹") : el("button", { type:"button", onclick:() => go(v) }, "‹ " + label);
+// Back: a symbol alone, its place named for screen readers (navigation by symbol, declutter: Yes, Dec 15 evening)
+const back = (label, v) => el("button", { type:"button", class:"navb", "aria-label":"Back to " + label, onclick:() => go(v) }, "‹");
 
 function showRow(s){ const id = s["Show ID"], n = slotsOf(id).filter(x => +x.Set > 0 && x["Entry ID"]).length, st = poolOf(id).length, bad = setsOf(id).some(x => setIssues(id, +x.Set).warn.length);
   return el("div", { class:"row tap" + (HSEL.on && HSEL.ids.has(id) ? " picked" : ""), "data-show":id, onclick:() => { if (!HSEL.on) return go({ v:"show", id });
       HSEL.ids.has(id) ? HSEL.ids.delete(id) : HSEL.ids.add(id); render(); } }, el("div", { class:"t" }, el("b", null, s.Name || "(unnamed)", bad ? el("span", { class:"warnmark", title:"A set needs attention" }, " ⚠") : null),
-      el("small", null, [s.Type === "rehearsal" ? "Rehearsal" : "Show", s.Date, s.Start, s["Length (min)"] ? s["Length (min)"] + " min" : "", SLW(`${setsOf(id).length} set${setsOf(id).length === 1 ? "" : "s"}, ${n} placed, ${st} in staging`)].filter(Boolean).join(" · "))),
-      HSEL.on ? null : el("button", { type:"button", class:"sm" + (WT() ? " playb" : ""), ...(WT() ? { "aria-label":"Stage " + (s.Name || "the show"), title:"Stage" } : {}), onclick:e => { e.stopPropagation(); go({ v:"stage", id }); } }, WT() ? Icons.el("play") : "Stage")); }
-/* Set Builder home (Dec 15 evening, behind ?wt): the page names the app; Shows is a box (closed = its count; open = New show,
+      el("small", null, [s.Type === "rehearsal" ? "Rehearsal" : "Show", s.Date, s.Start, s["Length (min)"] ? s["Length (min)"] + " min" : "", `${setsOf(id).length} set${setsOf(id).length === 1 ? "" : "s"}, ${n} placed, ${st} on the shortlist`].filter(Boolean).join(" · "))),
+      HSEL.on ? null : el("button", { type:"button", class:"sm playb", "aria-label":"Stage " + (s.Name || "the show"), title:"Stage", onclick:e => { e.stopPropagation(); go({ v:"stage", id }); } }, Icons.el("play"))); }
+/* Set Builder home (Dec 15 evening): the page names the app; Shows is a box (closed = its count; open = New show,
    Select and the shows, the actions on its contents inside it, notion 59); Song List is a door to the master list with its count.
    Precedent: a phone's Files / Music library home (groups with counts, rows with ›); built from box.js and a plain row. */
-function homeWT(app){
+function home(app){
   app.append(el("div", { class:"top" }, el("h1", null, "Set Builder")));
   const list = realShows().sort((a, b) => String(b.Date).localeCompare(String(a.Date)));
   if (view.v !== HSEL.v){ HSEL.on = false; HSEL.ids.clear(); } HSEL.v = view.v;
@@ -691,18 +673,6 @@ function watch(app){
       res.length || q.value.trim() ? null : el("p", { class:"mut" }, "No names yet. Type one above.")].filter(Boolean)); };
   q.addEventListener("input", draw); q.addEventListener("keydown", e => { if (e.key === "Enter"){ e.preventDefault(); add(); } });
   app.append(el("div", { class:"top" }, back("Set Builder", { v:"home" }), el("h1", null, "Watchlist")), el("div", { class:"card" }, q), box); draw(); searchFocus(q); }
-function home(app){
-  if (WT()) return homeWT(app);
-  app.append(el("div", { class:"top" }, el("h1", null, "Set builder"), el("button", { type:"button", onclick:() => go({ v:"library" }) }, "Songs"),
-    el("button", { type:"button", class:"main", onclick:() => newShow() }, "＋ New show")));
-  const list = realShows().sort((a, b) => String(b.Date).localeCompare(String(a.Date)));
-  if (view.v !== HSEL.v){ HSEL.on = false; HSEL.ids.clear(); } HSEL.v = view.v;
-  const c = el("div", { class:"card swipezone" }, el("div", { class:"top" }, el("h2", { style:"flex:1;margin:0" }, "Shows"),
-    list.length ? el("button", { type:"button", class:"sm" + (HSEL.on ? " on" : ""), onclick:() => { HSEL.on = !HSEL.on; HSEL.ids.clear(); render(); } }, HSEL.on ? "Done selecting" : "Select") : null));
-  if (!list.length) c.append(el("p", { class:"mut" }, "No shows yet. Tap ＋ New show. Songs come from your master list: keep them in Finder, then give them a key, tempo and energy under Songs."));
-  for (const s of list) c.append(showRow(s));
-  app.append(c, el("p", { class:"hint" }, `${SONGS.length} song${SONGS.length === 1 ? "" : "s"} in your master list. Everything here works with no signal; changes go to your sheet when there is one.`));
-}
 /* New show: start from a template or a custom shape ("2 sets of 45 min"), plus the show's length. Each set's slots come
    from its length (4:00 a song plus the gap). Optionally save the shape as a template on the way. */
 function newShow(stage){
@@ -715,7 +685,7 @@ function newShow(stage){
     check.className = "fitline " + (brk < 0 ? "over" : brk < 5 && nb ? "under" : "mut");
     check.textContent = `${plural(S.length, "set")} = ${music} min of music · ${S.map(x => Math.floor(x["Target (min)"] * 60 / slotTime(30))).join(" + ")} slots at 4:00 a song · ` +
       (brk < 0 ? `${-brk * (nb || 1)} min more than the show` : nb ? `${plural(nb, "break")} of ${mmss(brk * 60)}` : `${brk} min to spare`); };
-  const showRoll = () => roll(st.show, { min:0, max:600, step:5, label:"Show length in minutes", onChange:v => { st.show = v; st.auto = false; paintCheck(); }, ...(WT() ? HMM : {}) });
+  const showRoll = () => roll(st.show, { min:0, max:600, step:5, label:"Show length in minutes", onChange:v => { st.show = v; st.auto = false; paintCheck(); }, ...(HMM) });
   let showBox = el("span", null, showRoll());
   const reShow = () => { if (st.auto){ st.show = autoShow(shapeOf()); showBox.replaceChildren(showRoll()); } paintCheck(); };
   const opt = (key, title, hint) => { const r = el("div", { class:"row tap" + (st.pick === key ? " picked" : ""), onclick:() => { st.pick = key; paint(); } }, el("div", { class:"t" }, el("b", null, title), el("small", null, hint)));
@@ -725,18 +695,15 @@ function newShow(stage){
       el("div", { class:"list", style:"min-height:0;margin:0" }, opt("", "Custom shape", "Choose the sets below"),
         tpls.map(t => { const T = setsOf(t["Show ID"]); return el("div", { class:"row tap" + (st.pick === t["Show ID"] ? " picked" : ""), onclick:() => { st.pick = t["Show ID"]; reShow(); paint(); } },
           el("div", { class:"t" }, el("b", { "data-tname":"" }, t.Name || "(unnamed template)"), el("small", null, T.map(x => num(x["Target (min)"], 0) + " min").join(" + ") || "no sets")),
-          // ✎ renames the template in place (Dec 16, Yes #8; behind ?wt); a tap on the row still picks it
-          WT() ? el("button", { type:"button", class:"sm", "aria-label":"Rename template " + t.Name, onclick:e => { e.stopPropagation();
-            editInPlace(e.currentTarget.closest(".row").querySelector("[data-tname]"), t.Name || "", v => { saveShow({ ...showOf(t["Show ID"]), Name:v }); reindex(); t.Name = v; paint(); }, "Template name"); } }, "✎") : null,
+          // ✎ renames the template in place (Dec 16, Yes #8); a tap on the row still picks it
+          el("button", { type:"button", class:"sm", "aria-label":"Rename template " + t.Name, onclick:e => { e.stopPropagation();
+            editInPlace(e.currentTarget.closest(".row").querySelector("[data-tname]"), t.Name || "", v => { saveShow({ ...showOf(t["Show ID"]), Name:v }); reindex(); t.Name = v; paint(); }, "Template name"); } }, "✎"),
           el("button", { type:"button", class:"sm", "aria-label":"Delete template " + t.Name, onclick:e => { e.stopPropagation(); if (confirm(`Delete the template "${t.Name}"? Shows made from it keep their sets.`)){ dropShowRows(t["Show ID"]); closeDlg(); newShow(stage); } } }, "✕")); }))) : null,
     st.pick ? null : el("div", { class:"setnums", style:"margin-top:10px" },
-      ...(WT() ? [el("span", { class:"pk" }, "Sets", roll(st.sets, { min:1, max:6, label:"Number of sets", onChange:v => { st.sets = v; reShow(); } }), el("span", { class:"unit" }, " ")),
+      ...([el("span", { class:"pk" }, "Sets", roll(st.sets, { min:1, max:6, label:"Number of sets", onChange:v => { st.sets = v; reShow(); } }), el("span", { class:"unit" }, " ")),
         el("span", { class:"pk sep" }, "Length", roll(st.len, { min:5, max:240, label:"Minutes per set", onChange:v => { st.len = v; reShow(); } }), el("span", { class:"unit" }, "min")),
-        el("span", { class:"pk" }, "±", roll(st.flex, { min:0, max:30, label:"Range in minutes, 0 means strict", onChange:v => { st.flex = v; reShow(); } }), el("span", { class:"unit" }, "min"))]
-      : [el("span", { class:"pk" }, roll(st.sets, { min:1, max:6, label:"Number of sets", onChange:v => { st.sets = v; reShow(); } }), "sets of"),
-        el("span", { class:"pk" }, roll(st.len, { min:5, max:240, label:"Minutes per set", onChange:v => { st.len = v; reShow(); } }), "min"),
-        el("span", { class:"pk" }, "±", roll(st.flex, { min:0, max:30, label:"Range in minutes, 0 means strict", onChange:v => { st.flex = v; reShow(); } }), "min")])),
-    el("div", { class:"setnums" }, WT() ? el("span", { class:"pk" }, "Show", showBox, el("span", { class:"unit" }, "h:mm")) : el("span", { class:"pk" }, "Show length", showBox, "min")), check,
+        el("span", { class:"pk" }, "±", roll(st.flex, { min:0, max:30, label:"Range in minutes, 0 means strict", onChange:v => { st.flex = v; reShow(); } }), el("span", { class:"unit" }, "min"))])),
+    el("div", { class:"setnums" }, el("span", { class:"pk" }, "Show", showBox, el("span", { class:"unit" }, "h:mm"))), check,
     st.pick ? null : el("label", { class:"fline ftoggle", style:"margin-top:8px" }, el("input", { type:"checkbox", checked:st.save, onchange:e => { st.save = e.target.checked; paint(); } }), "Also save this shape as a template"),
     st.save && !st.pick ? el("input", { value:st.tname, placeholder:"Template name, e.g. Pub night: 3 × 45", "aria-label":"Template name", oninput:e => { st.tname = e.target.value; } }) : null].filter(Boolean));
     paintCheck(); }
@@ -773,23 +740,21 @@ function saveAsTemplate(id){ const sh = showOf(id), t = el("input", { value:(sh.
     el("p", { class:"top", style:"margin:12px 0 0" }, el("button", { class:"main", type:"submit" }, "Save template")))); t.focus(); t.select(); }
 
 function library(app){
-  let topRow = null;   // behind ?wt the title row and the search row freeze together at the top (below)
-  if (WT()) topRow = (el("div", { class:"top" }, back("Set Builder", { v:"home" }), el("h1", null, "Song List"),
+  // the title row and the search row freeze together at the top (below)
+  const topRow = (el("div", { class:"top" }, back("Set Builder", { v:"home" }), el("h1", null, "Song List"),
     // both ways to grow the library in one place: Finder (a separate page; Back returns here) and Add by hand
     el("button", { type:"button", class:"main", "aria-label":"Add songs", "aria-haspopup":"menu", onclick:e => Box.menu(e.currentTarget, [{ label:"Find in Finder", run:() => { location.href = "../?from=sb"; } }, { label:"Add by hand", run:addByHand }]) }, "＋")));
-  else app.append(el("div", { class:"top" }, back("Shows", { v:"home" }), el("h1", null, "Songs"), el("button", { type:"button", onclick:addByHand }, "Add by hand")));
-  const q = el("input", { type:"search", placeholder:WT() ? "Title, writer, key…" : "Title, writer, key… add a comma to narrow, like “horses, E”", value:view.q || "", autocomplete:"off" });
+  const q = el("input", { type:"search", placeholder:"Title, writer, key…", value:view.q || "", autocomplete:"off" });
   const box = el("div", { class:"card" }); let n = 0, res = [];
   // Select mode: tap rows to tick them. Ticks survive filtering and sorting; "All" means every match, not just the rows on screen.
   const selb = el("button", { type:"button", onclick:() => { SEL.on = !SEL.on; if (!SEL.on) SEL.picked.clear(); draw(); } });
   const bar = () => { const k = [...SEL.picked].filter(x => BYKEY.has(x)), m = k.length;
     return el("div", { class:"selbar" }, el("button", { type:"button", class:"sm", onclick:() => { res.forEach(s => SEL.picked.add(s.key)); draw(); } }, `All (${res.length})`),
       el("button", { type:"button", class:"sm", disabled:!m, onclick:() => { SEL.picked.clear(); draw(); } }, "None"), el("span", { class:"mut" }, m + " ticked"), el("span", { style:"flex:1" }),
-      el("button", { type:"button", class:"sm main", disabled:!m, onclick:() => stageIn(k) }, m ? SLW(`Stage ${m} in…`) : SLW("Stage in…")),
+      el("button", { type:"button", class:"sm main", disabled:!m, onclick:() => stageIn(k) }, m ? `Stage ${m} in…` : "Shortlist in…"),
       el("button", { type:"button", class:"sm", disabled:!m, onclick:() => copyList(k) }, "Copy")); };
   const draw = async () => { const me = ++n; view.q = q.value; lss("sb.view", view); const r = await pickSongs(q.value, fc.ui); if (me !== n || !box.isConnected) return; res = SEL.res = r;
-    if (WT()){ selb.replaceChildren(SEL.on ? "Done" : Icons.el("select")); selb.setAttribute("aria-label", SEL.on ? "Done selecting" : "Select"); selb.title = "Select"; selb.classList.add("fbtn"); }
-    else selb.textContent = SEL.on ? "Done" : "Select";
+    selb.replaceChildren(SEL.on ? "Done" : Icons.el("select")); selb.setAttribute("aria-label", SEL.on ? "Done selecting" : "Select"); selb.title = "Select"; selb.classList.add("fbtn");
     selb.classList.toggle("on", SEL.on);
     box.replaceChildren(el("p", { class:"mut", style:"margin:0 0 4px" }, `${res.length} of ${SONGS.length} songs in your master list` + (res.length > 300 ? " (first 300 shown)" : "")), ...[SEL.note ? el("p", { class:"ok", style:"margin:0 0 4px;font-size:14px" }, SEL.note) : null, SEL.on ? bar() : null].filter(Boolean));
     SEL.note = "";
@@ -797,13 +762,10 @@ function library(app){
       return el("div", { class:"row tap" + (SEL.on && on ? " picked" : ""), onclick:() => { if (!SEL.on) return go({ v:"song", key:s.key, from:view }); on ? SEL.picked.delete(s.key) : SEL.picked.add(s.key); draw(); } },
         SEL.on ? el("input", { type:"checkbox", style:"width:auto;flex:none", checked:on, tabindex:"-1", "aria-label":"Tick " + s.title }) : null,
         el("div", { class:"t" }, el("b", null, s.title), el("small", null, s.writers || ""), alsoNote(also), el("span", { class:"chips" }, chips(s), usedBtn(s))),
-        el("span", { class:"mut", style:"font-size:13px" }, songTime(s.key, 0).label), SEL.on || WT() ? null : dots(s)); }, 300, draw); };   // Work Bench flag: no C L R D while building (Dec 15)
+        el("span", { class:"mut", style:"font-size:13px" }, songTime(s.key, 0).label)); }, 300, draw); };   // no C L R D while building (Dec 15)
   const fc = filterControls(draw);
   fc.node.firstChild.firstChild.after(selb);
-  // while typing in the search box, the Filter / Group / Sort row steps aside so the results get the room above the keyboard
-  // (Work Bench flag: search and the three icons share one line, so nothing needs to step aside)
-  const top = WT() ? el("div", { class:"card" }, el("div", { class:"fctl sfrow" }, q, fc.fb, selb, fc.sb), fc.box) : el("div", { class:"card" }, q, el("div", { class:"gap8" }), fc.node);
-  q.addEventListener("focus", () => top.classList.add("typing")); q.addEventListener("blur", () => top.classList.remove("typing"));
+  const top = el("div", { class:"card" }, el("div", { class:"fctl sfrow" }, q, fc.fb, selb, fc.sb), fc.box);
   // Song List's header stays put while the list scrolls (Dec 16, Yes: "freeze header"); not while the filter editor is open, which
   // would cover the screen. The list's own group headings stick just below it (--libtop). Precedent: the search bar of any mail app.
   const head = topRow ? el("div", { class:"libhead" }, topRow, top) : top;
@@ -815,12 +777,12 @@ const SEL = { on:false, picked:new Set(), note:"", res:[] };
 function stageIn(keys){
   const list = realShows().sort((a, b) => String(b.Date).localeCompare(String(a.Date)));
   const put = id => { const have = new Set(poolOf(id)), add = keys.filter(k => !have.has(k)), sh = showOf(id);
-    closeDlg(); SEL.picked.clear(); SEL.on = false; SEL.note = SLW(`Staged ${add.length} in ${sh.Name || "(unnamed)"}`) + (add.length < keys.length ? ` (${keys.length - add.length} already there)` : "") + ".";
+    closeDlg(); SEL.picked.clear(); SEL.on = false; SEL.note = `Shortlisted ${add.length} in ${sh.Name || "(unnamed)"}` + (add.length < keys.length ? ` (${keys.length - add.length} already there)` : "") + ".";
     if (add.length) editIndex(id, (S, L) => add.forEach(k => L.push({ Set:0, "Entry ID":k }))); else render(); };
-  dialog(el("div", null, el("div", { class:"top" }, el("h2", { style:"flex:1;margin:0" }, SLW(`Stage ${keys.length} song${keys.length === 1 ? "" : "s"} in…`))),
-    el("div", { class:"list" }, el("div", { class:"row tap", onclick:() => { closeDlg(); SEL.picked.clear(); SEL.on = false; newShow(keys); } }, el("div", { class:"t" }, el("b", null, "＋ New show"), el("small", null, SLW("Starts a show with these songs staged")))),
+  dialog(el("div", null, el("div", { class:"top" }, el("h2", { style:"flex:1;margin:0" }, `Shortlist ${keys.length} song${keys.length === 1 ? "" : "s"} in…`)),
+    el("div", { class:"list" }, el("div", { class:"row tap", onclick:() => { closeDlg(); SEL.picked.clear(); SEL.on = false; newShow(keys); } }, el("div", { class:"t" }, el("b", null, "＋ New show"), el("small", null, "Starts a show with these songs shortlisted"))),
       list.map(o => el("div", { class:"row tap", onclick:() => put(o["Show ID"]) }, el("div", { class:"t" }, el("b", null, o.Name || "(unnamed)"),
-        el("small", null, [o.Date, poolOf(o["Show ID"]).length + SLW(" in staging"), keys.filter(k => poolOf(o["Show ID"]).includes(k)).length ? keys.filter(k => poolOf(o["Show ID"]).includes(k)).length + " of these already there" : ""].filter(Boolean).join(" · ")))))))); }
+        el("small", null, [o.Date, poolOf(o["Show ID"]).length + " on the shortlist", keys.filter(k => poolOf(o["Show ID"]).includes(k)).length ? keys.filter(k => poolOf(o["Show ID"]).includes(k)).length + " of these already there" : ""].filter(Boolean).join(" · ")))))))); }
 // Copy the ticked songs as plain text, in the order on screen: "Wild Horses (G)"
 async function copyList(keys){
   const pos = new Map(SEL.res.map((s, i) => [s.key, i])), ordered = [...keys].sort((a, b) => (pos.get(a) ?? 1e9) - (pos.get(b) ?? 1e9));
@@ -836,9 +798,9 @@ function addByHand(){ const t = el("input", { placeholder:"Title" }), w = el("in
     el("p", { class:"top", style:"margin:12px 0 0" }, el("button", { class:"main", type:"submit" }, "Add"), el("button", { type:"button", onclick:closeDlg }, "Cancel")))); t.focus(); }
 
 function song(app){
-  const s = BYKEY.get(view.key); if (!s){ app.append(back(WT() ? "Song List" : "Songs", { v:"library" }), el("p", null, "That song isn't in your master list any more.")); return; }
+  const s = BYKEY.get(view.key); if (!s){ app.append(back("Song List", { v:"library" }), el("p", null, "That song isn't in your master list any more.")); return; }
   // Grouping and Pulse (release 94) are pickers once both columns are in the Details tab; without them the sheet would drop the values
-  const feelCols = WT() && DB.Details.some(r => "Grouping" in r && "Pulse" in r);
+  const feelCols = DB.Details.some(r => "Grouping" in r && "Pulse" in r);
   const d = { ...s.d }, extra = Object.keys(d).filter(k => !DCOLS.includes(k) && k !== "Entry ID" && k !== "Title" && !(feelCols && (k === "Grouping" || k === "Pulse")));
   const f = {}, inp = (k, props) => (f[k] = el("input", { value:d[k] || "", ...props }));
   const save = () => { const row = { "Entry ID":s.key, Title:s.title }; for (const k in f) row[k] = f[k].value.trim(); row.Energy = energy;
@@ -849,53 +811,53 @@ function song(app){
     if (bpm != null){
       if (tempoPick){ tempoPick.set(bpm); tapb.textContent = "Tap " + "•".repeat(Math.min(tapEst.count, 4)); return; }   // the wheel follows and saves once the taps stop
       f.Tempo.value = bpm; tapb.textContent = "Tap (" + f.Tempo.value + ")"; save(); } else tapb.textContent = tempoPick ? "Tap •" : "Tap…"; } }, "Tap");
-  /* Tempo and Meter as pickers (Dec 16, behind ?wt). Tempo: unset until touched, the roll starts at 90. Meter: beats (1–32, or N/A below 1)
+  /* Tempo and Meter as pickers (Dec 16). Tempo: unset until touched, the roll starts at 90. Meter: beats (1–32, or N/A below 1)
      over a note value (1–64); no text box left for the phone to autofill. Text in the sheet that isn't a meter is shown, never overwritten unasked. */
   let pickRow = null;
-  if (WT()){ f.Tempo = el("input", { type:"hidden", value:d.Tempo || "" }); f.Meter = el("input", { type:"hidden", value:d.Meter || "" });
-    const tv = parseFloat(d.Tempo);
-    tempoPick = roll(isFinite(tv) ? Math.round(tv) : null, { start:90, min:20, max:300, label:"Tempo in beats per minute", onChange:v => { f.Tempo.value = String(v); save(); } });
-    const mt = String(d.Meter || "").trim(), mm = mt.match(/^(\d+)\s*\/\s*(\d+)$/), na = /^n\/?a$/i.test(mt), NOTES = [1, 2, 4, 8, 16, 32, 64];
-    const ok = na || (mm && NOTES.includes(+mm[2])), beats = ["N/A", ...Array.from({ length:Math.max(32, mm ? +mm[1] : 0) }, (_, i) => i + 1)];
-    const frac = el("div", { class:"frac" + (na ? " na" : ""), "data-meter":"" });
-    const write = () => { const tp = topP.value(); f.Meter.value = tp === "N/A" ? "N/A" : `${tp}/${botP.value() ?? 4}`; frac.classList.toggle("na", tp === "N/A"); odd && odd.remove(); drawFeel(true); save(); };
-    const topP = roll(ok ? (na ? "N/A" : +mm[1]) : null, { values:beats, start:4, label:"Meter: beats per bar", onChange:() => { if (botP.value() == null) botP.set(4); write(); } });
-    const botP = roll(ok && !na ? +mm[2] : null, { values:NOTES, start:4, label:"Meter: note value", onChange:() => { if (topP.value() == null) topP.set(4); write(); } });
-    frac.append(topP, el("span", { class:"slash" }, "/"), botP);
-    const odd = mt && !ok ? el("p", { class:"hint", "data-oddmeter":"" }, `In your sheet: “${mt}”. Pick a meter to replace it.`) : null;
-    // how the bar is felt, for Rehearse's click: the groupings on offer follow the meter, the pulses follow the grouping. The plain choice is stored as nothing.
-    const feelRow = el("div", { class:"setnums", "data-pick":"feel" });
-    const PULSES = { off:"Off", "8":"8ths", "3":"Triplets", "16":"16ths" };
-    function drawFeel(changed){ if (!feelCols) return;   // changed: the meter was; only then is a value that no longer fits taken out (text in the sheet is never overwritten unasked)
-      const m = f.Meter.value.trim() || "4/4", list = Rhythm.options(m); feelRow.style.display = list.length ? "" : "none"; if (!list.length) return;
-      let g = f.Grouping.value.trim(); if (g && !Rhythm.cycle(m, g, "off")){ g = ""; if (changed) f.Grouping.value = ""; }
-      const opts = g && !list.includes(g) ? [...list, g] : list;
-      feelRow.replaceChildren(el("div", { class:"pk" }, "Grouping", roll(g || list[0], { values:opts, width:7.2, label:"Grouping of the beats", onChange:v => { g = f.Grouping.value = v === list[0] ? "" : v; drawPulse(g, true); save(); } })), el("div", { class:"pk sep" }));
-      drawPulse(g, changed); }
-    function drawPulse(g, changed){ const ps = Rhythm.pulses(f.Meter.value.trim() || "4/4", g), fits = ps.includes(f.Pulse.value); if (changed && !fits) f.Pulse.value = "";
-      feelRow.lastChild.replaceChildren("Pulse", roll(fits ? f.Pulse.value : "off", { values:ps, format:v => PULSES[v], width:4.6, label:"Pulse: subdivision clicks", onChange:v => { f.Pulse.value = v === "off" ? "" : v; save(); } })); }
-    if (feelCols) for (const k of ["Grouping", "Pulse"]) f[k] = el("input", { type:"hidden", value:d[k] || "" });
-    drawFeel();
-    pickRow = el("div", null, el("div", { class:"setnums" }, el("div", { class:"pk", "data-pick":"tempo" }, "Tempo", tempoPick, el("span", { class:"mut unit" }, "bpm"), tapb),
-      el("div", { class:"pk sep", "data-pick":"meter" }, "Meter", frac)), feelCols ? feelRow : null, odd); }
+  f.Tempo = el("input", { type:"hidden", value:d.Tempo || "" }); f.Meter = el("input", { type:"hidden", value:d.Meter || "" });
+  const tv = parseFloat(d.Tempo);
+  tempoPick = roll(isFinite(tv) ? Math.round(tv) : null, { start:90, min:20, max:300, label:"Tempo in beats per minute", onChange:v => { f.Tempo.value = String(v); save(); } });
+  const mt = String(d.Meter || "").trim(), mm = mt.match(/^(\d+)\s*\/\s*(\d+)$/), na = /^n\/?a$/i.test(mt), NOTES = [1, 2, 4, 8, 16, 32, 64];
+  const ok = na || (mm && NOTES.includes(+mm[2])), beats = ["N/A", ...Array.from({ length:Math.max(32, mm ? +mm[1] : 0) }, (_, i) => i + 1)];
+  const frac = el("div", { class:"frac" + (na ? " na" : ""), "data-meter":"" });
+  const write = () => { const tp = topP.value(); f.Meter.value = tp === "N/A" ? "N/A" : `${tp}/${botP.value() ?? 4}`; frac.classList.toggle("na", tp === "N/A"); odd && odd.remove(); drawFeel(true); save(); };
+  const topP = roll(ok ? (na ? "N/A" : +mm[1]) : null, { values:beats, start:4, label:"Meter: beats per bar", onChange:() => { if (botP.value() == null) botP.set(4); write(); } });
+  const botP = roll(ok && !na ? +mm[2] : null, { values:NOTES, start:4, label:"Meter: note value", onChange:() => { if (topP.value() == null) topP.set(4); write(); } });
+  frac.append(topP, el("span", { class:"slash" }, "/"), botP);
+  const odd = mt && !ok ? el("p", { class:"hint", "data-oddmeter":"" }, `In your sheet: “${mt}”. Pick a meter to replace it.`) : null;
+  // how the bar is felt, for Rehearse's click: the groupings on offer follow the meter, the pulses follow the grouping. The plain choice is stored as nothing.
+  const feelRow = el("div", { class:"setnums", "data-pick":"feel" });
+  const PULSES = { off:"Off", "8":"8ths", "3":"Triplets", "16":"16ths" };
+  function drawFeel(changed){ if (!feelCols) return;   // changed: the meter was; only then is a value that no longer fits taken out (text in the sheet is never overwritten unasked)
+    const m = f.Meter.value.trim() || "4/4", list = Rhythm.options(m); feelRow.style.display = list.length ? "" : "none"; if (!list.length) return;
+    let g = f.Grouping.value.trim(); if (g && !Rhythm.cycle(m, g, "off")){ g = ""; if (changed) f.Grouping.value = ""; }
+    const opts = g && !list.includes(g) ? [...list, g] : list;
+    feelRow.replaceChildren(el("div", { class:"pk" }, "Grouping", roll(g || list[0], { values:opts, width:7.2, label:"Grouping of the beats", onChange:v => { g = f.Grouping.value = v === list[0] ? "" : v; drawPulse(g, true); save(); } })), el("div", { class:"pk sep" }));
+    drawPulse(g, changed); }
+  function drawPulse(g, changed){ const ps = Rhythm.pulses(f.Meter.value.trim() || "4/4", g), fits = ps.includes(f.Pulse.value); if (changed && !fits) f.Pulse.value = "";
+    feelRow.lastChild.replaceChildren("Pulse", roll(fits ? f.Pulse.value : "off", { values:ps, format:v => PULSES[v], width:4.6, label:"Pulse: subdivision clicks", onChange:v => { f.Pulse.value = v === "off" ? "" : v; save(); } })); }
+  if (feelCols) for (const k of ["Grouping", "Pulse"]) f[k] = el("input", { type:"hidden", value:d[k] || "" });
+  drawFeel();
+  pickRow = el("div", null, el("div", { class:"setnums" }, el("div", { class:"pk", "data-pick":"tempo" }, "Tempo", tempoPick, el("span", { class:"mut unit" }, "bpm"), tapb),
+    el("div", { class:"pk sep", "data-pick":"meter" }, "Meter", frac)), feelCols ? feelRow : null, odd);
   // Key and its pitch pipe (tone.js): hold ♪ to hear the root of what the box says now
   const keyFld = () => { const i = inp("Key", { placeholder:"E, or C / G" }), b = Tone.button({ key:() => i.value }); i.addEventListener("input", b.refresh);
     return fld("Key(s)", el("div", { class:"top", style:"flex-wrap:nowrap", "data-keyrow":"" }, i, b)); };
   const meas = MEAS.get(s.key);
   const fld = (label, node, hint) => el("div", null, el("label", null, label), node, hint ? el("p", { class:"hint" }, hint) : null);
-  // ?wt: the box grows to fit its text and can't be dragged wider or taller (Dec 16, Yes). The observer regrows it when it becomes
+  // the box grows to fit its text and can't be dragged wider or taller (Dec 16, Yes). The observer regrows it when it becomes
   // visible or changes width (an opened box measures 0 while closed). Only its own width triggers a regrow, so setting the height can't loop.
   const autosize = t => { t.classList.add("auto"); let w = 0, g = () => { t.style.height = "auto"; t.style.height = t.scrollHeight + 2 + "px"; };
     t.addEventListener("input", g); new ResizeObserver(() => { if (t.clientWidth !== w) { w = t.clientWidth; g(); } }).observe(t); return t; };
-  const ta = (k, ph) => (f[k] = WT() ? autosize(el("textarea", { placeholder:ph }, d[k] || "")) : el("textarea", { placeholder:ph }, d[k] || ""));
-  // a magnifier beside a label opens a web search for this song in a new tab (replaces the "Search YouTube · Search lyrics" line under ?wt)
+  const ta = (k, ph) => (f[k] = autosize(el("textarea", { placeholder:ph }, d[k] || "")));
+  // a magnifier beside a label opens a web search for this song in a new tab
   const sicon = (url, what) => s.mbid ? el("a", { class:"sicon", href:url, target:"_blank", rel:"noopener", "aria-label":what, title:what }, Icons.el("search")) : null;
   const lfld = (labelNode, node, link) => el("div", null, el("div", { class:"lrow" }, el("label", null, labelNode), link), node);
   const ytUrl = "https://www.youtube.com/results?search_query=" + encodeURIComponent(s.title + " " + s.writers), lyUrl = "https://genius.com/search?q=" + encodeURIComponent(s.title);
-  app.append(el("div", { class:"top" }, view.from && view.from.v === "finder" ? el("button", { type:"button", class:"navb", "aria-label":"Back to Finder", onclick:toFinder }, "‹") : back(view.from && view.from.v === "show" ? (WT() ? "Work Bench" : "Show") : view.from && view.from.v === "watch" ? "Watchlist" : WT() ? "Song List" : "Songs", view.from || { v:"library" }), el("h1", { style:"flex:1" }, s.title),
-      WT() ? el("button", { type:"button", class:"navb", "aria-label":"Rehearse this song", title:"Rehearse", onclick:() => go({ v:"stage", solo:s.key, from:view }) }, Icons.el("timer")) : null),
-    // the shows this song is in, beside the writers, opening the same list as on Song List (Dec 16, Yes #2; behind ?wt)
-    el("div", { class:"card" }, WT() && usedBtn(s) ? el("p", { class:"mut", style:"margin:0 0 10px", "data-inshows":"" }, ...(s.writers ? [...nameLinks(s), " · "] : []), usedBtn(s))
+  app.append(el("div", { class:"top" }, view.from && view.from.v === "finder" ? el("button", { type:"button", class:"navb", "aria-label":"Back to Finder", onclick:toFinder }, "‹") : back(view.from && view.from.v === "show" ? ("Work Bench") : view.from && view.from.v === "watch" ? "Watchlist" : "Song List", view.from || { v:"library" }), el("h1", { style:"flex:1" }, s.title),
+      el("button", { type:"button", class:"navb", "aria-label":"Rehearse this song", title:"Rehearse", onclick:() => go({ v:"stage", solo:s.key, from:view }) }, Icons.el("timer"))),
+    // the shows this song is in, beside the writers, opening the same list as on Song List (Dec 16, Yes #2)
+    el("div", { class:"card" }, usedBtn(s) ? el("p", { class:"mut", style:"margin:0 0 10px", "data-inshows":"" }, ...(s.writers ? [...nameLinks(s), " · "] : []), usedBtn(s))
       : s.writers ? el("p", { class:"mut", style:"margin:0 0 10px", "data-writers":"" }, ...nameLinks(s)) : null,
       pickRow ? el("div", { class:"grid" }, keyFld(), fld("Feel", inp("Feel", { list:"feels", placeholder:"straight" }))) : null, pickRow,
       el("div", { class:"grid" }, ...(pickRow ? [] : [keyFld(),
@@ -906,18 +868,13 @@ function song(app){
     el("datalist", { id:"meters" }, ["4/4", "3/4", "6/8", "12/8", "2/4", "5/4", "2/2"].map(x => el("option", { value:x }))),
     el("datalist", { id:"feels" }, ["straight", "shuffle", "swing", "half-time", "two-feel", "ballad", "funk", "latin", "rock", "country", "gospel"].map(x => el("option", { value:x }))),
     el("div", { class:"card" }, el("h2", null, "Chart and lyrics"), el("p", { class:"hint", style:"margin:-4px 0 8px" }, "Type or paste text, or paste a link. Text works on stage with no signal; a link needs one."),
-      fld(WT() ? resLabel("chart", "Chart") : "Chart (form and changes)", ta("Chart", "[Intro] E | A | E | B7\n[Verse] E . . . | A . E . | …")), el("div", { style:"height:8px" }), WT() ? lfld(resLabel("lyrics", "Lyrics"), ta("Lyrics", "Paste lyrics, or a link to them"), sicon(lyUrl, "Search lyrics")) : fld("Lyrics", ta("Lyrics", "Paste lyrics, or a link to them"))),
-    WT() ? el("div", { class:"card" }, el("h2", null, "Recording and notes"), lfld(resLabel("recording", "Recording"), inp("Recording", { type:"url", placeholder:"YouTube, Bandcamp, your Drive…" }), sicon(ytUrl, "Search YouTube")), linkOut(d.Recording),
+      fld(resLabel("chart", "Chart"), ta("Chart", "[Intro] E | A | E | B7\n[Verse] E . . . | A . E . | …")), el("div", { style:"height:8px" }), lfld(resLabel("lyrics", "Lyrics"), ta("Lyrics", "Paste lyrics, or a link to them"), sicon(lyUrl, "Search lyrics"))),
+    el("div", { class:"card" }, el("h2", null, "Recording and notes"), lfld(resLabel("recording", "Recording"), inp("Recording", { type:"url", placeholder:"YouTube, Bandcamp, your Drive…" }), sicon(ytUrl, "Search YouTube")), linkOut(d.Recording),
       // Recording and Demo are one thing now (Yes, Dec 15); a link still in the Demo column shows here until it's moved
       (d.Demo || "").trim() && (d.Demo || "").trim() !== (d.Recording || "").trim() ? el("p", { class:"hint" }, "Also in the Demo column: ", linkOut(d.Demo, true)) : null,
       el("div", { style:"height:8px" }), fld("Notes", inp("Notes")), ...extra.map(k => el("div", { style:"margin-top:8px" }, fld(k, inp(k)))),
-      el("p", { class:"hint" }, "Saved as you type. Add a column to the Details tab in your sheet and it appears here.")) :
-    el("div", { class:"card" }, el("h2", null, "Recordings and notes"), el("div", { class:"grid" }, fld("Recording link", inp("Recording", { type:"url", placeholder:"YouTube, Bandcamp…" })), fld("Demo link", inp("Demo", { type:"url", placeholder:"Your Drive file" }))),
-      el("div", { style:"height:8px" }), fld("Notes", inp("Notes")), ...extra.map(k => el("div", { style:"margin-top:8px" }, fld(k, inp(k)))),
       el("p", { class:"hint" }, "Saved as you type. Add a column to the Details tab in your sheet and it appears here.")));
   for (const k in f) f[k].addEventListener("change", save);
-  if (s.mbid && !WT()) app.append(el("p", { class:"hint" }, el("a", { href:ytUrl, target:"_blank", rel:"noopener" }, "Search YouTube"), " · ",
-    el("a", { href:lyUrl, target:"_blank", rel:"noopener" }, "Search lyrics"), " · ", el("a", { href:"../#", target:"_blank" }, "Finder")));
 }
 
 // Sets are numbered 1, 2, 3… with no gaps. Anything else (an old "Set 21" from adding a set when numbers were read as text,
@@ -933,9 +890,9 @@ function showFields(id){ const sh = showOf(id), gap = num(sh["Gap (sec)"], 30);
   const fi = (label, k, props) => el("div", null, el("label", null, label), el("input", { value:sh[k] || "", ...props, onchange:e => upd(k, e.target.value.trim()) }));
   return [el("div", { class:"grid", style:"margin-top:6px" }, fi("Name", "Name"), el("div", null, el("label", null, "Type"), el("select", { onchange:e => upd("Type", e.target.value) },
       ["show", "rehearsal"].map(t => el("option", { value:t, selected:(sh.Type || "show") === t }, t)))),
-      fi("Date", "Date", { type:"date" }), fi("Start", "Start", { type:"time" }), ...(WT() ? [] : [lenPick, gapPick].map(([cap, r]) => el("div", null, el("label", null, cap), r())))),
-    WT() ? el("div", { class:"setnums" }, el("span", { class:"pk" }, "Show", lenPick[1](HMM), el("span", { class:"mut unit" }, "h:mm")),
-      el("span", { class:"pk" }, "Gap", gapPick[1](), el("span", { class:"mut unit" }, "sec"))) : null,
+      fi("Date", "Date", { type:"date" }), fi("Start", "Start", { type:"time" })),
+    el("div", { class:"setnums" }, el("span", { class:"pk" }, "Show", lenPick[1](HMM), el("span", { class:"mut unit" }, "h:mm")),
+      el("span", { class:"pk" }, "Gap", gapPick[1](), el("span", { class:"mut unit" }, "sec"))),
     el("div", { style:"margin-top:10px" }, el("label", null, "Context: the room, the energy, anything that shapes this show"), el("textarea", { style:"min-height:60px;font:inherit", onchange:e => upd("Context", e.target.value.trim()) }, sh.Context || "")),
     el("p", { class:"hint" }, "Song times: measured from your Next taps when there are 2 or more runs (changeover included); otherwise typed duration plus the gap; otherwise a 4:00 guess. An empty slot counts as 4:00 until a song fills it.")];
 }
@@ -948,13 +905,13 @@ function setupDlg(id, hi){ const d = $("dlg"), keep = d.open && d.querySelector(
   const row = st => { const no = +st.Set, list = slotsOf(id, no);
     // one block per set (a table didn't fit three rollers on a phone): name and × on top, its numbers under it
     return el("div", { class:"setrow" + (hi === no ? " hi" : ""), "data-setrow":no },
-      el("div", { class:"top", style:"margin:0" }, WT() ? el("span", { class:"sname" }, Box.mark(no), el("input", { value:setName(id, no), maxlength:"40", "aria-label":`Name of ${setName(id, no)}`, autocomplete:"off", enterkeyhint:"done",
+      el("div", { class:"top", style:"margin:0" }, el("span", { class:"sname" }, Box.mark(no), el("input", { value:setName(id, no), maxlength:"40", "aria-label":`Name of ${setName(id, no)}`, autocomplete:"off", enterkeyhint:"done",
           onchange:e => { const v = e.target.value.trim(); if (v && v !== setName(id, no)) saveSetName(id, no, v); else e.target.value = setName(id, no); },
-          onkeydown:e => { if (e.key === "Enter"){ e.preventDefault(); e.target.blur(); } } })) : el("b", { style:"flex:1" }, Box.mark(no), setName(id, no)), el("span", { class:"mut" }, `${list.filter(x => x["Entry ID"]).length}/${list.length} filled`),
+          onkeydown:e => { if (e.key === "Enter"){ e.preventDefault(); e.target.blur(); } } })), el("span", { class:"mut" }, `${list.filter(x => x["Entry ID"]).length}/${list.length} filled`),
         el("button", { type:"button", class:"sm", "aria-label":`Delete ${setName(id, no)}`, style:"color:var(--bad);border:0;background:none;font-size:20px;padding:2px 6px", onclick:() => { deleteSets(id, [no]); again(); } }, "×")),
       el("div", { class:"setnums" }, el("span", { class:"pk" }, "Length", setLenRoll(id, no, num(st["Target (min)"], 0), gap, again), el("span", { class:"mut unit" }, "min")),
         el("span", { class:"pk" }, "±", setFlexRoll(id, no, num(st["Flex (min)"], 0), again), el("span", { class:"mut unit" }, "min")),
-        el("span", { class:"pk sep" }, "Slots", setSlotsRoll(id, no, list.length, again), WT() && num(st["Target (min)"], 0) ? el("span", { class:"mut unit fitsn" }, "fits " + fitCount(id, no, num(st["Target (min)"], 0), gap)) : null)),
+        el("span", { class:"pk sep" }, "Slots", setSlotsRoll(id, no, list.length, again), num(st["Target (min)"], 0) ? el("span", { class:"mut unit fitsn" }, "fits " + fitCount(id, no, num(st["Target (min)"], 0), gap)) : null)),
       slotNote(id, no)); };
   const box = el("div", { class:"setup full" }, el("h2", { style:"margin:0 40px 6px 0" }, "Setup"),
     el("h3", null, "Show"), ...showFields(id),
@@ -973,15 +930,13 @@ const setFlexRoll = (id, no, v, after) => roll(v, { min:0, max:30, label:`${setN
 const setSlotsRoll = (id, no, v, after) => roll(v, { min:0, max:60, label:`Number of slots in ${setName(id, no)}`, onChange:x => { setSlots(id, no, x, `${setName(id, no)}: ${x} slots`); after && after(); } });
 function addSetTo(id){ const gap = num((showOf(id) || {})["Gap (sec)"], 30);
   editIndex(id, (S, L) => { const no = S.reduce((a, x) => Math.max(a, +x.Set || 0), 0) + 1; const nm = newSetName(id); S.push({ Set:no, Name:nm, "Target (min)":45, "Flex (min)":5 }); refitEmpty(id, L, no, 45, gap); }, "Set added"); }
-/* The worktable (port step 3, Dec 15; decided in lab/worktable.html): behind ?wt until Yes has tried it on his phone.
+/* The worktable (port step 3, Dec 15; decided in lab/worktable.html): the only show page since release 97.
    Tabs on top (Staging, then each set by name with its place circled, then "+"); two columns: the left stays put, the
    right shows the tapped tab; hold a tab or a column's header and drop it on a column; a tap on a header closes that
    column and the next tab not showing takes its place (layout.js split; which tab sits where is view state, per show).
    Each column is a box (box.js column): name · status · ⚠ · ＋ on top, its list scrolls. Rows are compact: title and
    time, one short line (↑↓, the C L R D dots and staging's ✕ are gone: drag reorders, swipe left and Select remove).
-   Songs drag between columns and onto tabs with the same aim / drop as the old page (.drop zones, set headers). */
-// Release 95: the default (phone-tested through 89). The old layout is still there at ?classic until it is taken out in its own release.
-const WT = () => !new URLSearchParams(location.search).has("classic");
+   Songs drag between columns and onto tabs with the aim / drop below (.drop zones, set headers). */
 let WTH = null;   // the split handle of the worktable on screen
 const wtKey = id => "split.show:" + id;
 function worktable(app, id, sets, tot, gap){ const scope = "show:" + id, host = el("div", { id:"wt" }); app.append(host);
@@ -995,7 +950,7 @@ function worktable(app, id, sets, tot, gap){ const scope = "show:" + id, host = 
   const pickLeft = side => side !== "left" ? null : () => leftMenu(host.querySelector('.laycols > [data-side="left"] > .boxh .boxt'));
   const chk = () => el("span", { class:"wchk", "aria-hidden":"true" });   // a song's checkbox while picking
   function stageCol(side){
-    return Box.make({ scope, id:"stage", profile:"column", name:SLW("Staging"), add:WSEL.on || SSEL.on ? null : { label:"Add songs to the shortlist", run:() => songPicker(id) }, lead:WSEL.on ? colCheck(id, "stage", SLW("Staging")) : null, status:`${plural(pool.length, "song")} · ${loose} unplaced`, onHeader:pickLeft(side),
+    return Box.make({ scope, id:"stage", profile:"column", name:"Shortlist", add:WSEL.on ? null : { label:"Add songs to the shortlist", run:() => songPicker(id) }, lead:WSEL.on ? colCheck(id, "stage", "Shortlist") : null, status:`${plural(pool.length, "song")} · ${loose} unplaced`, onHeader:pickLeft(side),
       body:() => { const rows = pool.slice().sort((a, b) => (where.get(a.key).length > 0) - (where.get(b.key).length > 0) || (parseFloat(b.d.Energy) || 0) - (parseFloat(a.d.Energy) || 0) || a.title.localeCompare(b.title));
         const zone = el("div", { class:"drop", "data-set":0 });
         if (!rows.length) zone.append(el("p", { class:"mut droptip" }, "No songs yet: tap ＋, or drop one from a set here."));
@@ -1007,7 +962,7 @@ function worktable(app, id, sets, tot, gap){ const scope = "show:" + id, host = 
         return zone; } }); }
   function setCol(no, side){ const st = sets.find(x => +x.Set === no), list = slotsOf(id, no), t = tot[sets.indexOf(st)], target = num(st["Target (min)"], 0);
     const filled = list.filter(x => x["Entry ID"]).length, I = iss.get(no);
-    return Box.make({ scope, id:"set:" + no, profile:"column", mark:no, name:setName(id, no), add:WSEL.on || SSEL.on ? null : { label:`Add songs to ${setName(id, no)}`, run:() => songPicker(id, no) }, lead:WSEL.on ? colCheck(id, "set:" + no, setName(id, no)) : null, attrs:{ "data-setbox":no }, onHeader:pickLeft(side),
+    return Box.make({ scope, id:"set:" + no, profile:"column", mark:no, name:setName(id, no), add:WSEL.on ? null : { label:`Add songs to ${setName(id, no)}`, run:() => songPicker(id, no) }, lead:WSEL.on ? colCheck(id, "set:" + no, setName(id, no)) : null, attrs:{ "data-setbox":no }, onHeader:pickLeft(side),
       status:`${filled}/${list.length} · ${mmss(t.total)}${target ? "/" + target : ""}`,   // short, so it stays on one line in a phone column (Dec 15 evening)
       warn:{ n:I.warn.length, label:`${setName(id, no)}: ${plural(I.warn.length, "thing")} to check`, run:() => issuesDlg(id, no) },
       body:() => [
@@ -1015,7 +970,7 @@ function worktable(app, id, sets, tot, gap){ const scope = "show:" + id, host = 
           return el("div", { class:"wrow" + (sg ? "" : " empty") + (x.Optional === "yes" ? " opt" : "") + (sg && WSEL.has(sg.key) ? " picked" : ""), "data-drag":"slot", "data-set":no, "data-pos":x.Pos, "data-key":x["Entry ID"] || "" }, WSEL.on && sg ? chk() : null, el("span", { class:"n" }, i + 1),
             el("div", { class:"t tap", onclick:() => slotMenu(id, no, x) }, el("b", null, sg ? sg.title : "Empty slot"), sg ? el("small", null, [songTime(sg.key, gap).label, x["Key here"] ? "in " + x["Key here"] : sg.d.Key].filter(Boolean).join(" · ")) : slotWants(x) ? el("small", null, slotWants(x)) : null)); }),
           list.length ? null : el("p", { class:"mut droptip" }, "Drop songs here"))] }); }
-  const panes = () => [{ key:"stage", label:SLW("Staging"), short:"★", small:loose }, ...sets.map(st => { const no = +st.Set, list = slotsOf(id, no);
+  const panes = () => [{ key:"stage", label:"Shortlist", short:"★", small:loose }, ...sets.map(st => { const no = +st.Set, list = slotsOf(id, no);
     return { key:"set:" + no, label:setName(id, no), short:tabName(setName(id, no)), lead:Box.mark(no), small:`${list.filter(x => x["Entry ID"]).length}/${list.length}`, warn:iss.get(no).warn.length > 0 }; })];
   WTH = Layout.split(host, { scope, panes, render:col, stack:true, first:{ left:"stage", right:sets.length ? "set:" + sets[0].Set : null },
     onPinnedTap:(k, tab) => leftMenu(tab),
@@ -1030,62 +985,31 @@ function show(app){
   const id = view.id, sh = showOf(id); if (!sh){ go({ v:"home" }); return; }
   if (normalizeSets(id)) return;   // it redrew the page with the sets renumbered
   const gap = num(sh["Gap (sec)"], 30), sets = setsOf(id);
-  // Boxes (box.js, Dec 14): each set and staging fold; open/closed is remembered per show on this device.
-  // Show details moved to Setup (Dec 15, worktable port step 1b); a new show opens Setup by itself.
-  const scope = "show:" + id;
   // the show's clock: sets plus breaks must fit the show length; breaks take up the slack
   const len = num(sh["Length (min)"], 0) * 60, tot = sets.map(s => setTotals(id, s.Set)), played = tot.reduce((a, t) => a + t.total, 0), nb = Math.max(0, sets.length - 1);
   const brk = nb ? (len - played) / nb : null;
   // header: the name is the rename button; ⋯ = actions on the whole show; its status line sits right under it (notion 59)
-  const nameH = el("h1", { class:"tap", title:"Rename", onclick:() => WT() ? editInPlace(nameH, sh.Name || "", v => { saveShow({ ...showOf(id), Name:v }); reindex(); render(); }, "Show name") : renameShow(id), style:"border-radius:6px" }, sh.Name || "(unnamed)", el("span", { class:"mut", style:"font-size:15px;font-weight:400" }, " ✎"));
-  app.append(el("div", { class:"top" }, ...(WT() ? [back("Set Builder", { v:"home" }), el("div", { class:"wtname" }, nameH)] : [back("Shows", { v:"home" }), nameH]),
+  const nameH = el("h1", { class:"tap", title:"Rename", onclick:() => editInPlace(nameH, sh.Name || "", v => { saveShow({ ...showOf(id), Name:v }); reindex(); render(); }, "Show name"), style:"border-radius:6px" }, sh.Name || "(unnamed)", el("span", { class:"mut", style:"font-size:15px;font-weight:400" }, " ✎"));
+  app.append(el("div", { class:"top" }, back("Set Builder", { v:"home" }), el("div", { class:"wtname" }, nameH),
     el("button", { type:"button", class:"info", "aria-label":"Setup", title:"Setup", onclick:() => setupDlg(id) }, "ⓘ"),
-    el("button", { type:"button", "aria-label":"Actions on this show", "aria-haspopup":"menu", onclick:e => Box.menu(e.currentTarget, showActions(id, scope)) }, "⋯"), WT() ? null : el("button", { type:"button", class:"main", onclick:() => go({ v:"stage", id }) }, "Stage")));
-  const when = sh.Date ? new Date(sh.Date + "T12:00").toLocaleDateString(undefined, { weekday:"short", day:"numeric", month:"short" }) : "";
+    el("button", { type:"button", "aria-label":"Actions on this show", "aria-haspopup":"menu", onclick:e => Box.menu(e.currentTarget, showActions(id)) }, "⋯")));
   // Work Bench, header row 2 (release 63): date, music played, breaks in their shortest form (the rest is in Setup, a tap away),
   // then the sync dot, the pick tick and Stage
-  if (WT()){
-    const day = sh.Date ? new Date(sh.Date + "T12:00").toLocaleDateString(undefined, { day:"numeric", month:"short" }) : "";
-    const dot = el("button", { type:"button", class:"syncdot", onclick:syncDlg }, el("i")); paintDot(dot);
-    app.append(el("div", { class:"wtrow2" },
-      el("div", { class:"showstat tap", title:"Setup", onclick:() => setupDlg(id) }, day ? el("span", null, day) : null,
-        el("b", { class:!nb && len ? verdict(played, len / 60, 0)[0] : "" }, mmss(played)),
-        nb && len ? el("span", { class:brk < 5 * 60 ? "over" : "ok" }, `${nb} × ${mmss(brk)}`) : null),
-      dot,
-      el("button", { type:"button", class:"fbtn wselb" + (WSEL.on ? " on" : ""), "aria-label":WSEL.on ? "Done picking" : "Pick songs", "aria-pressed":String(WSEL.on), title:WSEL.on ? "Done picking" : "Pick songs", onclick:() => WSEL.on ? wselOff() : wselOn(id) }, Icons.el("select")),
-      el("button", { type:"button", class:"main playb", "aria-label":"Stage", title:"Stage", onclick:() => go({ v:"stage", id }) }, Icons.el("play")))); }
-  else app.append(el("div", { class:"showstat tap", title:"Setup", onclick:() => setupDlg(id) },
-    [when, sh.Start, sh.Type === "rehearsal" ? "rehearsal" : ""].filter(Boolean).length ? el("span", null, [when, sh.Start, sh.Type === "rehearsal" ? "rehearsal" : ""].filter(Boolean).join(" · ")) : null, el("b", null, mmss(played) + " of music"), len ? el("span", null, "length " + mmss(len)) : null,
-    nb && len ? el("span", { class:brk < 5 * 60 ? "over" : "ok" }, `${nb} break${nb === 1 ? "" : "s"} of ${mmss(brk)} each`) : !nb && len ? el("span", { class:verdict(played, len / 60, 0)[0] }, verdict(played, len / 60, 0)[1]) : null));
-  // the show's top level (layout port step C; layout follows the tree, notion 64): on a wide screen Staging as a tile,
-  // then the Sets group across the whole row. Each opens to the full width; order is fixed here, not draggable.
-  if (SSEL.id !== id){ SSEL.on = false; SSEL.keys.clear(); SSEL.id = id; }
+  const day = sh.Date ? new Date(sh.Date + "T12:00").toLocaleDateString(undefined, { day:"numeric", month:"short" }) : "";
+  const dot = el("button", { type:"button", class:"syncdot", onclick:syncDlg }, el("i")); paintDot(dot);
+  app.append(el("div", { class:"wtrow2" },
+    el("div", { class:"showstat tap", title:"Setup", onclick:() => setupDlg(id) }, day ? el("span", null, day) : null,
+      el("b", { class:!nb && len ? verdict(played, len / 60, 0)[0] : "" }, mmss(played)),
+      nb && len ? el("span", { class:brk < 5 * 60 ? "over" : "ok" }, `${nb} × ${mmss(brk)}`) : null),
+    dot,
+    el("button", { type:"button", class:"fbtn wselb" + (WSEL.on ? " on" : ""), "aria-label":WSEL.on ? "Done picking" : "Pick songs", "aria-pressed":String(WSEL.on), title:WSEL.on ? "Done picking" : "Pick songs", onclick:() => WSEL.on ? wselOff() : wselOn(id) }, Icons.el("select")),
+    el("button", { type:"button", class:"main playb", "aria-label":"Stage", title:"Stage", onclick:() => go({ v:"stage", id }) }, Icons.el("play"))));
   if (WSELID !== id){ WSEL.stop(); WSELID = id; }
-  document.body.classList.toggle("wt", WT());
-  if (WT()){ worktable(app, id, sets, tot, gap); paintSel(); return; }
-  const topL = el("div", { id:"showtop" }); Layout.mount(topL, { profile:"grid" }); app.append(topL);
-  // Sets: a group box of their own (layout follows the tree, notion 64). Its ⋯ holds what acts on the sets as a whole:
-  // Add a set and Select sets (moved from between the boxes and from the show's ⋯). Empty: Add a set shows in its body too.
-  const addSet = () => addSetTo(id);
-  const iss = sets.map(st => setIssues(id, +st.Set).warn.length), warnN = iss.reduce((a, n) => a + n, 0);
-  const setsBox = Box.make({ scope, id:"sets", name:"Sets", open:true, status:sets.length ? `${plural(sets.length, "set")} · ${Math.round(played / 60)} min` : "none yet",
-    warn:{ n:warnN, label:`Sets: ${plural(warnN, "thing")} to check`, run:() => { const i = iss.findIndex(n => n); if (i >= 0) issuesDlg(id, +sets[i].Set); } },
-    menu:[{ label:"Add a set", run:addSet }, ...(sets.length ? [{ label:"Select sets", run:() => startSel(id, "sets") }] : [])],
-    // the sets as tiles on a grid (layout.js): position = running order; an open set takes the whole row (step B)
-    body:() => sets.length ? (g => { Layout.mount(g, { profile:"grid" }); return g; })(el("div", { class:"setgrid", id:"setgrid" }, sets.map((st, i) => setCard(id, st, tot[i], gap))))
-      : el("p", { class:"mut" }, "No sets yet. ", el("button", { type:"button", class:"sm", onclick:addSet }, "Add a set")) });
-  setsBox.classList.add("lay-wide");   // a group always takes the whole row
-  // Staging: a tile above the sets on a wide screen; on a phone, a bottom sheet over the page (box.js profile sheet), lifted above the status bar
-  const stg = stagingCard(id, gap);
-  if (PHONE()){ topL.append(setsBox); app.append(stg); }
-  else { topL.append(stg, setsBox); }
-  paintSel();
+  document.body.classList.add("wt");
+  worktable(app, id, sets, tot, gap); paintSel();
 }
-/* Select songs on the show page: tap songs (in sets or staging) to tick them, then act on all of them at once. */
-const SSEL = { on:false, keys:new Set(), id:null, box:null };   // box: which box is selecting its own rows ("set:2", "stage"), or "sets" (the show selects its sets)
-/* Work Bench select mode (select.js, Dec 18, behind ?wt): a tick icon in the header turns it on, a tap picks a song, and the picks stay
-   across tabs. A song is in a show once, so its Shortlist row and its set row are one pick (the key is the song's ID). The old
-   box-scoped SSEL above and below stays beside it until each of its states is ported onto select.js (ENGINES.md: clean-up owed). */
+/* Work Bench select mode (select.js, Dec 18): a tick icon in the header turns it on, a tap picks a song, and the picks stay
+   across tabs. A song is in a show once, so its Shortlist row and its set row are one pick (the key is the song's ID). */
 let WSELID = null;
 const WSEL = Select.make({ profile:"songs", groupsOf:k => ["stage", ...placesOf(view.id, k).map(x => "set:" + x.Set)], onChange:() => paintWSel() });
 // the songs a list holds: Staging = the pool, a set = what its slots hold (empty slots are not songs)
@@ -1095,24 +1019,19 @@ function paintColCheck(b, keys){ const n = keys.filter(k => WSEL.has(k)).length,
   b.dataset.s = st; b.setAttribute("aria-pressed", String(st === "all")); b.textContent = st === "all" ? "✓" : st === "some" ? "–" : ""; b.disabled = !keys.length; }
 function colCheck(id, key, name){ const b = el("button", { type:"button", class:"boxpick", "data-col":key, "aria-label":`Pick every song in ${name}`,
     onclick:() => { const ks = wselColKeys(id, key); ks.every(k => WSEL.has(k)) ? WSEL.remove(ks) : WSEL.add(ks); } }); paintColCheck(b, wselColKeys(id, key)); return b; }
-function wselOn(id){ if (SSEL.on){ SSEL.on = false; SSEL.box = null; SSEL.keys.clear(); } WSELID = id; WSEL.start(); render(); }
+function wselOn(id){ WSELID = id; WSEL.start(); render(); }
 function wselOff(){ WSEL.stop(); render(); }
 function paintWBar(live){ const bar = $("wselbar"), show = live && WSEL.count > 0; bar.hidden = !show; document.body.classList.toggle("wsbar", show); if (!show) return bar.replaceChildren();
   const id = view.id, btn = (label, fn) => el("button", { type:"button", class:"sm", onclick:fn }, label);
   bar.replaceChildren(btn("Move to ▸", () => moveDlg(id, WSEL.keys())), btn("Add to ▸", () => addDlg(id, WSEL.keys())), btn("Remove ▸", () => removeDlg(id, WSEL.keys()))); }
-function paintWSel(){ const live = WSEL.on && WT() && view.v === "show"; document.body.classList.toggle("wselecting", live); if (!live) return paintWBar(false);
+function paintWSel(){ const live = WSEL.on && view.v === "show"; document.body.classList.toggle("wselecting", live); if (!live) return paintWBar(false);
   WSEL.prune(poolOf(view.id));
   for (const r of document.querySelectorAll("#wt .wrow[data-key]")) r.classList.toggle("picked", !!r.dataset.key && WSEL.has(r.dataset.key));
   for (const b of document.querySelectorAll("#wt .boxpick[data-col]")) paintColCheck(b, wselColKeys(view.id, b.dataset.col));
   paintWBar(true); }
-function wselTapInit(){ document.addEventListener("click", e => { if (!(WSEL.on && WT() && view.v === "show")) return; const r = e.target.closest && e.target.closest("#wt .wrow"); if (!r) return;
+function wselTapInit(){ document.addEventListener("click", e => { if (!(WSEL.on && view.v === "show")) return; const r = e.target.closest && e.target.closest("#wt .wrow"); if (!r) return;
   e.stopPropagation(); e.preventDefault(); if (r.dataset.key) WSEL.toggle(r.dataset.key); }, true); }
 // Select lives in each box's ⋯ and picks that box's own children (notion 59); starting it opens the box
-function startSel(id, box){ if (WSEL.on) WSEL.stop(); SSEL.on = true; SSEL.box = box; SSEL.keys.clear(); Box.setOpen("show:" + id, box, true); render(); }
-// What's ticked: a slot in a set by its address ("s:set:pos:song", empty slots included), a song in staging by its key ("k:song").
-const selId = r => r.dataset.drag === "slot" ? `s:${r.dataset.set}:${r.dataset.pos}:${r.dataset.key || ""}` : r.dataset.key ? "k:" + r.dataset.key : null;
-const selSongs = () => [...new Set([...SSEL.keys].map(x => x.startsWith("k:") ? x.slice(2) : x.split(":")[3]).filter(Boolean))];
-const selSlots = () => [...SSEL.keys].filter(x => x.startsWith("s:")).map(x => { const [, set, pos] = x.split(":"); return { set:+set, pos }; });
 // Select on the home list: tap shows to tick them, then Delete n (asks first, then Undo)
 const HSEL = { on:false, ids:new Set(), v:null };
 function paintHomeSel(bar){ const ids = [...HSEL.ids].filter(showOf), n = ids.length, all = realShows().map(s => s["Show ID"]);
@@ -1122,35 +1041,10 @@ function paintHomeSel(bar){ const ids = [...HSEL.ids].filter(showOf), n = ids.le
       if (!confirm(`Delete ${plural(n, "show")}?` + (p ? ` ${p === n ? (n === 1 ? "It has" : "They all have") : p + (p === 1 ? " of them has" : " of them have")} songs placed in sets.` : "") + " Undo brings them back for a few seconds.")) return;
       HSEL.ids.clear(); HSEL.on = false; deleteShows(ids, `Deleted ${plural(n, "show")}`); } }, n ? `Delete ${plural(n, "show")}` : "Delete"),
     el("button", { type:"button", class:"sm", onclick:() => { HSEL.on = false; HSEL.ids.clear(); render(); } }, "Done")); }
-function paintSel(){ paintWSel(); const bar = $("sselbar"), home = HSEL.on && view.v === "home", on = SSEL.on && view.v === "show"; document.body.classList.toggle("selecting", on || home);
-  if (home){ bar.hidden = false; paintHomeSel(bar); return; }
-  for (const r of document.querySelectorAll("#app [data-drag]")) r.classList.toggle("picked", on && SSEL.keys.has(selId(r)));
-  bar.hidden = true; for (const x of document.querySelectorAll("#app .selbar.inbox")) x.remove();
-  if (!on) return;
-  const id = view.id, n = SSEL.keys.size, done = () => { SSEL.on = false; SSEL.box = null; SSEL.keys.clear(); render(); }, clear = () => { SSEL.keys.clear(); paintSel(); };
-  const btn = (label, fn, o) => el("button", { type:"button", class:"sm" + (o && o.main ? " main" : ""), disabled:!!(o && o.off), onclick:fn }, label);
-  const sb = el("div", { class:"selbar inbox" }, el("b", null, n + " ticked"), el("span", { style:"flex:1" }));
-  if (SSEL.box === "sets"){   // the Sets group selects its sets: ticks on the set headers, the bar inside the group
-    const all = setsOf(id).map(st => +st.Set).sort((x, y) => x - y), nos = [...SSEL.keys].map(k => +k.slice(4)).filter(x => all.includes(x)).sort((x, y) => x - y), k = nos.length;
-    sb.append(btn(`All (${all.length})`, () => { all.forEach(x => SSEL.keys.add("set:" + x)); render(); }),
-      btn("Move up", () => moveSets(id, nos, -1), { off:!k || nos[0] === all[0] }), btn("Move down", () => moveSets(id, nos, 1), { off:!k || nos[k - 1] === all[all.length - 1] }),
-      btn(k ? `Delete ${plural(k, "set")}` : "Delete", () => deleteSets(id, nos), { off:!k }), btn("Done", done, { main:true }));
-    const g = document.querySelector(`#app [data-box-scope="show:${id}"][data-box="sets"] > .boxb`); g && g.prepend(sb); return; }
-  const box = document.querySelector(`#app [data-box-scope="show:${id}"][data-box="${SSEL.box}"]`); if (!box) return;
-  const rows = [...box.querySelectorAll("[data-drag]")].map(selId).filter(Boolean), keys = selSongs(), slots = selSlots(), k = keys.length, m = slots.length;
-  const out = () => { if (!okToRemove(id, keys)) return; editIndex(id, (S, L) => dropFromShow(L, keys), plural(k, "song") + " taken out of the show"); clear(); };
-  sb.append(btn(`All (${rows.length})`, () => { rows.forEach(x => SSEL.keys.add(x)); paintSel(); }));
-  if (SSEL.box === "stage") sb.append(btn("Place in…", () => moveDlg(id, keys), { off:!k, main:true }), btn("Out of show", out, { off:!k }));
-  else sb.append(btn("Move to…", () => moveDlg(id, keys), { off:!k, main:true }),
-    btn(SLW("To staging"), () => { editIndex(id, (S, L) => keys.forEach(x => unplace(L, x, -1)), plural(k, "song") + SLW(" back to staging")); clear(); }, { off:!k }),
-    // the slots themselves go; songs in them go back to staging
-    btn(m ? `Remove ${plural(m, "slot")}` : "Remove slots", () => { editIndex(id, (S, L) => { for (const a of slots){ const x = L.find(y => +y.Set === a.set && String(y.Pos) === String(a.pos)); if (!x) continue; if (x["Entry ID"]) toStaging(L, x["Entry ID"]); L.splice(L.indexOf(x), 1); } }, plural(m, "slot") + " removed"); clear(); }, { off:!m }),
-    btn("Out of show", out, { off:!k }));
-  sb.append(btn("Done", done));
-  box.querySelector(":scope > .boxb").prepend(sb); }
+function paintSel(){ paintWSel(); const bar = $("sselbar"), home = HSEL.on && view.v === "home"; document.body.classList.toggle("selecting", home);
+  bar.hidden = !home; if (home) paintHomeSel(bar); }
 // Sets in a new order: order = the old set numbers, in their new order (sets left out are dropped, their slots' songs back to staging).
-// Remembered open/closed follows each set to its new number.
-function renumberSets(id, order, msg){ const scope = "show:" + id, was = order.map(no => Box.isOpen(scope, "set:" + no, false));
+function renumberSets(id, order, msg){ 
   // the worktable's two sides follow their sets to their new numbers (a dropped set leaves its side to the next tab),
   // and Undo takes them back: by the set they show now, except a side that lost its set, which gets that one again
   const sides = () => { try { return JSON.parse(localStorage.getItem(wtKey(id)) || "null"); } catch { return null; } };
@@ -1165,85 +1059,44 @@ function renumberSets(id, order, msg){ const scope = "show:" + id, was = order.m
       const near = [...order.map((_, i) => i + 1).slice(at), ...order.map((_, i) => i + 1).slice(0, at).reverse()];
       right = near.map(n => "set:" + n).concat("stage").find(k => k !== left) ?? null; }
     setSides({ left, right }); }
-  const all = setsOf(id).map(st => +st.Set), open = all.map(no => Box.isOpen(scope, "set:" + no, false));
   const back = () => { const v = sides(); if (v && had){ const from = no => order[no - 1] != null ? "set:" + order[no - 1] : "set:" + no;
       const side = x => had[x] && had[x].startsWith("set:") && !order.includes(+had[x].slice(4)) ? had[x] : map1(v[x], from);
-      setSides({ left:side("left"), right:side("right") }); }
-    all.forEach((no, i) => Box.setOpen(scope, "set:" + no, open[i])); };
+      setSides({ left:side("left"), right:side("right") }); } };
   editIndex(id, (S, L) => { nameSets(S); const map = new Map(order.map((no, i) => [no, i + 1]));
     for (let i = S.length - 1; i >= 0; i--){ const nw = map.get(+S[i].Set); if (nw) S[i].Set = nw; else S.splice(i, 1); }
     for (const x of L) if (+x.Set > 0){ const nw = map.get(+x.Set); if (nw) x.Set = nw; else { x.Set = 0; x.Pos = ""; } }
     for (let i = L.length - 1; i >= 0; i--){ const x = L[i]; if (+x.Set === 0 && !x["Entry ID"]) L.splice(i, 1); }   // empty slots of a dropped set go
     for (let i = L.length - 1; i >= 0; i--){ const x = L[i]; if (+x.Set === 0 && L.findIndex(y => +y.Set === 0 && y["Entry ID"] === x["Entry ID"]) !== i) L.splice(i, 1); }   // a song in staging once
-  }, msg, back);
-  order.forEach((no, i) => Box.setOpen(scope, "set:" + (i + 1), was[i])); }
-function moveSets(id, nos, d){ const order = setsOf(id).map(st => +st.Set).sort((x, y) => x - y), pick = new Set(nos);
-  const seq = d < 0 ? order.map((_, i) => i) : order.map((_, i) => order.length - 1 - i);
-  for (const i of seq){ const j = i + d; if (pick.has(order[i]) && j >= 0 && j < order.length && !pick.has(order[j])) [order[i], order[j]] = [order[j], order[i]]; }
-  const now = nos.map(no => order.indexOf(no) + 1); SSEL.keys = new Set(now.map(x => "set:" + x));   // the ticks follow the sets (before the redraw)
-  renumberSets(id, order, nos.length === 1 ? `${setName(id, nos[0])} moved to place ${now[0]}` : plural(nos.length, "set") + " moved"); }
+  }, msg, back); }
 function deleteSets(id, nos){ const songs = nos.reduce((a, no) => a + slotsOf(id, no).filter(x => x["Entry ID"]).length, 0);
-  if (songs && !confirm(SLW(`Delete ${plural(nos.length, "set")}? ${plural(songs, "song")} in ${nos.length === 1 ? "it go" : "them go"} back to staging.`))) return;
-  SSEL.keys.clear(); renumberSets(id, setsOf(id).map(st => +st.Set).sort((x, y) => x - y).filter(no => !nos.includes(no)), `Deleted ${plural(nos.length, "set")}`); }
-function moveDlg(id, keys){ const w = WSEL.on;   // select mode (?wt) or a box's own Select; the old one's dialog is as it was
-  const item = (label, hint, fn, cant) => el("div", { class:"row tap" + (cant ? " cant" : ""), "aria-disabled":cant ? "true" : null, onclick:() => { if (cant) return; closeDlg(); fn(); SSEL.keys.clear(); paintSel(); if (w) WSEL.remove(keys); } }, el("div", { class:"t" }, el("b", null, label), el("small", null, hint)));
+  if (songs && !confirm(`Delete ${plural(nos.length, "set")}? ${plural(songs, "song")} in ${nos.length === 1 ? "it go" : "them go"} back to the shortlist.`)) return;
+  renumberSets(id, setsOf(id).map(st => +st.Set).sort((x, y) => x - y).filter(no => !nos.includes(no)), `Deleted ${plural(nos.length, "set")}`); }
+function moveDlg(id, keys){   // select mode's Move
+  const item = (label, hint, fn, cant) => el("div", { class:"row tap" + (cant ? " cant" : ""), "aria-disabled":cant ? "true" : null, onclick:() => { if (cant) return; closeDlg(); fn(); paintSel(); WSEL.remove(keys); } }, el("div", { class:"t" }, el("b", null, label), el("small", null, hint)));
   dialog(el("div", null, el("div", { class:"top" }, el("h2", { style:"flex:1;margin:0" }, `Move ${plural(keys.length, "song")} to…`)),
     el("div", { class:"list" }, setsOf(id).map(st => { const no = +st.Set, free = slotsOf(id, no).filter(x => !x["Entry ID"]).length;
-      const there = w ? keys.filter(k => slotsOf(id, no).some(x => x["Entry ID"] === k)).length : 0, n = keys.length - there;
-      return item(setName(id, no) + (w ? ` · ${mmss(setTotals(id, no).total)}` : ""), !n ? "already all here" : `${plural(slotsOf(id, no).filter(x => x["Entry ID"]).length, "song")}` + (there ? `, ${there} of these already there` : "") + (free ? `, ${plural(free, "empty slot")} filled first` : "") + "; in the order you ticked",
+      const there = keys.filter(k => slotsOf(id, no).some(x => x["Entry ID"] === k)).length, n = keys.length - there;
+      return item(setName(id, no) + ` · ${mmss(setTotals(id, no).total)}`, !n ? "already all here" : `${plural(slotsOf(id, no).filter(x => x["Entry ID"]).length, "song")}` + (there ? `, ${there} of these already there` : "") + (free ? `, ${plural(free, "empty slot")} filled first` : "") + "; in the order you ticked",
         () => editIndex(id, (S, L) => keys.forEach(k => { unplace(L, k, no); intoSet(L, no, k); }), `${plural(n, "song")} into ${setName(id, no)}`), !n); }),
       // one slot per pick, no padding (unlike "Add a set"); the usual 45 ± 5 target
-      w ? item("＋ New set", `${plural(keys.length, "slot")}, one for each, in the order you ticked`, () => { const name = newSetName(id); editIndex(id, (S, L) => { const no = S.reduce((a, x) => Math.max(a, +x.Set || 0), 0) + 1;
-        S.push({ Set:no, Name:name, "Target (min)":45, "Flex (min)":5 }); keys.forEach(k => { unplace(L, k, no); intoSet(L, no, k); }); }, `${plural(keys.length, "song")} into ${name}`); }) : null))); }
+      item("＋ New set", `${plural(keys.length, "slot")}, one for each, in the order you ticked`, () => { const name = newSetName(id); editIndex(id, (S, L) => { const no = S.reduce((a, x) => Math.max(a, +x.Set || 0), 0) + 1;
+        S.push({ Set:no, Name:name, "Target (min)":45, "Flex (min)":5 }); keys.forEach(k => { unplace(L, k, no); intoSet(L, no, k); }); }, `${plural(keys.length, "song")} into ${name}`); })))); }
 // select mode's Remove: one level up (out of its set, stays in the Shortlist) or two (out of the show, stays in the library)
 function removeDlg(id, keys){ const placed = keys.filter(k => placesOf(id, k).length), n = keys.length;
   const item = (label, hint, fn, cant) => el("div", { class:"row tap" + (cant ? " cant" : ""), "aria-disabled":cant ? "true" : null, onclick:() => { if (cant) return; closeDlg(); if (fn() !== false) WSEL.remove(keys); } }, el("div", { class:"t" }, el("b", null, label), el("small", null, hint)));
   dialog(el("div", null, el("div", { class:"top" }, el("h2", { style:"flex:1;margin:0" }, `Remove ${plural(n, "song")}…`)),
     el("div", { class:"list" },
-      item(SLW("Back to staging"), !placed.length ? "none of these is in a set" : `${plural(placed.length, "song")} out of ${placed.length === 1 ? "its set" : "their sets"}; the slots stay, empty`,
-        () => editIndex(id, (S, L) => placed.forEach(k => unplace(L, k, -1)), plural(placed.length, "song") + SLW(" back to staging")), !placed.length),
+      item("Back to the shortlist", !placed.length ? "none of these is in a set" : `${plural(placed.length, "song")} out of ${placed.length === 1 ? "its set" : "their sets"}; the slots stay, empty`,
+        () => editIndex(id, (S, L) => placed.forEach(k => unplace(L, k, -1)), plural(placed.length, "song") + " back to the shortlist"), !placed.length),
       item("Out of show", `${plural(n, "song")}; still in your library`,
         () => { if (!okToRemove(id, keys)) return false; editIndex(id, (S, L) => dropFromShow(L, keys), plural(n, "song") + " taken out of the show"); })))); }
 // select mode's Add: a copy onto another show's shortlist (this show keeps the songs); Stage in… on Song List, plus Undo
 function addDlg(id, keys){ const list = realShows().filter(o => o["Show ID"] !== id).sort((a, b) => String(b.Date).localeCompare(String(a.Date)));
   const row = o => { const to = o["Show ID"], have = new Set(poolOf(to)), add = keys.filter(k => !have.has(k)), there = keys.length - add.length, name = o.Name || "(unnamed)";
     return el("div", { class:"row tap" + (add.length ? "" : " cant"), "aria-disabled":add.length ? null : "true", onclick:() => { if (!add.length) return; closeDlg(); editIndex(to, (S, L) => add.forEach(k => toStaging(L, k)), `${plural(add.length, "song")} added to ${name}`); WSEL.remove(keys); } },
-      el("div", { class:"t" }, el("b", null, name), el("small", null, [o.Date, !add.length ? "already all there" : SLW(poolOf(to).length + " in staging"), add.length && there ? there + " of these already there" : ""].filter(Boolean).join(" · ")))); };
+      el("div", { class:"t" }, el("b", null, name), el("small", null, [o.Date, !add.length ? "already all there" : poolOf(to).length + " on the shortlist", add.length && there ? there + " of these already there" : ""].filter(Boolean).join(" · ")))); };
   dialog(el("div", null, el("div", { class:"top" }, el("h2", { style:"flex:1;margin:0" }, `Add ${plural(keys.length, "song")} to…`)),
     el("div", { class:"list" }, list.length ? list.map(row) : el("p", { class:"mut" }, "No other show yet.")))); }
-function setCard(id, st, t, gap){
-  const no = +st.Set, target = num(st["Target (min)"], 0);
-  const list = slotsOf(id, no), iss = setIssues(id, no), filled = list.filter(x => x["Entry ID"]).length;
-  // a box (box.js): header = Set n · filled/slots · time of target · ⚠n · ⋯ (Delete set); everything acting on its slots is inside
-  const delSet = () => { if (list.length && !confirm(SLW(`Remove ${setName(id, no)}? Its songs go back to staging.`))) return;
-    editIndex(id, (S, L) => { nameSets(S); S.splice(S.findIndex(s => +s.Set === no), 1); L.forEach(s => { if (+s.Set === no){ s.Set = 0; s.Pos = ""; } }); S.forEach((s, j) => { if (+s.Set > no){ L.forEach(x => { if (+x.Set === +s.Set) x.Set = +s.Set - 1; }); s.Set = +s.Set - 1; } }); }, `${setName(id, no)} removed`); };
-  return Box.make({ scope:"show:" + id, id:"set:" + no, name:setName(id, no).replace(/ (?=\S{1,3}$)/, "\u00a0"), mark:no, attrs:{ "data-setbox":no }, profile:"tile",   // (the no-break space: "Set 1" never breaks before its number)
-    tile:() => el("div", { class:"slotdots", "aria-label":`${filled} of ${list.length} slots filled` }, list.map(x => el("i", { class:x["Entry ID"] ? null : "e" }))),
-    status:`${filled}/${list.length} · ${mmss(t.total)}${target ? " of " + target : ""}`,
-    warn:{ n:iss.warn.length, label:`${setName(id, no)}: ${plural(iss.warn.length, "thing")} to check`, run:() => issuesDlg(id, no) },
-    lead:SSEL.on && SSEL.box === "sets" && SSEL.id === id ? el("button", { type:"button", class:"boxpick", "aria-label":`Select ${setName(id, no)}`, "aria-pressed":String(SSEL.keys.has("set:" + no)),
-      onclick:() => { const k = "set:" + no; SSEL.keys.has(k) ? SSEL.keys.delete(k) : SSEL.keys.add(k); render(); } }, SSEL.keys.has("set:" + no) ? "✓" : "") : null,
-    menu:[{ label:"Select slots", run:() => startSel(id, "set:" + no) }, { label:"Rename…", run:() => renameSet(id, no) }, { label:"Length and slots…", run:() => setupDlg(id, no) }, { label:"Delete set", tone:"bad", sep:true, run:delSet }], body:() => setBody(id, st, t, gap, list) });
-}
-function setBody(id, st, t, gap, list){
-  const no = +st.Set, target = num(st["Target (min)"], 0), flex = num(st["Flex (min)"], 0), [cls, txt] = verdict(t.total, target, flex);
-  const setF = (k, v) => editIndex(id, S => { const x = S.find(s => +s.Set === no); x[k] = v; });
-  const c = document.createDocumentFragment();
-  c.append(el("div", { class:"top" }, el("span", { style:"flex:1" }), el("button", { type:"button", class:"sm", onclick:() => setPicker(id, no) }, "Add or remove")),
-    el("div", { class:"sum" }, el("b", null, mmss(t.total)), el("span", { class:cls }, txt), flex === 0 ? el("span", { class:"mut" }, "strict") : null,
-      t.opt ? el("span", { class:"mut" }, "+" + mmss(t.opt) + " optional") : null, t.guesses ? el("span", { class:"under" }, t.guesses + " guessed") : null, t.empty ? el("span", { class:"mut" }, `${t.empty} empty at 4:00`) : null));
-  // the fit line: with songs in the set, what's left of its length and how many 4:00 slots that is; Fit makes the count match
-  const note = SLOTNOTE.get(id + ":" + no); SLOTNOTE.delete(id + ":" + no);
-  const hasSongs = list.some(x => x["Entry ID"]), want = target ? fitCount(id, no, target, gap) : list.length;
-  if (target && hasSongs){ const used = list.filter(x => x["Entry ID"]).reduce((a, x) => a + songTime(x["Entry ID"], gap).s, 0), left = target * 60 - used, empty = list.filter(x => !x["Entry ID"]).length, more = want - list.filter(x => x["Entry ID"]).length;
-    c.append(el("div", { class:"fitline" }, el("span", { class:left < 0 ? "over" : "mut" }, left >= 0 ? `${mmss(left)} left ≈ ${plural(more, "more slot")} at 4:00` : `songs run ${mmss(-left)} over ${target} min`),
-      want !== list.length ? el("button", { type:"button", class:"sm", onclick:() => setSlots(id, no, want, `${setName(id, no)}: fitted to ${want} slots`) }, `Fit: ${empty > more ? "remove " + plural(empty - Math.max(0, more), "empty slot") : "add " + plural(more - empty, "slot")}`) : el("span", { class:"ok" }, "slots fit")));
-  } else if (target) c.append(el("div", { class:"fitline mut" }, `${plural(list.length, "slot")} at 4:00 a song fill ${target} min`));
-  if (note) c.append(el("p", { class:"under", style:"margin:2px 0;font-size:14px" }, note));
-  c.append(el("div", { class:"drop", "data-set":no }, list.map((s, i) => slotRow(id, no, s, i, list.length, gap)), list.length ? null : el("p", { class:"mut droptip" }, "Drop songs here")));
-  c.append(el("p", { class:"top", style:"margin:10px 0 0" }, el("button", { type:"button", onclick:() => targetSlot(id, no, null) }, "Add empty slot")));
-  return c;
-}
 const SLOTNOTE = new Map();   // why a slot count stopped short, said once, under that set's numbers in Setup
 function slotNote(id, no){ const k = id + ":" + no, n = SLOTNOTE.get(k); SLOTNOTE.delete(k); return n ? el("p", { class:"under", "data-slotnote":no, role:"status", style:"margin:4px 0 0;font-size:14px" }, n) : null; }
 function setSlots(id, no, v, msg){ editIndex(id, (S, L) => resizeSlots(id, L, no, v), msg); }
@@ -1255,32 +1108,19 @@ function resizeSlots(id, L, no, v){
   let extra = mine.length - want;
   for (const pass of [x => !x["Tempo target"] && !x["Energy target"], () => true])
     for (let i = mine.length - 1; i >= 0 && extra > 0; i--){ const x = mine[i]; if (x["Entry ID"] || !pass(x) || !L.includes(x)) continue; L.splice(L.indexOf(x), 1); extra--; }
-  if (extra > 0) SLOTNOTE.set(id + ":" + no, SLW(`${setName(id, no)} can't go below ${want + extra} slot${want + extra === 1 ? "" : "s"}: ${want + extra === 1 ? "it has a song" : "those have songs"}. Send songs back to staging to go lower.`));
+  if (extra > 0) SLOTNOTE.set(id + ":" + no, `${setName(id, no)} can't go below ${want + extra} slot${want + extra === 1 ? "" : "s"}: ${want + extra === 1 ? "it has a song" : "those have songs"}. Send songs back to the shortlist to go lower.`);
 }
 /* Set length drives the slot count. A slot is a 4:00 song plus the gap; the count rounds down so the plan fits the time.
    With songs in the set, their own times count and the empty slots fill what's left. */
 const slotTime = gap => GUESS + gap;
 function fitCount(id, no, target, gap, L){ const rows = (L || slotsOf(id)).filter(x => +x.Set === no && x["Entry ID"]);
   const used = rows.reduce((a, x) => a + songTime(x["Entry ID"], gap).s, 0); return rows.length + Math.max(0, Math.floor((target * 60 - used) / slotTime(gap))); }
-// a set with no songs yet re-fits its slots to its length; a set with songs is left alone (it gets a Fit suggestion instead)
+// a set with no songs yet re-fits its slots to its length; a set with songs is left alone (Setup says how many fit)
 function refitEmpty(id, L, no, target, gap){ if (!L.some(x => +x.Set === no && x["Entry ID"])) resizeSlots(id, L, no, fitCount(id, no, target, gap, L)); }
-// a number roller in the set builder's style; behind ?wt every picker is the column wheel (Dec 16, Yes: "everywhere there's a picker")
-const roll = (value, o) => Roller.make({ value, ...(WT() ? { layout:"column" } : {}), ...o });
-// a length in minutes shown as h:mm (show lengths behind ?wt); typing "3:10" or "190" both work
+// a number roller in the set builder's style; every picker is the column wheel (Dec 16, Yes: "everywhere there's a picker")
+const roll = (value, o) => Roller.make({ value, layout:"column", ...o });
+// a length in minutes shown as h:mm (show lengths); typing "3:10" or "190" both work
 const HMM = { width:3, format:m => `${Math.floor(m / 60)}:${String(m % 60).padStart(2, "0")}`, parse:t => { const [h, m] = String(t).split(":"); const n = m == null ? +h : +h * 60 + +m; return isFinite(n) ? n : null; } };
-function slotRow(id, no, s, i, n, gap){
-  const sg = BYKEY.get(s["Entry ID"]), tgt = [s["Tempo target"], s["Energy target"] ? "E" + s["Energy target"] : ""].filter(Boolean).join(" ");
-  const move = d => editIndex(id, (S, L) => { const mine = L.filter(x => +x.Set === no).sort((a, b) => a.Pos - b.Pos); const j = i + d; if (j < 0 || j >= mine.length) return;
-    [mine[i].Pos, mine[j].Pos] = [mine[j].Pos, mine[i].Pos]; });
-  const me = L => L.find(x => +x.Set === no && +x.Pos === +s.Pos);
-  const t = sg ? songTime(sg.key, gap) : null;
-  return el("div", { class:"slot" + (s.Optional === "yes" ? " opt" : "") + (sg ? "" : " empty"), "data-drag":"slot", "data-set":no, "data-pos":s.Pos, "data-key":s["Entry ID"] || "" }, el("span", { class:"n" }, i + 1),
-    el("div", { class:"t tap", onclick:() => slotMenu(id, no, s) }, el("b", null, sg ? sg.title : "Empty slot" + (tgt ? ": " + tgt : "")),
-      el("small", null, [sg ? t.label : "", s["Key here"] ? "in " + s["Key here"] : sg && sg.d.Key ? sg.d.Key : "", sg && sg.d.Tempo ? sg.d.Tempo + " bpm" : "", sg && sg.d.Energy ? "E" + sg.d.Energy : "",
-        sg && tgt ? "target " + tgt : "", s.Optional === "yes" ? "optional" : "", s.Note].filter(Boolean).join(" · "))),
-    sg ? dots(sg) : null, el("span", { class:"ctl" }, el("button", { type:"button", disabled:i === 0, "aria-label":"Up", onclick:() => move(-1) }, "↑"),
-      el("button", { type:"button", disabled:i === n - 1, "aria-label":"Down", onclick:() => move(1) }, "↓")));
-}
 /* The set check: what still needs doing in a set. Warnings get the ⚠; charts and lyrics are only a note. */
 function setIssues(id, no){
   const sh = showOf(id), gap = num(sh["Gap (sec)"], 30), st = setsOf(id).find(s => +s.Set === no) || {}, list = slotsOf(id, no), t = setTotals(id, no), warn = [], info = [];
@@ -1310,10 +1150,10 @@ function slotMenu(id, no, s){
   dialog(el("div", null, el("div", { class:"top" }, el("h2", { style:"flex:1;margin:0" }, sg ? sg.title : "Empty slot")),
     el("p", { class:"top", style:"margin:10px 0" },
       // an empty slot fills through the set's own tick list, starting here; a filled one swaps through the one-pick list
-      el("button", { type:"button", class:sg ? "" : "main", onclick:() => { closeDlg(); sg ? pickFor(id, no, s) : WT() ? songPicker(id, no, s) : setPicker(id, no, s); } }, sg ? SLW("Swap from staging") : SLW("Fill from staging")),
+      el("button", { type:"button", class:sg ? "" : "main", onclick:() => { closeDlg(); sg ? pickFor(id, no, s) : songPicker(id, no, s); } }, sg ? "Swap from the shortlist" : "Fill from the shortlist"),
       el("button", { type:"button", onclick:() => { closeDlg(); targetSlot(id, no, s); } }, "Flow target"),
       sg ? el("button", { type:"button", onclick:() => { closeDlg(); go({ v:"song", key:sg.key, from:{ v:"show", id } }); } }, "Song details") : null,
-      el("button", { type:"button", onclick:() => { closeDlg(); editIndex(id, (S, L) => { const x = find(L); if (!x) return; if (x["Entry ID"]){ toStaging(L, x["Entry ID"]); x["Entry ID"] = ""; } else L.splice(L.indexOf(x), 1); }, sg ? sg.title + SLW(" back to staging") : "Slot removed"); } }, sg ? SLW("Back to staging") : "Remove slot")),
+      el("button", { type:"button", onclick:() => { closeDlg(); editIndex(id, (S, L) => { const x = find(L); if (!x) return; if (x["Entry ID"]){ toStaging(L, x["Entry ID"]); x["Entry ID"] = ""; } else L.splice(L.indexOf(x), 1); }, sg ? sg.title + " back to the shortlist" : "Slot removed"); } }, sg ? "Back to the shortlist" : "Remove slot")),
     el("div", { class:"grid" }, el("div", null, el("label", null, "Key for this show"), kh), el("div", null, el("label", null, "Note"), nt)),
     el("p", { style:"margin-bottom:0" }, el("label", { style:"display:flex;gap:8px;align-items:center;font-size:15px;color:inherit" }, opt, "Optional: play if there's time, drop if running late")),
     el("p", { class:"hint", style:"margin:4px 0 0" }, "Saved when you close this.")));
@@ -1326,7 +1166,7 @@ function targetSlot(id, no, s){
   const tseg = el("span", { class:"seg" }), eseg = el("span", { class:"seg" });
   const paint = () => { tseg.replaceChildren(...["slow", "mid", "up"].map(x => el("button", { type:"button", class:tb === x ? "on" : "", onclick:() => { tb = tb === x ? "" : x; paint(); } }, x)));
     eseg.replaceChildren(...["1", "2", "3", "4", "5"].map(x => el("button", { type:"button", class:en === x ? "on" : "", onclick:() => { en = en === x ? "" : x; paint(); } }, x))); }; paint();
-  dialog(el("div", null, el("h2", null, "Flow target"), el("p", { class:"hint" }, SLW("What this spot in the set calls for. Staging songs closest to it are suggested first. Tempo: slow under 90 bpm, mid 90–125, up over 125.")),
+  dialog(el("div", null, el("h2", null, "Flow target"), el("p", { class:"hint" }, "What this spot in the set calls for. Shortlist songs closest to it are suggested first. Tempo: slow under 90 bpm, mid 90–125, up over 125."),
     el("p", null, el("label", null, "Tempo"), tseg), el("p", null, el("label", null, "Energy"), eseg),
     el("p", { class:"top" }, el("button", { type:"button", class:"main", onclick:() => { closeDlg(); editIndex(id, (S, L) => {
       if (s){ const x = L.find(y => +y.Set === no && +y.Pos === +s.Pos); if (x){ x["Tempo target"] = tb; x["Energy target"] = en; } }
@@ -1347,10 +1187,10 @@ function pickFor(id, no, slot, onDone){
   for (const x of list){ const fitsTime = left == null || x.t <= left;
     box.append(el("div", { class:"row tap", onclick:() => { closeDlg(); place(id, no, slot, x.sg.key); onDone && onDone(); } },
       el("div", { class:"t" }, el("b", null, x.sg.title), el("small", null, [songTime(x.sg.key, gap).label, x.sg.d.Key, x.sg.d.Tempo ? x.sg.d.Tempo + " bpm" : "", x.sg.d.Energy ? "E" + x.sg.d.Energy : "",
-        placed.has(x.sg.key) ? "now in " + placeLabel(placesOf(id, x.sg.key)) + " (moves here)" : "", fitsTime ? "" : "longer than the time left"].filter(Boolean).join(" · "))), WT() ? null : dots(x.sg))); }
-  dialog(el("div", null, el("div", { class:"top" }, el("h2", { style:"flex:1;margin:0" }, slot && slot["Entry ID"] ? "Swap " + (BYKEY.get(slot["Entry ID"]) || {}).title : SLW("Pick from staging"))),
+        placed.has(x.sg.key) ? "now in " + placeLabel(placesOf(id, x.sg.key)) + " (moves here)" : "", fitsTime ? "" : "longer than the time left"].filter(Boolean).join(" · "))))); }
+  dialog(el("div", null, el("div", { class:"top" }, el("h2", { style:"flex:1;margin:0" }, slot && slot["Entry ID"] ? "Swap " + (BYKEY.get(slot["Entry ID"]) || {}).title : "Pick from the shortlist")),
     el("p", { class:"hint" }, (slot && (slot["Tempo target"] || slot["Energy target"]) ? "Closest to the slot's target first. " : "") + (left != null ? "Time left in this set: " + mmss(left) + "." : "")),
-    list.length ? box : el("p", { class:"mut" }, SLW("Nothing staged for this show yet. Add songs to the staging list first."))));
+    list.length ? box : el("p", { class:"mut" }, "Nothing shortlisted for this show yet. Add songs to the shortlist first.")));
 }
 // a song picked from staging goes into a slot (or the set's first empty slot); a song already in another slot moves, leaving that one empty
 function place(id, no, slot, key){ const title = (BYKEY.get(key) || {}).title || "Song"; editIndex(id, (S, L) => {
@@ -1358,77 +1198,10 @@ function place(id, no, slot, key){ const title = (BYKEY.get(key) || {}).title ||
   toStaging(L, key);
   if (slot){ const x = L.find(y => +y.Set === no && +y.Pos === +slot.Pos); if (x){ if (x["Entry ID"] && x["Entry ID"] !== key) toStaging(L, x["Entry ID"]); x["Entry ID"] = key; return; } }   // a swapped-out song stays in staging
   intoSet(L, no, key); }, `${title} into ${setName(id, no)}`); }
-// a phone (under 700 px wide, the layout engine's own breakpoint): Staging is a bottom sheet, always within reach of the sets
-const PHONE = () => matchMedia("(max-width:699px)").matches;
-try { matchMedia("(max-width:699px)").addEventListener("change", () => view.v === "show" && render()); } catch {}
-// the sheet sits on top of the status bar, whatever height its text gives it
+// --sheet-bottom: the height of the status bar at the bottom of the screen (0 while it's hidden), for what sits above it
 try { const sb = $("status"), lift = () => document.documentElement.style.setProperty("--sheet-bottom", (sb.getClientRects().length ? sb.offsetHeight : 0) + "px");
   new ResizeObserver(lift).observe(sb); lift(); } catch {}
-function stagingCard(id, gap){
-  const pool = poolOf(id).map(k => BYKEY.get(k)).filter(Boolean), where = new Map(pool.map(sg => [sg.key, placesOf(id, sg.key)]));
-  const loose = pool.filter(sg => !where.get(sg.key).length).length;
-  // a box (box.js): header = Staging · n songs · m not in a set; what acts on its songs is inside
-  return Box.make({ scope:"show:" + id, id:"stage", name:SLW("Staging"), profile:PHONE() ? "sheet" : "tile", status:`${plural(pool.length, "song")} · ${loose} not in a set`, menu:[{ label:"Select songs", run:() => startSel(id, "stage") }], body:() => stagingBody(id, gap, pool, where) });
-}
-function stagingBody(id, gap, pool, where){
-  const c = document.createDocumentFragment();
-  c.append(el("div", { class:"top", style:"margin-top:4px" }, el("button", { type:"button", onclick:() => addToStaging(id) }, "Add or remove"),
-    el("button", { type:"button", onclick:() => copyStaging(id) }, "Copy from a show")),
-    el("p", { class:"hint" }, "Every song for this show. Songs in a set stay here too, marked with their set. Press and hold to drag; ✕ takes a song out of the show."));
-  // songs not in a set yet first (most energy first), then the ones already placed
-  const rows = pool.sort((a, b) => (where.get(a.key).length > 0) - (where.get(b.key).length > 0) || (parseFloat(b.d.Energy) || 0) - (parseFloat(a.d.Energy) || 0) || a.title.localeCompare(b.title));
-  const zone = el("div", { class:"drop", "data-set":0 }); c.append(zone);
-  if (!rows.length) zone.append(el("p", { class:"mut droptip" }, "Nothing here yet. Tap Add or remove, or drop a song from a set here."));
-  for (const sg of rows){ const p = where.get(sg.key);
-    zone.append(el("div", { class:"row" + (p.length ? " inset" : ""), "data-drag":"stage", "data-set":0, "data-key":sg.key }, el("div", { class:"t tap", onclick:() => go({ v:"song", key:sg.key, from:{ v:"show", id } }) }, el("b", null, sg.title),
-      el("small", null, songTime(sg.key, gap).label, p.length ? el("span", { class:"setmark" }, " · " + placeLabel(p)) : null), chips(sg)), dots(sg),
-      el("button", { type:"button", class:"sm", "aria-label":"Take out of the show", onclick:() => { if (okToRemove(id, [sg.key])) editIndex(id, (S, L) => dropFromShow(L, [sg.key]), sg.title + " taken out of the show"); } }, "✕"))); }
-  return c;
-}
-// A set's own tick list: the show's staging, ticked = in this set. New ticks fill empty slots first; unticking leaves the slot empty.
-// Opened from an empty slot (slot given): new ticks fill from that slot on, in the order ticked, then earlier empty slots,
-// then new slots at the end; untouched songs sort by the slot's flow target, and the time left in the set shows.
-function setPicker(id, no, slot){
-  const gap = num(showOf(id)["Gap (sec)"], 30), pool = poolOf(id).map(k => BYKEY.get(k)).filter(Boolean), inSet = new Set(slotsOf(id, no).map(x => x["Entry ID"]).filter(Boolean)), now = new Set(inSet);
-  const saveb = el("button", { type:"button", class:"main" }), box = el("div", { class:"list" });
-  // Live budget while ticking, as a countdown worked out on a copy of the set as Save would leave it: "−3 songs · −6:40" means
-  // 3 empty slots and 6:40 (target + range) still to fill; "+2 songs · +1:20" means over. Each song counts its own length
-  // (4:00 if none yet); empty slots count 4:00 plus the gap. Over turns the line amber: a warning, not a block.
-  // New ticks fill empty slots in tick order, so the last ones ticked past the empty slots are tagged "Over" (they get new slots at the end).
-  const st = setsOf(id).find(x => +x.Set === no), room = st ? (num(st["Target (min)"], 0) + num(st["Flex (min)"], 0)) * 60 : 0, budget = el("p", { class:"budget" }), tags = new Map();
-  const paintBudget = () => { const add = [...now].filter(k => !inSet.has(k)), rm = new Set([...inSet].filter(k => !now.has(k)));
-    const L = slotsOf(id, no).map(x => ({ ...x })); for (const x of L) if (rm.has(x["Entry ID"])) x["Entry ID"] = "";
-    const empty = L.filter(x => !x["Entry ID"] && x.Optional !== "yes").length, left = empty - add.length;
-    let total = 0; for (const x of L){ if (x.Optional === "yes") continue; total += x["Entry ID"] ? songTime(x["Entry ID"], gap).s : GUESS + gap; }
-    for (let i = 0; i < add.length; i++) total += songTime(add[i], gap).s - (i < empty ? GUESS + gap : 0);   // a tick fills an empty slot, or adds one
-    const tl = room - total, bad = left < 0 || (room && tl < 0);
-    budget.className = "budget" + (bad ? " warn" : "");
-    budget.textContent = (left > 0 ? `−${plural(left, "song")}` : left < 0 ? `+${plural(-left, "song")}` : "Slots full")
-      + (room ? " · " + (tl > 0 ? "−" + mmss(tl) : tl < 0 ? "+" + mmss(-tl) : "on time") : "");
-    const over = new Set(add.slice(Math.max(empty, 0)));
-    for (const [k, t] of tags) t.hidden = !over.has(k); };
-  const paintSave = () => { const a = [...now].filter(k => !inSet.has(k)).length, r = [...inSet].filter(k => !now.has(k)).length;
-    saveb.textContent = a || r ? "Save: " + [a ? "+" + a : "", r ? "−" + r : ""].filter(Boolean).join(", ") : "Save"; saveb.disabled = !a && !r; paintBudget(); };
-  saveb.addEventListener("click", () => { const add = [...now].filter(k => !inSet.has(k)), rm = new Set([...inSet].filter(k => !now.has(k))); closeDlg();
-    editIndex(id, (S, L) => { for (const x of L) if (+x.Set === no && rm.has(x["Entry ID"])){ toStaging(L, x["Entry ID"]); x["Entry ID"] = ""; } for (const k of add){ unplace(L, k, no); intoSet(L, no, k, slot ? +slot.Pos : null); } },
-      `${setName(id, no)}: ` + [add.length ? "+" + add.length : "", rm.size ? "−" + rm.size : ""].filter(Boolean).join(", ")); });
-  const order = k => inSet.has(k) ? 0 : placesOf(id, k).length ? 2 : 1;
-  const tagOf = k => { const t = el("span", { class:"overtag", "data-over":k, title:"More songs than empty slots: this one gets a new slot at the end" }, "Over"); t.hidden = true; tags.set(k, t); return t; };
-  pool.sort((a, b) => order(a.key) - order(b.key) || (slot ? fit(a, slot) - fit(b, slot) : 0) || a.title.localeCompare(b.title));
-  let lead = "";
-  if (slot){ const aim = slot["Tempo target"] || slot["Energy target"];
-    lead = `Filling from slot ${slot.Pos} on, in the order you tick. ` + (aim ? "Closest to the slot's target first. " : ""); }
-  for (const sg of pool){ const other = placesOf(id, sg.key).filter(x => +x.Set !== no);
-    const cb = el("input", { type:"checkbox", style:"width:auto", checked:now.has(sg.key), onchange:e => { e.target.checked ? now.add(sg.key) : now.delete(sg.key); row.classList.toggle("picked", e.target.checked); paintSave(); } });
-    const row = el("label", { class:"row" + (now.has(sg.key) ? " picked" : ""), style:"color:inherit;font-size:15px;margin:0;cursor:pointer" }, cb,
-      el("span", { class:"t" }, el("b", null, sg.title, tagOf(sg.key)), el("small", null, [songTime(sg.key, gap).label, other.length ? "in " + placeLabel(other) + ", ticking moves it" : ""].filter(Boolean).join(" · "))), chips(sg));
-    box.append(row); }
-  paintSave();
-  dialog(el("div", null, el("h2", null, `${setName(id, no)}: songs`), el("p", { class:"hint", style:"margin:0" }, lead + SLW("From this show's staging. Ticked songs are in this set; new ones fill empty slots first. Unticking leaves the slot empty and the song in staging.")),
-    pool.length ? box : el("p", { class:"mut" }, SLW("Staging is empty. Add songs to staging first.")), budget,
-    el("p", { class:"top", style:"margin:4px 0 0" }, saveb, el("button", { type:"button", onclick:closeDlg }, "Cancel"), el("span", { style:"flex:1" }), el("button", { type:"button", class:"sm", onclick:() => { closeDlg(); addToStaging(id); } }, SLW("Add to staging…")))));
-  DLG.guard = () => saveb.disabled ? null : () => saveb.click(); }
-/* The one song picker behind ?wt (port step 3, Dec 21; decided in lab/workbench.html): full screen, Cancel / Add on top, add only
+/* The one song picker (Dec 21; decided in lab/workbench.html): full screen, Cancel / Add on top, add only
    (taking songs out is swipe left or Select). Where it was opened decides where the songs land: the shortlist's ＋ adds to the
    show; a set's ＋ or an empty slot shows one source at a time, This show or Master list (the switch's counts cover both), and a master
    pick joins the show and the set in one step. Ticks are kept across the switch. The keyboard waits for a tap in Search. */
@@ -1497,47 +1270,16 @@ function songPicker(id, no, slot){
     el("div", { class:"sfrow fctl" }, q, fc.fb, fc.sb), fc.box, srcsw, budget, box));
   searchFocus(q);
   DLG.guard = () => sel.length ? save : null; }
-// Ticked means "in this show's staging". Tap a row to tick or untick it; nothing changes until Save.
-function addToStaging(id){
-  const have = new Set(poolOf(id)), now = new Set(have), q = el("input", { type:"search", placeholder:"Search your master list", autocomplete:"off" }), box = el("div", { class:"list" });
-  const cnt = el("p", { class:"mut", style:"margin:8px 0 0" }), saveb = el("button", { type:"button", class:"main", onclick:() => {
-    const add = [...now].filter(k => !have.has(k)), rm = [...have].filter(k => !now.has(k)); if (!okToRemove(id, rm)) return; closeDlg();
-    if (add.length || rm.length) editIndex(id, (S, L) => { dropFromShow(L, rm); for (const k of add) toStaging(L, k); }, SLW("Staging: ") + [add.length ? "+" + add.length : "", rm.length ? "−" + rm.length : ""].filter(Boolean).join(", ")); } });
-  const paintSave = () => { const a = [...now].filter(k => !have.has(k)).length, r = [...have].filter(k => !now.has(k)).length;
-    saveb.textContent = a || r ? "Save: " + [a ? "+" + a : "", r ? "−" + r : ""].filter(Boolean).join(", ") : "Save"; saveb.disabled = !a && !r; };
-  let n = 0, shown = [];
-  const draw = async () => { const me = ++n, res = await pickSongs(q.value, fc.ui); if (me !== n) return; shown = res.slice(0, 200);
-    cnt.replaceChildren(`${res.length} of ${SONGS.length} songs in your master list` + (res.length > 200 ? " (first 200 shown)" : "") + SLW(` · ${now.size} staged · `),
-      el("button", { type:"button", class:"lk", onclick:() => { for (const s of shown) now.add(s.key); draw(); } }, "Tick all shown"));
-    box.replaceChildren(); paintRows(box, shown, (s, also) => { const cb = el("input", { type:"checkbox", style:"width:auto", checked:now.has(s.key), "data-k":s.key,
-      onchange:e => { const on = e.target.checked; on ? now.add(s.key) : now.delete(s.key);   // the same song under another heading follows
-        for (const c of box.querySelectorAll("input[data-k]")) if (c.dataset.k === s.key){ c.checked = on; c.closest(".row").classList.toggle("picked", on); } paintSave(); } });
-      return el("label", { class:"row" + (now.has(s.key) ? " picked" : ""), style:"color:inherit;font-size:15px;margin:0;cursor:pointer" }, cb, el("span", { class:"t" }, el("b", null, s.title), el("small", null, s.writers), alsoNote(also)), chips(s)); }, 400, draw);
-    paintSave(); };
-  const fc = filterControls(draw);
-  q.addEventListener("input", draw); draw();
-  dialog(el("div", null, el("h2", null, SLW("Staging for ") + (showOf(id).Name || "this show")), q, el("div", { style:"height:8px" }), fc.node, cnt, box,
-    el("p", { class:"hint", style:"margin:6px 0 0" }, "Ticked songs are in this show. Unticking a song that's in a set takes it out of the set too (you'll be asked first)."),
-    el("p", { class:"top", style:"margin:8px 0 0" }, saveb, el("button", { type:"button", onclick:closeDlg }, "Cancel")))); searchFocus(q);
-  DLG.guard = () => saveb.disabled ? null : () => saveb.click();
-}
 function copyStaging(id){
   const others = realShows().filter(s => s["Show ID"] !== id);
-  dialog(el("div", null, el("h2", null, SLW("Copy staging from")), others.length ? el("div", { class:"list" }, others.map(o => el("div", { class:"row tap", onclick:() => { closeDlg();
+  dialog(el("div", null, el("h2", null, "Copy shortlist from"), others.length ? el("div", { class:"list" }, others.map(o => el("div", { class:"row tap", onclick:() => { closeDlg();
       const have = new Set(poolOf(id)); const keys = [...new Set(slotsOf(o["Show ID"]).map(s => s["Entry ID"]).filter(Boolean))].filter(k => !have.has(k));
       editIndex(id, (S, L) => keys.forEach(k => L.push({ Set:0, "Entry ID":k }))); } },
-    el("div", { class:"t" }, el("b", null, o.Name), el("small", null, [o.Date, slotsOf(o["Show ID"]).filter(s => s["Entry ID"]).length + SLW(" songs (staged and placed)")].join(" · ")))))) : el("p", { class:"mut" }, "No other shows yet."),
+    el("div", { class:"t" }, el("b", null, o.Name), el("small", null, [o.Date, slotsOf(o["Show ID"]).filter(s => s["Entry ID"]).length + " songs (shortlisted and placed)"].join(" · ")))))) : el("p", { class:"mut" }, "No other shows yet."),
     el("p", null, el("button", { type:"button", onclick:closeDlg }, "Cancel"))));
 }
-function renameShow(id){ const sh = showOf(id), t = el("input", { value:sh.Name || "", "aria-label":"Show name" });
-  const save = () => { const name = t.value.trim(); if (!name) return; closeDlg(); if (name !== sh.Name){ saveShow({ ...showOf(id), Name:name }); reindex(); render(); } };
-  dialog(el("form", { method:"dialog", onsubmit:e => { e.preventDefault(); save(); } }, el("h2", null, "Rename show"), t,
-    el("p", { class:"top", style:"margin:12px 0 0" }, el("button", { class:"main", type:"submit" }, "Save"), el("button", { type:"button", onclick:closeDlg }, "Cancel")))); t.focus(); t.select(); }
 // the show's ⋯: actions on the whole show (one home each)
-function showActions(id, scope){ if (WT()) return [{ label:"Copy this show", run:() => copyShow(id) }, { label:"Save as template", run:() => saveAsTemplate(id) },   // Rename is the name, Expand / Collapse all are the tabs (Dec 18)
-  { label:"Delete show", tone:"bad", sep:true, run:() => delShow(id) }];
-  return [{ label:"Rename", run:() => renameShow(id) }, { label:"Copy this show", run:() => copyShow(id) }, { label:"Save as template", run:() => saveAsTemplate(id) },
-  { label:"Expand all", sep:true, run:() => Box.setAll(scope, true) }, { label:"Collapse all", run:() => Box.setAll(scope, false) },
+function showActions(id){ return [{ label:"Copy this show", run:() => copyShow(id) }, { label:"Save as template", run:() => saveAsTemplate(id) },   // Rename is the name, Expand / Collapse all are the tabs (Dec 18)
   { label:"Delete show", tone:"bad", sep:true, run:() => delShow(id) }]; }
 function copyShow(id){ const sh = showOf(id), nid = uid("sh-"); saveShow({ ...sh, "Show ID":nid, Name:sh.Name + " (copy)", Status:"planned" });
   saveIndex(nid, setsOf(id).map(s => ({ ...s })), slotsOf(id).map(s => ({ ...s }))); reindex(); go({ v:"show", id:nid }); }
@@ -1550,7 +1292,7 @@ function delShow(id){ if (!confirm("Delete this show? Its timing log stays in th
 const DRAG = { t:0, src:null, ghost:null, line:null, fill:null, zone:null, to:null, raf:0, x:0, y:0, dx:0, dy:0, sx:0, sy:0, dropped:0 };
 function dragInit(){
   // On a button (the dots, ↑ ↓, ✕) a swipe can still start, but holding there doesn't pick the song up: a tap stays a tap.
-  const start = (e, x, y, touch) => { const r = e.target.closest && e.target.closest("[data-drag]"); if (!r || view.v !== "show" || SSEL.on || WSEL.blocksDrag || e.target.closest("input,select,textarea,a")) return;
+  const start = (e, x, y, touch) => { const r = e.target.closest && e.target.closest("[data-drag]"); if (!r || view.v !== "show" || WSEL.blocksDrag || e.target.closest("input,select,textarea,a")) return;
     const onBtn = !!e.target.closest("button"); if (onBtn && !touch) return;
     DRAG.src = r; DRAG.sx = x; DRAG.sy = y; DRAG.touch = !!touch; clearTimeout(DRAG.t); if (!onBtn) DRAG.t = setTimeout(() => lift(DRAG.sx, DRAG.sy), 350); };
   const move = (e, x, y) => { if (DRAG.ghost){ if (e.cancelable) e.preventDefault(); DRAG.x = x; DRAG.y = y; follow(); return; }
@@ -1574,7 +1316,7 @@ function dragInit(){
    a song in staging is taken out of the show (warned if it's in a set). Past 40% of the row's width it happens; less
    springs back. Undo covers the rest. */
 const SWIPE = { row:null, bg:null, dx:0 };
-function swipeAction(r){ const k = r.dataset.key; if (r.dataset.drag === "stage") return ["Take out of the show", "bad"]; return k ? [SLW("Back to staging"), "go"] : ["Remove slot", "bad"]; }
+function swipeAction(r){ const k = r.dataset.key; if (r.dataset.drag === "stage") return ["Take out of the show", "bad"]; return k ? ["Back to the shortlist", "go"] : ["Remove slot", "bad"]; }
 function swipeStart(r){ const [label, kind] = swipeAction(r), zone = r.parentElement; SWIPE.row = r; SWIPE.dx = 0;
   // the coloured strip sits behind the row (same place and size); the row slides over it as one piece
   SWIPE.bg = el("div", { class:"swipebg " + kind, style:`top:${r.offsetTop}px;height:${r.offsetHeight}px` }, label);
@@ -1589,11 +1331,8 @@ function swipeEnd(){ const r = SWIPE.row, go = r && -SWIPE.dx > r.offsetWidth * 
 function rowAction(r){ const id = view.id, set = +r.dataset.set, pos = r.dataset.pos, key = r.dataset.key || "", title = key ? (BYKEY.get(key) || {}).title || "Song" : "";
   if (r.dataset.drag === "stage"){ if (okToRemove(id, [key])) editIndex(id, (S, L) => dropFromShow(L, [key]), title + " taken out of the show"); return; }
   editIndex(id, (S, L) => { const x = L.find(y => +y.Set === set && String(y.Pos) === String(pos)); if (!x) return false; if (key){ toStaging(L, key); x["Entry ID"] = ""; } else L.splice(L.indexOf(x), 1); },
-    key ? title + SLW(" back to staging") : "Slot removed"); }
+    key ? title + " back to the shortlist" : "Slot removed"); }
 // Select songs: while selecting, a tap on a song ticks it instead of opening it. Not a gesture: it runs with either gesture code.
-function selectTapInit(){ document.addEventListener("click", e => { if (!(SSEL.on && view.v === "show")) return; const r = e.target.closest && e.target.closest("#app [data-drag]"); if (!r) return;
-  e.stopPropagation(); e.preventDefault(); const bx = r.closest("[data-box]"); if (!bx || bx.dataset.box !== SSEL.box) return;   // another box's rows: nothing while selecting
-  const k = selId(r); if (k){ SSEL.keys.has(k) ? SSEL.keys.delete(k) : SSEL.keys.add(k); paintSel(); } }, true); }
 function lift(x, y){ const r = DRAG.src; if (!r || !r.isConnected) return; const b = r.getBoundingClientRect();
   DRAG.dx = x - b.left; DRAG.dy = y - b.top; DRAG.x = x; DRAG.y = y;
   const g = r.cloneNode(true); g.classList.add("ghost"); g.style.width = b.width + "px"; document.body.append(g); DRAG.ghost = g;
@@ -1608,10 +1347,8 @@ function aim(){ clearAim(); const under = document.elementFromPoint(DRAG.x, DRAG
   const tab = under && under.closest("#wt .laytab[data-pane]");
   if (tab && DRAG.src.dataset.key){ const k = tab.dataset.pane, set = k === "stage" ? 0 : +k.slice(4);
     if (set === +DRAG.src.dataset.set) return; tab.classList.add("dropon"); DRAG.zone = tab; DRAG.to = set ? { set, first:true } : { set:0 }; return; }
-  // a song over a set's header (the set closed or open): it goes to that set's first empty slot, or a new slot at the end (agreed Dec 14)
-  const sheet = !zone && under && under.closest(".box.sheet");
-  if (sheet){ if (DRAG.src.dataset.drag === "stage") return; sheet.classList.add("dropon"); DRAG.zone = sheet; DRAG.to = { set:0 }; return; }
-  const sb = !zone && under && under.closest("[data-setbox]"), head = sb && (sb.classList.contains("open") ? under.closest("[data-setbox] > .boxh") : sb), src0 = DRAG.src;
+  // a song over a set's header: it goes to that set's first empty slot, or a new slot at the end (agreed Dec 14)
+  const sb = !zone && under && under.closest("[data-setbox]"), head = sb && under.closest("[data-setbox] > .boxh"), src0 = DRAG.src;
   if (head && src0.dataset.key){ const set = +head.closest("[data-setbox]").dataset.setbox; if (set === +src0.dataset.set) return;
     head.classList.add("dropon"); DRAG.zone = head; DRAG.to = { set, first:true }; return; }
   if (!zone) return;
@@ -1632,7 +1369,7 @@ function firstFree(L, set){ const list = L.filter(x => +x.Set === set).sort((a, 
   if (e) return e.Pos; const pos = list.reduce((a, x) => Math.max(a, +x.Pos || 0), 0) + 1; L.push({ Set:set, Pos:pos, "Entry ID":"" }); return pos; }
 function drop(){ const to = DRAG.to, src = DRAG.src, id = view.id; unlift(); DRAG.dropped = Date.now(); if (!to || !src) return;
   const from = +src.dataset.set, pos = src.dataset.pos, key = src.dataset.key || "", title = key ? (BYKEY.get(key) || {}).title || "Song" : "Empty slot";
-  const msg = to.set === 0 ? (key ? title + SLW(" back to staging") : "Slot removed") : from === to.set ? title + " moved" : title + " into " + setName(id, to.set);
+  const msg = to.set === 0 ? (key ? title + " back to the shortlist" : "Slot removed") : from === to.set ? title + " moved" : title + " into " + setName(id, to.set);
   editIndex(id, (S, L) => {
     if (from === 0){   // from staging: the song stays in staging; if it was already in a set, it moves (that slot is left empty)
       if (to.set === 0) return false; for (const x of L) if (+x.Set > 0 && x["Entry ID"] === key) x["Entry ID"] = "";
@@ -1669,23 +1406,21 @@ function traceInit(){
 function gesturesInit(){
   DRAG.line = el("div", { class:"dropline" });
   Gestures.attach({
-    profile:"construct", item:"[data-drag]", enabled:() => view.v === "show" && !SSEL.on && !WSEL.blocksDrag,
+    profile:"construct", item:"[data-drag]", enabled:() => view.v === "show" && !WSEL.blocksDrag,
     kind:r => r.dataset.drag === "stage" ? "staged" : r.dataset.key ? "song" : "empty",
     // "remove" means: a set's song goes back to staging, an empty slot goes, a staged song leaves the show
-    actions:{ remove:{ song:{ label:() => SLW("Back to staging"), tone:"go", run:rowAction },
+    actions:{ remove:{ song:{ label:() => "Back to the shortlist", tone:"go", run:rowAction },
       empty:{ label:() => "Remove slot", tone:"bad", run:rowAction },
       staged:{ label:() => "Take out of the show", tone:"bad", run:rowAction } } },
     drag:{ aim(row, x, y){ DRAG.src = row; DRAG.x = x; DRAG.y = y; aim(); return DRAG.to; }, clear:clearAim,
       drop(row, to){ DRAG.src = row; DRAG.to = to; drop(); } },
-    // with the Staging sheet up, the page scrolls down from just above its top edge; over the sheet nothing scrolls (it's a drop)
-    edges:() => { const sh = document.querySelector("#app .box.sheet"); if (!sh) return {}; const top = sh.getBoundingClientRect().top; return { bottom:top - 60, stop:top }; },
-    scrollIn:() => document.body.classList.contains("wt"),
+    scrollIn:() => true,
     store:"sb.gestures" });
   // the worktable's tabs and column headers: hold, then drop on a column (layout.js split); tabs keep their sideways scroll
   let wtd = { h:null, d:null }; const D = () => { if (WTH !== wtd.h) wtd = { h:WTH, d:WTH && WTH.dragFor() }; return wtd.d; };
   // held and let go without moving = rename it where it is (step 3)
   const renameHeld = r => { const id = view.id, k = r.dataset.pane || r.closest("[data-side]").dataset.key;
-    if (k === "stage") return toast(SLW("Staging") + " keeps its name"); const no = +k.slice(4);
+    if (k === "stage") return toast("Shortlist" + " keeps its name"); const no = +k.slice(4);
     if (!r.dataset.pane) return renameSet(id, no);
     // folder tabs: a back folder is too narrow to type in, so it comes to the front first
     if (!r.classList.contains("on") && !r.classList.contains("pin")){ WTH.show("right", k); r = WTH.tabs.querySelector(`.laytab[data-pane="${k}"]`); }
@@ -1705,25 +1440,10 @@ function gesturesInit(){
   const del = { min:45, follow:lift, ok:r => !WSEL.on && paneOf(r).startsWith("set:"), run:r => deleteSets(view.id, [+paneOf(r).slice(4)]) };
   Gestures.attach({ profile:"construct", gestures:{ swipeLeft:"next", swipeRight:"previous", swipeUp:"delete", hold:"rename" }, item:"#wt .laytab[data-pane], #wt .laycols > [data-side] > .boxh", holdOn:".boxt, .laytab", pan:"x",
     kind:r => r.parentElement.dataset.side !== "right" ? "" : (beside(1) ? "n" : "") + (beside(-1) ? "p" : ""),
-    enabled:() => view.v === "show" && WT() && !SSEL.on, actions:{ delete:del, rename:{ run:renameHeld }, next:{ n:next, np:next }, previous:{ p:prev, np:prev } },
+    enabled:() => view.v === "show", actions:{ delete:del, rename:{ run:renameHeld }, next:{ n:next, np:next }, previous:{ p:prev, np:prev } },
     drag:{ aim:(r, x, y) => D() && D().aim(r, x, y), clear:() => D() && D().clear(), drop:(r, t) => D() && D().drop(r, t) } });
   if (TRY_MODULE){ const say = traceInit(); const g = window.__g = { say }; say("module attached"); } }
 
-
-// Set tiles (layout port step B): hold a closed tile anywhere, or an open set's header, then move = reorder the sets,
-// through layout.js (position = order). The grid is rebuilt on every redraw, so the drag helper follows the current one.
-// No swipe on sets (agreed Dec 14: deleting a whole set is too costly for a stray swipe; Delete set is in its ⋯).
-function setGridGesturesInit(){ if (!window.Gestures || !window.Layout) return; let cur = { g:null, d:null };
-  const D = () => { const g = document.getElementById("setgrid"); if (g !== cur.g) cur = { g, d:g && Layout.dragFor(g, { onMove(from, to){
-    const order = [...g.querySelectorAll(":scope > [data-setbox]")].map(b => +b.dataset.setbox), [no] = order.splice(from, 1); order.splice(to, 0, no);
-    renumberSets(view.id, order, `${setName(view.id, no)} moved to place ${to + 1}`); } }) }; return cur.d; };
-  Gestures.attach({ profile:"construct", gestures:{ swipeLeft:null }, item:Layout.lift("#setgrid"), holdOn:".boxt", enabled:() => view.v === "show" && !SSEL.on, actions:{},
-    drag:{ aim:(row, x, y) => { const d = D(); return d ? d.aim(row, x, y) : null; }, clear:() => { const d = D(); d && d.clear(); }, drop:(row, t) => { const d = D(); d && d.drop(row, t); } } }); }
-
-// The Staging sheet's header (phone): swipe up = taller (closed → half → full), swipe down = shorter; a tap still folds it.
-function sheetGesturesInit(){ if (!window.Gestures) return; const by = d => () => Box.step("show:" + view.id, "stage", d);
-  Gestures.attach({ profile:"construct", item:"#app .box.sheet > .boxh", gestures:{ swipeLeft:null, holdMove:null, swipeUp:"grow", swipeDown:"shrink" },
-    enabled:() => view.v === "show", actions:{ grow:{ run:by(1) }, shrink:{ run:by(-1) } } }); }
 
 // The home list's map: swipe left deletes a show (with Undo). No hold or drag here, so holding then moving scrolls.
 // Runs with either gesture code (the ?old switch covers the show page only).
@@ -1780,18 +1500,18 @@ function stage(app){
   const upd = () => { const now = Date.now(); clock.textContent = t0 && !ended ? "Set " + mmss((now - t0) / 1000) + (target ? " of " + mmss(target) : "") + (startedAt ? " · song " + mmss((now - startedAt) / 1000) : "") : ""; };
   clearInterval(tick); tick = setInterval(upd, 1000); upd();
   const act = (e) => { if (!run){ run = { id:uid("r-") }; lss("sb.run." + id, run); } logEv(id, run, e); reindex(); render(); };
-  const mode = WT() ? view.mode || ((sh.Type || "").toLowerCase() === "rehearsal" ? "reh" : "show") : "show";
+  const mode = view.mode || ((sh.Type || "").toLowerCase() === "rehearsal" ? "reh" : "show");
   const rid = mode === "reh" ? rehRun(id) : null, busy = rid && Rehearse.live(DB.Runs, rid);   // no changing set or mode under a running take
   if (busy) view.set = +(DB.Runs.filter(r => r["Run ID"] === rid && r.Event === "go").at(-1).Set) || no;
   const setNo = busy ? view.set : no;
-  app.append(el("div", { class:"top" }, el("button", { type:"button", ...(WT() ? { class:"navb", "aria-label":"Back to Work Bench" } : {}), onclick:() => { clearInterval(tick); go({ v:"show", id }); } }, WT() ? "‹" : "‹ Edit"), el("h1", { style:"font-size:18px" }, sh.Name),
+  app.append(el("div", { class:"top" }, el("button", { type:"button", class:"navb", "aria-label":"Back to Work Bench", onclick:() => { clearInterval(tick); go({ v:"show", id }); } }, "‹"), el("h1", { style:"font-size:18px" }, sh.Name),
     el("span", { class:"seg" }, sets.map(s => el("button", { type:"button", class:+s.Set === setNo ? "on" : "", ...(busy ? { disabled:"" } : {}), onclick:() => go({ ...view, set:+s.Set, at:undefined }) }, Box.mark(s.Set), setName(view.id, s.Set))))));
-  if (WT()) app.append(el("div", { class:"seg modeseg", "data-mode":mode }, [["show", "Show"], ["reh", "Rehearse"]].map(([m, label]) =>
+  app.append(el("div", { class:"seg modeseg", "data-mode":mode }, [["show", "Show"], ["reh", "Rehearse"]].map(([m, label]) =>
     el("button", { type:"button", class:m === mode ? "on" : "", ...(busy ? { disabled:"" } : {}), onclick:() => { if (m !== mode){ clearInterval(tick); go({ ...view, mode:m }); } } }, label))));
   if (mode === "reh"){ clearInterval(tick); rehearse(app, id, gap, rid, slotsOf(id, setNo).filter(s => s["Entry ID"])); return; }
   const box = el("div", { class:"card" });
   if (cur) box.append(el("div", { class:"stg-now" }, cur.title), el("div", { class:"stg-meta" }, [list[curIdx]["Key here"] || cur.d.Key, cur.d.Tempo ? cur.d.Tempo + " bpm" : "", cur.d.Meter, cur.d.Feel, list[curIdx].Note].filter(Boolean).join(" · ")),
-    el("div", { style:"margin:8px 0" }, WT() ? stageRes(cur) : dots(cur)));
+    el("div", { style:"margin:8px 0" }, stageRes(cur)));
   else box.append(el("div", { class:"stg-now" }, ended ? setName(view.id, no) + " done" : list.length ? "Ready: " + (BYKEY.get(list[0]["Entry ID"]) || {}).title : "No songs in " + setName(view.id, no)));
   box.append(el("div", { class:"stg-meta" }, clock, " ", drift != null ? el("b", { style:"color:" + (Math.abs(drift) < 60 ? "#7c9" : "#e9a") }, drift > 0 ? mmss(drift) + " behind" : mmss(-drift) + " ahead") : "",
     target && t0 && !ended ? el("span", null, " · planned finish " + mmss((Date.now() - t0) / 1000 + remain - (startedAt ? (Date.now() - startedAt) / 1000 : 0)) + " / " + mmss(target)) : ""));
@@ -1805,8 +1525,8 @@ function stage(app){
   const L = el("div", { class:"card stg-list" });
   list.forEach((s, i) => { const sg = BYKEY.get(s["Entry ID"]); L.append(el("div", { class:"slot" + (i < curIdx || ended ? " done" : "") + (i === curIdx ? " cur" : "") + (s.Optional === "yes" ? " opt" : "") },
     el("span", { class:"n" }, i + 1), el("div", { class:"t" }, el("b", null, sg ? sg.title : "?"), el("small", null, [s["Key here"] || (sg && sg.d.Key), sg && sg.d.Tempo ? sg.d.Tempo + " bpm" : "", songTime(s["Entry ID"], gap).label, s.Optional === "yes" ? "optional" : "", s.Note].filter(Boolean).join(" · "))),
-    sg ? (WT() ? stageRes(sg) : dots(sg)) : null, i > curIdx && !ended ? el("button", { type:"button", onclick:() => pickFor(id, no, s, () => go({ ...view })) }, "Swap") : null)); });
-  app.append(L, el("p", { class:"mut" }, SLW("Next is the stopwatch: each tap marks when a song started. Undo takes back the last tap. Swap pulls from this show's staging and sends the old song back there.")));
+    sg ? (stageRes(sg)) : null, i > curIdx && !ended ? el("button", { type:"button", onclick:() => pickFor(id, no, s, () => go({ ...view })) }, "Swap") : null)); });
+  app.append(L, el("p", { class:"mut" }, "Next is the stopwatch: each tap marks when a song started. Undo takes back the last tap. Swap pulls from this show's shortlist and sends the old song back there."));
   if (run) app.append(el("p", null, el("button", { type:"button", class:"sm", onclick:() => { if (confirm("Finish this run? The next Start begins a new one.")) { localStorage.removeItem("sb.run." + id); render(); } } }, "Finish this run")));
 }
 let wake = null; async function setWake(on){ try { if (on && !wake && navigator.wakeLock) { wake = await navigator.wakeLock.request("screen"); wake.addEventListener("release", () => { wake = null; }); } else if (!on && wake) { await wake.release(); wake = null; } } catch {} }
@@ -1857,6 +1577,6 @@ $("syncb").addEventListener("click", () => refresh());
 addEventListener("online", () => refresh());
 try { history.replaceState(view, ""); } catch {}
 watchTake(); addEventListener("storage", e => { if (e.key === Watch.IN && watchTake()) safeRender(); }); addEventListener("pageshow", e => { if (e.persisted && watchTake()) safeRender(); });
-reindex(); render(); paintStatus(); refresh(); selectTapInit(); wselTapInit(); homeGesturesInit(); setGridGesturesInit(); sheetGesturesInit(); if (USE_GESTURES_MODULE && window.Gestures){ try { gesturesInit(); } catch (e){ dragInit(); if (TRY_MODULE) traceInit()("gesturesInit failed: " + e.message + " — old code used"); } } else { dragInit(); if (TRY_MODULE) traceInit()("gestures.js NOT loaded — old code used"); }
+reindex(); render(); paintStatus(); refresh(); wselTapInit(); homeGesturesInit(); if (USE_GESTURES_MODULE && window.Gestures){ try { gesturesInit(); } catch (e){ dragInit(); if (TRY_MODULE) traceInit()("gesturesInit failed: " + e.message + " — old code used"); } } else { dragInit(); if (TRY_MODULE) traceInit()("gestures.js NOT loaded — old code used"); }
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 </script></body></html>

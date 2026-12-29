@@ -34,7 +34,9 @@ Layering order is always: profile, then page tweaks, then stored overrides (`ges
 | Page tweaks | `gestures` (incl. `swipeUp` / `swipeDown`), `actions`, `drag`, `kind`, `holdOn`, `edges` | `name`, `status`, `warn`, `menu`, `body`, `lead`, `tile` | `fields`, `find`, `resolve` | groups, columns, what a tile shows |
 | Stored | `o.store` overrides (hook only; nothing writes it) | open/closed per scope, a sheet's height; reset = `setAll` | none in the engine; the page stores the query (content) and "Show as text" via `o.text` | nothing. **Not order:** the page hands order in and gets moves back (decided Dec 14) |
 | Test page | `lab/gestures.html` | `lab/box.html` (`?sheet`, `?column`) | **none** | `lab/layout.html`, `lab/split.html` |
-| Tests | `gestures_engine.py`, `sb_gestures_show.py`, `sb_gestures_home.py`, `layout_split.py` | `box_engine.py`, `sb_boxes.py`, `sb_sheet.py` | **none** | `layout_engine.py`, `layout_split.py`, `sb_boxes.py` |
+| Tests | `gestures_engine.py`, `sb_gestures_show.py`, `sb_gestures_home.py`, `layout_split.py` | `box_engine.py`, `sb_default.py` | **none** | `layout_engine.py`, `layout_split.py`, `sb_boxes.py` |
+
+Lab only since release 97 (the old set builder layout used them; for the later trim to decide): box.js `tile` and `sheet`, layout.js `mount` / `dragFor` / `lift` (the grid) and `split` without `stack` (the tab strip).
 
 `metronome.js` (Dec 17) has no profile: one use (Rehearse's count-in and click in `lab/stage.html`), engine test `lab/tests/metronome_engine.py`, lab page `lab/clicks.html` (compare click sounds, groupings and pulses).
 

@@ -1,4 +1,4 @@
-# Song details' pitch pipe (release 68): a hold-to-sound button beside Key(s), with and without ?wt, that follows the box as it is typed.
+# Song details' pitch pipe (release 68): a hold-to-sound button beside Key(s), that follows the box as it is typed.
 from harness import T, seed_db
 def run(wt):
     tag = "?wt" if wt else "no ?wt"

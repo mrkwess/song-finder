@@ -19,6 +19,4 @@ t.ok(pg.locator(".wselb").get_attribute("aria-label") == "Done picking" and pg.l
 pg.locator(".wselb").tap(); pg.wait_for_timeout(300)
 pg.locator(".wtrow2 .showstat").tap(); pg.wait_for_timeout(300)
 t.ok(pg.locator("#dlg .setup").count() == 1, "the status line still opens Setup")
-pg.goto("http://localhost:8765/setlist/?classic"); pg.wait_for_timeout(400)
-t.ok(pg.locator("#status").is_visible() and not pg.locator(".syncdot").count(), "without ?wt the bar is as before")
 t.done()
