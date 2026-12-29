@@ -1116,6 +1116,6 @@ From the column picker (roller.js as a wheel), pickers everywhere behind `?wt`, 
 
 ### 155. Fold a flag with a parser, not by hand
 - **Notion:** Removing a flag used in dozens of places is safer done by a script that reads the code's structure, then a check for functions nothing calls and names nothing defines.
-- **Came from:** Dec 29: 51 `WT()` branches folded in one pass, 17 uncalled functions found, screens the same pixel for pixel before and after.
+- **Came from:** Dec 29: 51 `WT()` branches folded in one pass, 16 uncalled functions found, screens the same pixel for pixel before and after.
 - **Test:** After a removal, do the uncalled and undefined lists come back empty, and do the main screens match?
 - **Pass if:** Nothing turns up missing on his phone.
