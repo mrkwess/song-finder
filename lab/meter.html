@@ -18,7 +18,7 @@ button,select{font:inherit;color:var(--ink);background:var(--s);border:1px solid
 <div class="row"><button id="test" type="button" disabled>Gain test, 20 s</button><button id="copy" type="button" hidden>Copy results</button></div>
 <div class="help">Gain test: play a steady sound from another device. When told, clap hard near the phone for 3 seconds, then stay quiet. The steady sound should read the same before and after.</div>
 <div id="log"></div>
-<script src="../spectrum.js?v=1"></script><script src="../mic.js?v=1"></script><script src="../meter.js?v=1"></script><script src="../meterscreen.js?v=1"></script>
+<script src="../spectrum.js?v=1"></script><script src="../mic.js?v=1"></script><script src="../meter.js?v=2"></script><script src="../meterscreen.js?v=2"></script>
 <script>
 const $ = id => document.getElementById(id), KEY = "meter-offsets";
 const saved = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } };

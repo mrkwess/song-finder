@@ -112,7 +112,7 @@ body.wtapp .setnums .pk>.unit{font-size:12px}.frac{display:flex;align-items:cent
 .boxpick{width:28px;height:28px;margin:0 2px 0 8px;padding:0;border:2px solid var(--mut);border-radius:6px;background:var(--s);color:#fff;font-weight:700;flex:none}.boxpick[aria-pressed=true]{background:var(--acc);border-color:var(--acc)}
 [data-setbox]>.boxh{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}.boxh.dropon{background:var(--soft);box-shadow:inset 0 0 0 2px var(--acc);border-radius:10px}
 .showstat{display:flex;gap:12px;flex-wrap:wrap;align-items:baseline;font-size:14px;color:var(--mut);margin:-8px 2px 0}.showstat b{color:var(--ink)}
-body.wtapp .apps{display:none}.homewrap{margin-left:auto;flex:none;display:inline-flex}.homewrap .homeb{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}#holdhint{position:fixed;top:56px;right:12px;z-index:30;background:var(--ink);color:var(--bg);border-radius:8px;padding:8px 12px;font-size:15px}#holdhint[hidden]{display:none}.tools{display:flex;gap:10px}.tools button{font-size:26px;padding:12px 20px;background:var(--s);border-radius:12px;touch-action:manipulation}.top .navb{font-size:22px;line-height:1;padding:6px 14px;flex:none}.door{display:flex;align-items:baseline;gap:8px;cursor:pointer;background:var(--s,#fff);border:1px solid var(--line,#d9dfdb);border-radius:12px;padding:12px 14px;margin:12px 0}.door b{font-size:17px}.door .chev{font-size:24px;line-height:1;color:var(--mut);align-self:center}
+body.wtapp .apps{display:none}.homewrap{margin-left:auto;flex:none;display:inline-flex}.homewrap .homeb{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}#holdhint{position:fixed;top:56px;right:12px;z-index:30;background:var(--ink);color:var(--bg);border-radius:8px;padding:8px 12px;font-size:15px}#holdhint[hidden]{display:none}.tools{display:flex;gap:10px}.tools button{flex:1 1 0;max-width:68px;font-size:26px;padding:12px 0;background:var(--s);border-radius:12px;touch-action:manipulation}.top .navb{font-size:22px;line-height:1;padding:6px 14px;flex:none}.door{display:flex;align-items:baseline;gap:8px;cursor:pointer;background:var(--s,#fff);border:1px solid var(--line,#d9dfdb);border-radius:12px;padding:12px 14px;margin:12px 0}.door b{font-size:17px}.door .chev{font-size:24px;line-height:1;color:var(--mut);align-self:center}
 .wtname{flex:1;min-width:0;display:flex;flex-direction:column}.wtname small{font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);line-height:1.2}.wtname h1{flex:none}
 .inplace{flex:1;min-width:0;width:100%;margin:0;padding:4px 8px;border:1px solid var(--acc);border-radius:6px;background:var(--s);color:inherit;box-sizing:border-box}
 .top h1[title=Rename]{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
@@ -170,31 +170,33 @@ body.wt.wsbar main#app{padding-bottom:calc(var(--sheet-bottom,0px) + 62px)}body.
 <dialog id="dlg" autofocus tabindex="-1"></dialog>
 <!-- ?v= is the release number, the same as the cache name in sw.js (setbuilder-vNN): a new number means new file addresses,
      so no cache can serve an old copy. Bump both on every change (lab/tests/sw_fresh.py checks they match). -->
-<script src="../nofill.js?v=91"></script>
-<script src="../watch.js?v=91"></script>
-<script src="../filter.js?v=91"></script>
-<script src="../gestures.js?v=91"></script>
-<script src="../roller.js?v=91"></script>
-<script src="../box.js?v=91"></script>
-<script src="../layout.js?v=91"></script>
-<script src="../icons.js?v=91"></script>
-<script src="../tempo.js?v=91"></script>
-<script src="../select.js?v=91"></script>
-<script src="../tone.js?v=91"></script>
-<script src="../takes.js?v=91"></script>
-<script src="../rhythm.js?v=91"></script>
-<script src="../clicks.js?v=91"></script>
-<script src="../metronome.js?v=91"></script>
-<script src="../mic.js?v=91"></script>
-<script src="../listen.js?v=91"></script>
-<script src="../rehearse.js?v=91"></script>
-<script src="../pitch.js?v=91"></script>
-<script src="../tonegen.js?v=91"></script>
-<script src="../tonescreen.js?v=91"></script>
-<script src="../metroscreen.js?v=91"></script>
-<script src="../spectrum.js?v=91"></script>
-<script src="../tuner.js?v=91"></script>
-<script src="../tunerscreen.js?v=91"></script>
+<script src="../nofill.js?v=92"></script>
+<script src="../watch.js?v=92"></script>
+<script src="../filter.js?v=92"></script>
+<script src="../gestures.js?v=92"></script>
+<script src="../roller.js?v=92"></script>
+<script src="../box.js?v=92"></script>
+<script src="../layout.js?v=92"></script>
+<script src="../icons.js?v=92"></script>
+<script src="../tempo.js?v=92"></script>
+<script src="../select.js?v=92"></script>
+<script src="../tone.js?v=92"></script>
+<script src="../takes.js?v=92"></script>
+<script src="../rhythm.js?v=92"></script>
+<script src="../clicks.js?v=92"></script>
+<script src="../metronome.js?v=92"></script>
+<script src="../mic.js?v=92"></script>
+<script src="../listen.js?v=92"></script>
+<script src="../rehearse.js?v=92"></script>
+<script src="../pitch.js?v=92"></script>
+<script src="../tonegen.js?v=92"></script>
+<script src="../tonescreen.js?v=92"></script>
+<script src="../metroscreen.js?v=92"></script>
+<script src="../spectrum.js?v=92"></script>
+<script src="../tuner.js?v=92"></script>
+<script src="../tunerscreen.js?v=92"></script>
+<script src="../meter.js?v=92"></script>
+<script src="../meterscreen.js?v=92"></script>
 <script>
 "use strict";
 /* ======================================================================================================
@@ -580,7 +582,8 @@ addEventListener("popstate", e => {
   view = e.state && !e.state.dlg ? e.state : e.state ? (({ dlg, ...v }) => v)(e.state) : { v:"home" }; lss("sb.view", view); render(); });
 function render(){ if (view.v !== "show" && WSEL.on) WSEL.stop(); document.body.classList.toggle("stage", view.v === "stage"); document.body.classList.toggle("wtapp", WT()); if (view.v !== "show") document.body.classList.remove("wt"); const app = $("app"); app.replaceChildren(); document.documentElement.style.setProperty("--sheet-space", "0px");
   if (view.v !== "tuner" && window.TunerScreen) TunerScreen.stop();   // the mic is held only on its screen
-  try { ({ home, library, song, show, stage, watch, tone, metro, tuner }[view.v] || home)(app); } catch (e){ console.error(e); app.append(el("div", { class:"card" }, "Something went wrong drawing this page: " + e.message + " ", el("button", { onclick:() => go({ v:"home" }) }, "Back to shows"))); }
+  if (view.v !== "level" && window.MeterScreen) MeterScreen.stop();
+  try { ({ home, library, song, show, stage, watch, tone, metro, tuner, level }[view.v] || home)(app); } catch (e){ console.error(e); app.append(el("div", { class:"card" }, "Something went wrong drawing this page: " + e.message + " ", el("button", { onclick:() => go({ v:"home" }) }, "Back to shows"))); }
   homeButton(app); setWake(view.v === "stage"); if (view.v !== "show") paintSel(); }
 // ⌂ at the end of every screen's title row but home's (Dec 27). On stage a stray tap mustn't leave the run: press and hold there.
 function homeButton(app){ if (!WT() || view.v === "home") return; const top = app.querySelector(".top"); if (!top) return;   // the first .top is the title row (Song List wraps its own, to freeze it)
@@ -623,7 +626,8 @@ function homeWT(app){
   const tools = el("div", { class:"tools", role:"group", "aria-label":"Tools" }, tool("search", "Finder", () => { location.href = "../?from=sb"; }),
     tool("wave", "Tone generator", () => go({ v:"tone" })),
     tool("metronome", "Metronome", () => go({ v:"metro" })),
-    tool("gauge", "Tuner", () => go({ v:"tuner" })));
+    tool("gauge", "Tuner", () => go({ v:"tuner" })),
+    tool("levels", "Level meter", () => go({ v:"level" })));
   app.append(tools, shows, door, door2, el("p", { class:"hint" }, "Everything here works with no signal; changes go to your sheet when there is one."));
 }
 function tone(app){
@@ -636,6 +640,9 @@ function tuner(app){
   app.append(el("div", { class:"top" }, back("Set Builder", { v:"home" }), el("h1", null, "Tuner")));
   const box = el("div", { class:"card" }); app.append(box);
   TunerScreen.mount(box, { sound:{ playing:() => !!(ToneScreen.generator && ToneScreen.generator.playing) || MetroScreen.playing, stop:() => { ToneScreen.stop(); MetroScreen.stop(); } } }); }
+function level(app){
+  app.append(el("div", { class:"top" }, back("Set Builder", { v:"home" }), el("h1", null, "Level meter")));
+  const box = el("div", { class:"card" }); app.append(box); MeterScreen.app(box); }
 /* Watchlist (release 65): names to check out later. Yours (added by hand, newest first; the sheet's Watch tab) and every writer on
    a master list song (worked out from the songs, never stored). Separate from Finder's Saved ("been there" vs "go see").
    A tap opens Finder on that name; swipe left takes out an added one. */

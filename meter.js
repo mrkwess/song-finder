@@ -89,7 +89,7 @@
         if (o.onSource) o.onSource({ label:track.label || "Microphone", id:st.deviceId || "", settings:st });
         return tap(ctx, source, o);
       } });
-    return { start:() => m.start(), stop:() => m.stop(), resume:() => m.resume(), get running() { return m.running; } };
+    return { start:() => m.start(), stop:() => m.stop(), resume:() => m.resume(), get running() { return m.running; }, get state() { return m.state; } };
   }
   const sources = async () => (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === "audioinput" && d.deviceId).map(d => ({ id:d.deviceId, label:d.label || "Microphone" }));
   window.Meter = { bands, read, tracker, tap, mic, sources, FLOOR };
