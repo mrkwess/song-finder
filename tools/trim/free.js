@@ -1,0 +1,4 @@
+const fs=require('fs'),ac=require('acorn'),w=require('acorn-walk');const src=fs.readFileSync(0,'utf8');const js=[...src.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m=>m[1]).sort((a,b)=>b.length-a.length)[0];
+const decl=new Set(),use=new Set();const pat=p=>{if(!p)return;({Identifier:()=>decl.add(p.name),ObjectPattern:()=>p.properties.forEach(q=>pat(q.value||q.argument)),ArrayPattern:()=>p.elements.forEach(pat),AssignmentPattern:()=>pat(p.left),RestElement:()=>pat(p.argument)}[p.type]||(()=>{}))()};
+const ast=ac.parse(js,{ecmaVersion:2023});w.full(ast,n=>{if(n.type==='VariableDeclarator')pat(n.id);if(/Function/.test(n.type)){n.id&&decl.add(n.id.name);n.params.forEach(pat)}if(n.type==='CatchClause')pat(n.param);if(n.type==='Identifier')use.add(n.name)});
+console.log([...use].filter(x=>!decl.has(x)).sort().join('\n'));

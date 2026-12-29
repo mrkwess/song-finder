@@ -1101,3 +1101,21 @@ From the column picker (roller.js as a wheel), pickers everywhere behind `?wt`, 
 - **Came from:** Dec 29: the state doc said the sheet could be read but not edited, so he was asked to type two column headers; the connector could add them.
 - **Test:** Before asking him to do something by hand, is there a tool that does it today?
 - **Pass if:** He is only asked for what needs him or his phone.
+
+### 153. Before an old path goes, check what only it said out loud
+- **Notion:** Listing what an old screen did (notion 53) catches its actions; its messages and labels need their own pass, because code can go on writing a message nothing shows any more.
+- **Came from:** Dec 29: "can't go below 2 slots" was still written on every try, but only the old set card printed it; Setup's help promised a Fit button that was gone; flow targets had no label left.
+- **Test:** For each message, warning and help line in the code being removed, where does the user read it afterwards?
+- **Pass if:** Every one has a place on the new screen or was dropped on purpose.
+
+### 154. Move the tests off the old path before deleting it
+- **Notion:** A test that runs on the old path can be guarding shared code. Point it at the new path in its own commit first; then the removal is checked by tests that were already passing.
+- **Came from:** Dec 29: the harness opened `?classic` by default, so drag, swipe, set names and Setup were only tested on the page about to go.
+- **Test:** Before the removal commit, does any test for code that stays still open the old path?
+- **Pass if:** None does, and the ported tests fail on deliberately broken code.
+
+### 155. Fold a flag with a parser, not by hand
+- **Notion:** Removing a flag used in dozens of places is safer done by a script that reads the code's structure, then a check for functions nothing calls and names nothing defines.
+- **Came from:** Dec 29: 51 `WT()` branches folded in one pass, 17 uncalled functions found, screens the same pixel for pixel before and after.
+- **Test:** After a removal, do the uncalled and undefined lists come back empty, and do the main screens match?
+- **Pass if:** Nothing turns up missing on his phone.
