@@ -1119,3 +1119,15 @@ From the column picker (roller.js as a wheel), pickers everywhere behind `?wt`, 
 - **Came from:** Dec 29: 51 `WT()` branches folded in one pass, 16 uncalled functions found, screens the same pixel for pixel before and after.
 - **Test:** After a removal, do the uncalled and undefined lists come back empty, and do the main screens match?
 - **Pass if:** Nothing turns up missing on his phone.
+
+### 156. Measure a new control in the narrowest cell it can land in
+- **Notion:** Adding a control to an existing row can squeeze its neighbour to nothing even when every behaviour test passes. Measure the neighbours at phone width.
+- **Came from:** Dec 29: Listen beside the Key box, in a half-width cell next to Feel, shrank the box to 22 px; an older layout check (`sb_tone.py`) and a screenshot caught it.
+- **Test:** Does the new control's test measure the width of what sits beside it on a 390 px screen?
+- **Pass if:** The neighbour stays usable and nothing runs off the screen.
+
+### 157. Each condition in a rule needs an input only it rejects
+- **Notion:** When a rule has several checks, a test input that two of them reject proves neither.
+- **Came from:** Dec 29: with keyear.js's "still sliding" check switched off, the slow-slide test still passed; a semitone-a-second slide was needed.
+- **Test:** Switch off each condition in turn.
+- **Pass if:** A test fails every time.

@@ -13,6 +13,10 @@ Run from the repo root, with the local server started in the same command:
 
 The whole suite takes over 10 minutes: run it in the background with a longer time limit (50 minutes is plenty), or it's cut off partway.
 
+Quicker: `ls *.py | grep -vE '^(harness|shot)\.py$' | xargs -P4 -I{} sh -c 'timeout 120 python3 {} >/tmp/t_{}.log 2>&1 || echo "{}: $?"'` runs four at a time, prints failures only and fits in a 10-minute limit.
+
+Microphone tests with a real signal: replace `navigator.mediaDevices.getUserMedia` with one returning an oscillator through `createMediaStreamDestination()` (see `sb_keyear.py`).
+
 (Use the server's PID, not `kill %1`: job numbers got mixed up and killed the test run.)
 
 Each script prints PASS/FAIL per check and exits 1 on any failure.
