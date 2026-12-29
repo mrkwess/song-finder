@@ -170,33 +170,33 @@ body.wt.wsbar main#app{padding-bottom:calc(var(--sheet-bottom,0px) + 62px)}body.
 <dialog id="dlg" autofocus tabindex="-1"></dialog>
 <!-- ?v= is the release number, the same as the cache name in sw.js (setbuilder-vNN): a new number means new file addresses,
      so no cache can serve an old copy. Bump both on every change (lab/tests/sw_fresh.py checks they match). -->
-<script src="../nofill.js?v=93"></script>
-<script src="../watch.js?v=93"></script>
-<script src="../filter.js?v=93"></script>
-<script src="../gestures.js?v=93"></script>
-<script src="../roller.js?v=93"></script>
-<script src="../box.js?v=93"></script>
-<script src="../layout.js?v=93"></script>
-<script src="../icons.js?v=93"></script>
-<script src="../tempo.js?v=93"></script>
-<script src="../select.js?v=93"></script>
-<script src="../tone.js?v=93"></script>
-<script src="../takes.js?v=93"></script>
-<script src="../rhythm.js?v=93"></script>
-<script src="../clicks.js?v=93"></script>
-<script src="../metronome.js?v=93"></script>
-<script src="../mic.js?v=93"></script>
-<script src="../listen.js?v=93"></script>
-<script src="../rehearse.js?v=93"></script>
-<script src="../pitch.js?v=93"></script>
-<script src="../tonegen.js?v=93"></script>
-<script src="../tonescreen.js?v=93"></script>
-<script src="../metroscreen.js?v=93"></script>
-<script src="../spectrum.js?v=93"></script>
-<script src="../tuner.js?v=93"></script>
-<script src="../tunerscreen.js?v=93"></script>
-<script src="../meter.js?v=93"></script>
-<script src="../meterscreen.js?v=93"></script>
+<script src="../nofill.js?v=94"></script>
+<script src="../watch.js?v=94"></script>
+<script src="../filter.js?v=94"></script>
+<script src="../gestures.js?v=94"></script>
+<script src="../roller.js?v=94"></script>
+<script src="../box.js?v=94"></script>
+<script src="../layout.js?v=94"></script>
+<script src="../icons.js?v=94"></script>
+<script src="../tempo.js?v=94"></script>
+<script src="../select.js?v=94"></script>
+<script src="../tone.js?v=94"></script>
+<script src="../takes.js?v=94"></script>
+<script src="../rhythm.js?v=94"></script>
+<script src="../clicks.js?v=94"></script>
+<script src="../metronome.js?v=94"></script>
+<script src="../mic.js?v=94"></script>
+<script src="../listen.js?v=94"></script>
+<script src="../rehearse.js?v=94"></script>
+<script src="../pitch.js?v=94"></script>
+<script src="../tonegen.js?v=94"></script>
+<script src="../tonescreen.js?v=94"></script>
+<script src="../metroscreen.js?v=94"></script>
+<script src="../spectrum.js?v=94"></script>
+<script src="../tuner.js?v=94"></script>
+<script src="../tunerscreen.js?v=94"></script>
+<script src="../meter.js?v=94"></script>
+<script src="../meterscreen.js?v=94"></script>
 <script>
 "use strict";
 /* ======================================================================================================
@@ -837,7 +837,9 @@ function addByHand(){ const t = el("input", { placeholder:"Title" }), w = el("in
 
 function song(app){
   const s = BYKEY.get(view.key); if (!s){ app.append(back(WT() ? "Song List" : "Songs", { v:"library" }), el("p", null, "That song isn't in your master list any more.")); return; }
-  const d = { ...s.d }, extra = Object.keys(d).filter(k => !DCOLS.includes(k) && k !== "Entry ID" && k !== "Title");
+  // Grouping and Pulse (release 94) are pickers once both columns are in the Details tab; without them the sheet would drop the values
+  const feelCols = WT() && DB.Details.some(r => "Grouping" in r && "Pulse" in r);
+  const d = { ...s.d }, extra = Object.keys(d).filter(k => !DCOLS.includes(k) && k !== "Entry ID" && k !== "Title" && !(feelCols && (k === "Grouping" || k === "Pulse")));
   const f = {}, inp = (k, props) => (f[k] = el("input", { value:d[k] || "", ...props }));
   const save = () => { const row = { "Entry ID":s.key, Title:s.title }; for (const k in f) row[k] = f[k].value.trim(); row.Energy = energy;
     change({ action:"upsert", tab:"Details", key:["Entry ID"], rows:[row] }, "det:" + s.key); reindex(); };
@@ -856,13 +858,26 @@ function song(app){
     const mt = String(d.Meter || "").trim(), mm = mt.match(/^(\d+)\s*\/\s*(\d+)$/), na = /^n\/?a$/i.test(mt), NOTES = [1, 2, 4, 8, 16, 32, 64];
     const ok = na || (mm && NOTES.includes(+mm[2])), beats = ["N/A", ...Array.from({ length:Math.max(32, mm ? +mm[1] : 0) }, (_, i) => i + 1)];
     const frac = el("div", { class:"frac" + (na ? " na" : ""), "data-meter":"" });
-    const write = () => { const tp = topP.value(); f.Meter.value = tp === "N/A" ? "N/A" : `${tp}/${botP.value() ?? 4}`; frac.classList.toggle("na", tp === "N/A"); odd && odd.remove(); save(); };
+    const write = () => { const tp = topP.value(); f.Meter.value = tp === "N/A" ? "N/A" : `${tp}/${botP.value() ?? 4}`; frac.classList.toggle("na", tp === "N/A"); odd && odd.remove(); drawFeel(true); save(); };
     const topP = roll(ok ? (na ? "N/A" : +mm[1]) : null, { values:beats, start:4, label:"Meter: beats per bar", onChange:() => { if (botP.value() == null) botP.set(4); write(); } });
     const botP = roll(ok && !na ? +mm[2] : null, { values:NOTES, start:4, label:"Meter: note value", onChange:() => { if (topP.value() == null) topP.set(4); write(); } });
     frac.append(topP, el("span", { class:"slash" }, "/"), botP);
     const odd = mt && !ok ? el("p", { class:"hint", "data-oddmeter":"" }, `In your sheet: “${mt}”. Pick a meter to replace it.`) : null;
+    // how the bar is felt, for Rehearse's click: the groupings on offer follow the meter, the pulses follow the grouping. The plain choice is stored as nothing.
+    const feelRow = el("div", { class:"setnums", "data-pick":"feel" });
+    const PULSES = { off:"Off", "8":"8ths", "3":"Triplets", "16":"16ths" };
+    function drawFeel(changed){ if (!feelCols) return;   // changed: the meter was; only then is a value that no longer fits taken out (text in the sheet is never overwritten unasked)
+      const m = f.Meter.value.trim() || "4/4", list = Rhythm.options(m); feelRow.style.display = list.length ? "" : "none"; if (!list.length) return;
+      let g = f.Grouping.value.trim(); if (g && !Rhythm.cycle(m, g, "off")){ g = ""; if (changed) f.Grouping.value = ""; }
+      const opts = g && !list.includes(g) ? [...list, g] : list;
+      feelRow.replaceChildren(el("div", { class:"pk" }, "Grouping", roll(g || list[0], { values:opts, width:7.2, label:"Grouping of the beats", onChange:v => { g = f.Grouping.value = v === list[0] ? "" : v; drawPulse(g, true); save(); } })), el("div", { class:"pk sep" }));
+      drawPulse(g, changed); }
+    function drawPulse(g, changed){ const ps = Rhythm.pulses(f.Meter.value.trim() || "4/4", g), fits = ps.includes(f.Pulse.value); if (changed && !fits) f.Pulse.value = "";
+      feelRow.lastChild.replaceChildren("Pulse", roll(fits ? f.Pulse.value : "off", { values:ps, format:v => PULSES[v], width:4.6, label:"Pulse: subdivision clicks", onChange:v => { f.Pulse.value = v === "off" ? "" : v; save(); } })); }
+    if (feelCols) for (const k of ["Grouping", "Pulse"]) f[k] = el("input", { type:"hidden", value:d[k] || "" });
+    drawFeel();
     pickRow = el("div", null, el("div", { class:"setnums" }, el("div", { class:"pk", "data-pick":"tempo" }, "Tempo", tempoPick, el("span", { class:"mut unit" }, "bpm"), tapb),
-      el("div", { class:"pk sep", "data-pick":"meter" }, "Meter", frac)), odd); }
+      el("div", { class:"pk sep", "data-pick":"meter" }, "Meter", frac)), feelCols ? feelRow : null, odd); }
   // Key and its pitch pipe (tone.js): hold ♪ to hear the root of what the box says now
   const keyFld = () => { const i = inp("Key", { placeholder:"E, or C / G" }), b = Tone.button({ key:() => i.value }); i.addEventListener("input", b.refresh);
     return fld("Key(s)", el("div", { class:"top", style:"flex-wrap:nowrap", "data-keyrow":"" }, i, b)); };
@@ -1726,7 +1741,7 @@ function rehearse(app, showId, gap, run, slots){
   Rehearse.draw(app, { run, at:view.at, runs:() => DB.Runs,
     list:slots.map(x => { const sg = BYKEY.get(x["Entry ID"]), d = sg ? sg.d : {};
       const chart = (d.Chart || "").trim(), shown = chart && !/^https?:/.test(chart);
-      return { id:x["Entry ID"], title:sg ? sg.title : "?", tempo:num(d.Tempo, 0) || "", key:x["Key here"] || d.Key, meter:d.Meter,
+      return { id:x["Entry ID"], title:sg ? sg.title : "?", tempo:num(d.Tempo, 0) || "", key:x["Key here"] || d.Key, meter:d.Meter, grouping:d.Grouping, pulse:d.Pulse,
         meta:[x["Key here"] || d.Key, d.Tempo ? d.Tempo + " bpm" : "", d.Meter, d.Feel, x.Note].filter(Boolean).join(" · "), res:sg ? stageRes(sg) : null,
         chart:shown ? el("details", { class:"card" }, el("summary", null, "Chart"), el("pre", { class:"chart", style:"font-size:18px;margin-top:8px" }, d.Chart)) : null }; }),
     log:(runId, row) => { const first = DB.Runs.find(r => r["Run ID"] === runId);

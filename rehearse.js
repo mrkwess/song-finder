@@ -4,7 +4,7 @@
  * runs, read by takes.js. The page owns the data and the drawing helpers; this module owns the screen.
  *
  * Rehearse.draw(parent, o)
- *   o.list      [{ id, title, meta, tempo, key, meter, res, chart }] the songs, in order; res and chart are optional nodes
+ *   o.list      [{ id, title, meta, tempo, key, meter, grouping, pulse, res, chart }] the songs, in order; res and chart are optional nodes
  *   o.at        the entry to show (a running take's song wins)
  *   o.run       the run new takes are logged to
  *   o.runs()    the whole Runs log
@@ -43,7 +43,9 @@
   let met = null, ear = null, cin = null, cur = null, taps = 0, tapOff = 0, hits = 0, note = "", opened = false, watch = 0;
   const onScreen = () => !!document.querySelector("[data-rehearse]");
   const dots = n => "\u2022".repeat(Math.min(n, 4));
-  const cycleOf = m => { if (!CYCLES.has(m)) CYCLES.set(m, Rhythm.cycle(m || "4/4", "", "off") || Rhythm.cycle("4/4", "", "off")); return CYCLES.get(m); };
+  // the song's own grouping and pulse; one that doesn't fit its meter falls back to the meter's plain beats
+  const cycleOf = s => { const m = s.meter || "4/4", k = [m, s.grouping, s.pulse].join("|");
+    if (!CYCLES.has(k)) CYCLES.set(k, Rhythm.cycle(m, s.grouping, s.pulse) || Rhythm.cycle(m, "", s.pulse) || Rhythm.cycle("4/4", "", "off")); return CYCLES.get(k); };
   function quiet() { if (met) met.stop(); cin = null; }
   function halt() { quiet(); if (ear) ear.stop(); clearInterval(watch); watch = 0; }
   function sync() {
@@ -51,7 +53,7 @@
     const audible = set.click === "Take" || (set.click === "Count" && !!cin), bpm = s.tempo || (cin ? 90 : null);
     if (!(bpm && !document.hidden && (cin || (playing && (set.flash || audible))))) { if (met) met.stop(); return; }
     met = met || Metronome.make();
-    const p = { bpm, click:set.click === "Take" ? true : set.click === "Count" ? "count" : false, volume:set.vol / 10, cycle:cycleOf(s.meter), voice:Clicks.voice(sound(), BOOST[set.boost]) };
+    const p = { bpm, click:set.click === "Take" ? true : set.click === "Count" ? "count" : false, volume:set.vol / 10, cycle:cycleOf(s), voice:Clicks.voice(sound(), BOOST[set.boost]) };
     if (met.running) met.set(p); else met.start({ ...p, count:cin ? cin.n : 0, onBeat:beat, onCountEnd:counted });
   }
   function beat(i) {
