@@ -70,7 +70,7 @@ t.ok(pg.locator("[data-oddmeter]").count() == 1 and "4/4 then 7/8" in pg.locator
 open_song("e2")
 t.ok(cur(f"{TP} .rv") == "128" and [pg.locator(f"{M} .roller").nth(i).locator(".rv").get_attribute("aria-valuetext") for i in (0, 1)] == ["6", "8"], "saved 128 and 6/8 load into the wheels")
 # without ?wt: the old text boxes
-pg.goto("http://localhost:8765/setlist/"); pg.evaluate("localStorage.setItem('sb.view', JSON.stringify({v:'song', key:'e0', from:{v:'library'}}))"); pg.reload(); pg.wait_for_timeout(400)
+pg.goto("http://localhost:8765/setlist/?classic"); pg.evaluate("localStorage.setItem('sb.view', JSON.stringify({v:'song', key:'e0', from:{v:'library'}}))"); pg.reload(); pg.wait_for_timeout(400)
 t.ok(pg.locator('input[list="meters"]').count() == 1 and pg.locator(".roller.col").count() == 0, "without ?wt Song details keeps its text boxes")
 t.ok(t.errs == [], "no page errors", t.errs)
 t.done()

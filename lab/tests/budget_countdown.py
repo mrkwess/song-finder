@@ -14,7 +14,7 @@ def check(name, cond, got):
     print(("PASS " if cond else "FAIL ") + name + " :: " + repr(got)); cond or fails.append(name)
 with sync_playwright() as p:
     b = p.chromium.launch(); pg = b.new_page(viewport={"width": 390, "height": 760})
-    pg.goto("http://localhost:8765/setlist/")
+    pg.goto("http://localhost:8765/setlist/?classic")
     pg.evaluate("([db]) => { localStorage.setItem('sb.db', JSON.stringify(db)); localStorage.setItem('sb.view', JSON.stringify({v:'show', id:'S1'})); localStorage.setItem('box.show:S1', JSON.stringify({'set:1': true})); }", [db])
     pg.reload(); pg.wait_for_timeout(500)
     pg.get_by_role("button", name="Add or remove").first.click(); pg.wait_for_timeout(200)

@@ -8,7 +8,7 @@ def db():
         d["Slots"].append({"Show ID": "sh-a", "Set": no, "Pos": "1", "Entry ID": ""})
     return d
 for q in ("?wt&folders", "?wt"):
-    t = T(path="/setlist/" + q, view={"v": "show", "id": "sh-a"}, db=db()); pg = t.pg
+    t = T(path="/setlist/" + (q or "?classic"), view={"v": "show", "id": "sh-a"}, db=db()); pg = t.pg
     print("--", q)
     names = lambda: [s["Name"] for s in sorted((x for x in t.db()["Sets"] if x["Show ID"] == "sh-a"), key=lambda x: int(x["Set"]))]
     sides = lambda: pg.evaluate("[...document.querySelectorAll('#wt .laycols > [data-side]')].map(c => c.dataset.key)")

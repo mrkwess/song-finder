@@ -31,7 +31,7 @@ pg.mouse.wheel(0, -3000); pg.locator('.libhead button[aria-label^="Filter"]').cl
 t.ok(pg.evaluate("getComputedStyle(document.querySelector('.libhead')).position") == "static", "with the filter editor open the header doesn't freeze")
 pg.locator('.libhead button[aria-label^="Filter"]').click(); pg.wait_for_timeout(200)
 # without ?wt: no frozen header
-pg.goto("http://localhost:8765/setlist/"); pg.evaluate("localStorage.setItem('sb.view', JSON.stringify({v:'library'}))"); pg.reload(); pg.wait_for_timeout(400)
+pg.goto("http://localhost:8765/setlist/?classic"); pg.evaluate("localStorage.setItem('sb.view', JSON.stringify({v:'library'}))"); pg.reload(); pg.wait_for_timeout(400)
 t.ok(pg.locator(".libhead").count() == 0, "without ?wt Song List is unchanged")
 t.ok(t.errs == [], "no page errors", t.errs)
 t.done()

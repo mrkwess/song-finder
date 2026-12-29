@@ -68,6 +68,6 @@ t.ok(pg.evaluate("Gestures && document.querySelector('#wt .laytab') && getComput
 t.ok(pg.locator("#wt .boxm, #wt .wfit").count() == 0, "no ⋯ and no fit line on the columns (release 62)")
 t.ok(t.screen_ok(), "nothing reads undefined or NaN")
 # without ?wt the page is the old one
-pg.goto("http://localhost:8765/setlist/"); pg.wait_for_timeout(400)
+pg.goto("http://localhost:8765/setlist/?classic"); pg.wait_for_timeout(400)
 t.ok(pg.locator("#wt").count() == 0 and pg.locator("#showtop").count() == 1 and not pg.evaluate("document.body.classList.contains('wt')"), "without ?wt the show page is unchanged")
 t.done()

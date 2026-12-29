@@ -52,7 +52,7 @@ t.ok(pg.evaluate("location.pathname + location.search") == "/setlist/?wt" and pg
 pg.goto("http://localhost:8765/"); pg.wait_for_timeout(600)
 t.ok(not pg.locator("#sbback").is_visible() and pg.locator("nav.apps").is_visible(), "Finder opened on its own: no ‹, the app strip as before")
 # without ?wt nothing changes
-pg.goto("http://localhost:8765/setlist/"); pg.evaluate("localStorage.setItem('sb.view', JSON.stringify({v:'home'}))"); pg.reload(); pg.wait_for_timeout(400)
+pg.goto("http://localhost:8765/setlist/?classic"); pg.evaluate("localStorage.setItem('sb.view', JSON.stringify({v:'home'}))"); pg.reload(); pg.wait_for_timeout(400)
 t.ok(pg.locator("main h1").first.inner_text() == "Set builder" and pg.locator("nav.apps").is_visible() and pg.locator("[data-homebox]").count() == 0 and pg.locator('main h2 >> text="Shows"').count() == 1,
      "without ?wt the home page is unchanged")
 t.done()

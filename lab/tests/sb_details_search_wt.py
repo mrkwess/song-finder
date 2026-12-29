@@ -23,7 +23,7 @@ t.ok(lyr.evaluate("e => e.offsetHeight >= e.scrollHeight") and lyr.evaluate("e =
 lyr.fill("short"); lyr.dispatch_event("input"); pg.wait_for_timeout(100)
 t.ok(lyr.evaluate("e => e.offsetHeight") == 160, "deleting text shrinks it back to the starting height")
 # without ?wt nothing changes
-pg.goto("http://localhost:8765/setlist/"); pg.evaluate("localStorage.setItem('sb.view', JSON.stringify({v:'song', key:'e0'}))"); pg.reload(); pg.wait_for_timeout(400)
+pg.goto("http://localhost:8765/setlist/?classic"); pg.evaluate("localStorage.setItem('sb.view', JSON.stringify({v:'song', key:'e0'}))"); pg.reload(); pg.wait_for_timeout(400)
 t.ok(pg.locator("a.sicon").count() == 0 and pg.locator("a:text-is('Search YouTube')").count() == 1 and pg.locator("textarea").first.evaluate("e => getComputedStyle(e).resize") != "none", "without ?wt: old links and resizable boxes stay")
 t.ok(not t.errs, "no page errors", t.errs)
 t.done()

@@ -38,7 +38,7 @@ pg.locator('#dlg button[aria-label^="Rename template"]').click(); pg.keyboard.pr
 t.ok(pg.evaluate("document.getElementById('dlg').open") and name("tp-1") == "Pub night 3 sets", "Esc in the box cancels the rename and doesn't close New show")
 pg.evaluate("closeDlg()")
 # without ?wt: the dialog
-pg.goto("http://localhost:8765/setlist/"); pg.evaluate("localStorage.setItem('sb.view', JSON.stringify({v:'show', id:'sh-a'}))"); pg.reload(); pg.wait_for_timeout(400)
+pg.goto("http://localhost:8765/setlist/?classic"); pg.evaluate("localStorage.setItem('sb.view', JSON.stringify({v:'show', id:'sh-a'}))"); pg.reload(); pg.wait_for_timeout(400)
 pg.locator("main h1[title=Rename]").click(); pg.wait_for_timeout(200)
 t.ok(pg.evaluate("document.getElementById('dlg').open") and pg.locator("#dlg h2").inner_text() == "Rename show" and pg.locator(inp).count() == 0, "without ?wt the title opens the Rename dialog as before")
 t.ok(t.errs == [], "no page errors", t.errs)

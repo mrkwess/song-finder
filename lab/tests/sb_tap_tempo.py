@@ -4,7 +4,7 @@ import re
 from harness import T, seed_db
 TAP = re.compile(r"^Tap")
 def run(wt):
-    path = "/setlist/?wt" if wt else "/setlist/"; tag = "?wt" if wt else "no ?wt"
+    path = "/setlist/?wt" if wt else "/setlist/?classic"; tag = "?wt" if wt else "no ?wt"
     t = T(path=path, view={"v": "song", "key": "e0"}, db=seed_db()); pg = t.pg; pg.wait_for_timeout(300)
     b = pg.locator("button", has_text=TAP).first; label = lambda: b.inner_text().strip()
     tempo = lambda: t.db()["Details"][0].get("Tempo")
