@@ -164,34 +164,34 @@ body.wt.wsbar main#app{padding-bottom:calc(var(--sheet-bottom,0px) + 62px)}body.
 <dialog id="dlg" autofocus tabindex="-1"></dialog>
 <!-- ?v= is the release number, the same as the cache name in sw.js (setbuilder-vNN): a new number means new file addresses,
      so no cache can serve an old copy. Bump both on every change (lab/tests/sw_fresh.py checks they match). -->
-<script src="../nofill.js?v=100"></script>
-<script src="../watch.js?v=100"></script>
-<script src="../filter.js?v=100"></script>
-<script src="../gestures.js?v=100"></script>
-<script src="../roller.js?v=100"></script>
-<script src="../box.js?v=100"></script>
-<script src="../layout.js?v=100"></script>
-<script src="../icons.js?v=100"></script>
-<script src="../tempo.js?v=100"></script>
-<script src="../select.js?v=100"></script>
-<script src="../tone.js?v=100"></script>
-<script src="../takes.js?v=100"></script>
-<script src="../rhythm.js?v=100"></script>
-<script src="../clicks.js?v=100"></script>
-<script src="../metronome.js?v=100"></script>
-<script src="../mic.js?v=100"></script>
-<script src="../listen.js?v=100"></script>
-<script src="../rehearse.js?v=100"></script>
-<script src="../pitch.js?v=100"></script>
-<script src="../tonegen.js?v=100"></script>
-<script src="../tonescreen.js?v=100"></script>
-<script src="../metroscreen.js?v=100"></script>
-<script src="../spectrum.js?v=100"></script>
-<script src="../tuner.js?v=100"></script>
-<script src="../tunerscreen.js?v=100"></script>
-<script src="../keyear.js?v=100"></script>
-<script src="../meter.js?v=100"></script>
-<script src="../meterscreen.js?v=100"></script>
+<script src="../nofill.js?v=101"></script>
+<script src="../watch.js?v=101"></script>
+<script src="../filter.js?v=101"></script>
+<script src="../gestures.js?v=101"></script>
+<script src="../roller.js?v=101"></script>
+<script src="../box.js?v=101"></script>
+<script src="../layout.js?v=101"></script>
+<script src="../icons.js?v=101"></script>
+<script src="../tempo.js?v=101"></script>
+<script src="../select.js?v=101"></script>
+<script src="../tone.js?v=101"></script>
+<script src="../takes.js?v=101"></script>
+<script src="../rhythm.js?v=101"></script>
+<script src="../clicks.js?v=101"></script>
+<script src="../metronome.js?v=101"></script>
+<script src="../mic.js?v=101"></script>
+<script src="../listen.js?v=101"></script>
+<script src="../rehearse.js?v=101"></script>
+<script src="../pitch.js?v=101"></script>
+<script src="../tonegen.js?v=101"></script>
+<script src="../tonescreen.js?v=101"></script>
+<script src="../metroscreen.js?v=101"></script>
+<script src="../spectrum.js?v=101"></script>
+<script src="../tuner.js?v=101"></script>
+<script src="../tunerscreen.js?v=101"></script>
+<script src="../keyear.js?v=101"></script>
+<script src="../meter.js?v=101"></script>
+<script src="../meterscreen.js?v=101"></script>
 <script>
 "use strict";
 /* ======================================================================================================
@@ -1467,8 +1467,9 @@ function stage(app){
   const id = view.id, sh = showOf(id); if (!sh){ go({ v:"home" }); return; }
   const gap = num(sh["Gap (sec)"], 30), sets = setsOf(id); let run = curRun(id);
   const no = view.set || (sets[0] ? +sets[0].Set : 1), list = slotsOf(id, no).filter(s => s["Entry ID"]), ev = run ? runEvents(run.id).filter(e => +e.Set === no) : [];
-  const last = ev.at(-1), ended = last && last.Event === "end", curPos = last && last.Event === "song" ? +last.Pos : null;
-  const curIdx = curPos == null ? -1 : list.findIndex(s => +s.Pos === curPos), cur = curIdx >= 0 ? BYKEY.get(list[curIdx]["Entry ID"]) : null, nxt = list[curIdx + 1];
+  const last = ev.at(-1), ended = last && last.Event === "end", playing = last && last.Event === "song" ? last : null;
+  // by song, not by place: a reorder renumbers places. The place is only the fallback for a song since taken out of the set
+  const at = !playing ? -1 : list.findIndex(s => s["Entry ID"] === playing["Entry ID"]), curIdx = playing && at < 0 ? list.findIndex(s => +s.Pos === +playing.Pos) : at, cur = curIdx >= 0 ? BYKEY.get(list[curIdx]["Entry ID"]) : null, nxt = list[curIdx + 1];
   const t0 = ev.length ? Date.parse(ev[0].Time) : null;
   const st = sets.find(s => +s.Set === no), target = st ? num(st["Target (min)"], 0) * 60 : 0;
   // plan vs actual: where the current song should have started, against when it did
