@@ -1137,3 +1137,9 @@ From the column picker (roller.js as a wheel), pickers everywhere behind `?wt`, 
 - **Came from:** Dec 29: Yes looked for tempo Listen in Song details; it was only in Rehearse, though Tap was in both (added as release 100).
 - **Test:** For each value set on two screens, compare the ways offered.
 - **Pass if:** They match, or the difference was chosen on purpose.
+
+### 159. A live pointer follows the thing, not its place
+- **Notion:** Anything that remembers "where we are" in a list that can be reordered stores the item's identity, not its position.
+- **Came from:** Dec 29: Show found the current song by place number, so a reorder mid-run marked the wrong song (fixed in release 101, before reorder was added).
+- **Test:** Before adding reorder to a list, find everything that stores a position in it.
+- **Pass if:** Each one survives a reorder, with a test.

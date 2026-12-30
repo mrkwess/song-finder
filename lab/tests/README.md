@@ -20,6 +20,7 @@ Microphone tests with a real signal: replace `navigator.mediaDevices.getUserMedi
 (Use the server's PID, not `kill %1`: job numbers got mixed up and killed the test run.)
 
 Each script prints PASS/FAIL per check and exits 1 on any failure.
+To count what would be heard, wrap `Clicks.voice` so each scheduled click is logged, and watch the flash dot with a MutationObserver (see `sb_show_click.py`).
 A fix ships with a test that fails on the commit before it (notion 50).
 
 | Script | Checks |
