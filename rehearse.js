@@ -19,6 +19,7 @@
  * kept per phone, not in the sheet.
  *
  * Rehearse.live(rows, run)  the take still running in that run, or null
+ * Rehearse.beat(song)       { cycle, voice, volume } for the song's click, from this phone's click settings
  *
  * Takes of a song come from every run, so each keeps its run: a discard, and its Undo, go back to that run. Undo takes back
  * the last row of a run, so it only acts while the discard is still that row.
@@ -155,5 +156,7 @@
     if (!swiping && window.Gestures) { swiping = true; Gestures.attach({ profile:"construct", item:"#takelist [data-take]", actions:{ remove:{ label:() => "Discard", tone:"bad", run:discard } } }); }
     sync(); paintTap(); paintEar(); }
 
-  window.Rehearse = { draw, live };
+  // how a song's click sounds, for other screens that count it (showclick.js)
+  const beatOf = s => ({ cycle:cycleOf(s), voice:Clicks.voice(sound(), BOOST[set.boost]), volume:set.vol / 10 });
+  window.Rehearse = { draw, live, beat:beatOf };
 })();

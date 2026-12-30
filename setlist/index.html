@@ -55,7 +55,7 @@ body.stage{background:#000;color:#eee}body.stage main{max-width:none;padding:10p
 .reh-beat{width:18px;height:18px;border-radius:50%;background:#222;margin:8px auto 0}.reh-beat.on{background:#4fd1c5}
 .reh-time{font-size:64px;font-weight:700;text-align:center;font-variant-numeric:tabular-nums;margin:4px 0 10px}.reh-time.idle{color:#566}.reh-time.paused{color:#d9a441}.stg-btns button.go.stop{background:#b3402f;border-color:#b3402f;min-height:68px;flex-basis:100%}.modeseg{margin:0 0 8px}.stg-list .slot{border-color:#222}.stg-list .slot .t b{font-size:19px}.stg-list .slot.done{opacity:.35}.stg-list .slot.cur{background:#10302d}
 body.stage .card{background:#0c0f0e;border-color:#222}body.stage .mut,body.stage .slot .t small{color:#89a}
-body.stage button{background:#151a19;color:#ddd;border-color:#2a3331}
+body.stage button{background:#151a19;color:#ddd;border-color:#2a3331}body.stage .showclick{font-size:20px;padding:10px 18px}body.stage .showclick[aria-pressed=true]{border-color:#4fd1c5;color:#4fd1c5}.reh-beat[hidden]{display:none}
 body.stage #status{background:#000;border-color:#222;color:#789}
 /* the filter's rule builder (drawn by filter.js) */
 .fb{display:grid;gap:10px;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}.fb[hidden]{display:none}.fb button{margin:0}
@@ -164,34 +164,35 @@ body.wt.wsbar main#app{padding-bottom:calc(var(--sheet-bottom,0px) + 62px)}body.
 <dialog id="dlg" autofocus tabindex="-1"></dialog>
 <!-- ?v= is the release number, the same as the cache name in sw.js (setbuilder-vNN): a new number means new file addresses,
      so no cache can serve an old copy. Bump both on every change (lab/tests/sw_fresh.py checks they match). -->
-<script src="../nofill.js?v=102"></script>
-<script src="../watch.js?v=102"></script>
-<script src="../filter.js?v=102"></script>
-<script src="../gestures.js?v=102"></script>
-<script src="../roller.js?v=102"></script>
-<script src="../box.js?v=102"></script>
-<script src="../layout.js?v=102"></script>
-<script src="../icons.js?v=102"></script>
-<script src="../tempo.js?v=102"></script>
-<script src="../select.js?v=102"></script>
-<script src="../tone.js?v=102"></script>
-<script src="../takes.js?v=102"></script>
-<script src="../rhythm.js?v=102"></script>
-<script src="../clicks.js?v=102"></script>
-<script src="../metronome.js?v=102"></script>
-<script src="../mic.js?v=102"></script>
-<script src="../listen.js?v=102"></script>
-<script src="../rehearse.js?v=102"></script>
-<script src="../pitch.js?v=102"></script>
-<script src="../tonegen.js?v=102"></script>
-<script src="../tonescreen.js?v=102"></script>
-<script src="../metroscreen.js?v=102"></script>
-<script src="../spectrum.js?v=102"></script>
-<script src="../tuner.js?v=102"></script>
-<script src="../tunerscreen.js?v=102"></script>
-<script src="../keyear.js?v=102"></script>
-<script src="../meter.js?v=102"></script>
-<script src="../meterscreen.js?v=102"></script>
+<script src="../nofill.js?v=103"></script>
+<script src="../watch.js?v=103"></script>
+<script src="../filter.js?v=103"></script>
+<script src="../gestures.js?v=103"></script>
+<script src="../roller.js?v=103"></script>
+<script src="../box.js?v=103"></script>
+<script src="../layout.js?v=103"></script>
+<script src="../icons.js?v=103"></script>
+<script src="../tempo.js?v=103"></script>
+<script src="../select.js?v=103"></script>
+<script src="../tone.js?v=103"></script>
+<script src="../takes.js?v=103"></script>
+<script src="../rhythm.js?v=103"></script>
+<script src="../clicks.js?v=103"></script>
+<script src="../metronome.js?v=103"></script>
+<script src="../mic.js?v=103"></script>
+<script src="../listen.js?v=103"></script>
+<script src="../rehearse.js?v=103"></script>
+<script src="../showclick.js?v=103"></script>
+<script src="../pitch.js?v=103"></script>
+<script src="../tonegen.js?v=103"></script>
+<script src="../tonescreen.js?v=103"></script>
+<script src="../metroscreen.js?v=103"></script>
+<script src="../spectrum.js?v=103"></script>
+<script src="../tuner.js?v=103"></script>
+<script src="../tunerscreen.js?v=103"></script>
+<script src="../keyear.js?v=103"></script>
+<script src="../meter.js?v=103"></script>
+<script src="../meterscreen.js?v=103"></script>
 <script>
 "use strict";
 /* ======================================================================================================
@@ -563,7 +564,7 @@ addEventListener("popstate", e => {
   if (DLG.backing){ DLG.backing = false; const q = DLG.queue; DLG.queue = []; for (const st of q) try { history.pushState(st, ""); } catch {} return; }
   const d = $("dlg"); if (d.open){ DLG.hist = false; if (!requestClose(true)){ DLG.hist = true; try { history.pushState({ ...view, dlg:1 }, ""); } catch {} } return; }
   view = e.state && !e.state.dlg ? e.state : e.state ? (({ dlg, ...v }) => v)(e.state) : { v:"home" }; lss("sb.view", view); render(); });
-function render(){ if (view.v !== "show" && WSEL.on) WSEL.stop(); document.body.classList.toggle("stage", view.v === "stage"); if (view.v !== "show") document.body.classList.remove("wt"); const app = $("app"); app.replaceChildren();
+function render(){ if (view.v !== "show" && WSEL.on) WSEL.stop(); if (view.v !== "stage" && window.ShowClick) ShowClick.stop(); document.body.classList.toggle("stage", view.v === "stage"); if (view.v !== "show") document.body.classList.remove("wt"); const app = $("app"); app.replaceChildren();
   if (view.v !== "tuner" && window.TunerScreen) TunerScreen.stop();   // the mic is held only on its screen
   if (view.v !== "level" && window.MeterScreen) MeterScreen.stop();
   try { ({ home, library, song, show, stage, watch, tone, metro, tuner, level }[view.v] || home)(app); } catch (e){ console.error(e); app.append(el("div", { class:"card" }, "Something went wrong drawing this page: " + e.message + " ", el("button", { onclick:() => go({ v:"home" }) }, "Back to shows"))); }
@@ -1479,7 +1480,7 @@ function stage(app){
   const clock = el("span", { class:"stg-clock" });
   const upd = () => { const now = Date.now(); clock.textContent = t0 && !ended ? "Set " + mmss((now - t0) / 1000) + (target ? " of " + mmss(target) : "") + (startedAt ? " · song " + mmss((now - startedAt) / 1000) : "") : ""; };
   clearInterval(tick); tick = setInterval(upd, 1000); upd();
-  const act = (e) => { if (!run){ run = { id:uid("r-") }; lss("sb.run." + id, run); } logEv(id, run, e); reindex(); render(); };
+  const act = (e) => { ShowClick.stop(); if (!run){ run = { id:uid("r-") }; lss("sb.run." + id, run); } logEv(id, run, e); reindex(); render(); };
   const mode = view.mode || ((sh.Type || "").toLowerCase() === "rehearsal" ? "reh" : "show");
   const rid = mode === "reh" ? rehRun(id) : null, busy = rid && Rehearse.live(DB.Runs, rid);   // no changing set or mode under a running take
   if (busy) view.set = +(DB.Runs.filter(r => r["Run ID"] === rid && r.Event === "go").at(-1).Set) || no;
@@ -1488,10 +1489,11 @@ function stage(app){
     el("span", { class:"seg" }, sets.map(s => el("button", { type:"button", class:+s.Set === setNo ? "on" : "", ...(busy ? { disabled:"" } : {}), onclick:() => go({ ...view, set:+s.Set, at:undefined }) }, Box.mark(s.Set), setName(view.id, s.Set))))));
   app.append(el("div", { class:"seg modeseg", "data-mode":mode }, [["show", "Show"], ["reh", "Rehearse"]].map(([m, label]) =>
     el("button", { type:"button", class:m === mode ? "on" : "", ...(busy ? { disabled:"" } : {}), onclick:() => { if (m !== mode){ clearInterval(tick); go({ ...view, mode:m }); } } }, label))));
-  if (mode === "reh"){ clearInterval(tick); rehearse(app, id, gap, rid, slotsOf(id, setNo).filter(s => s["Entry ID"])); return; }
+  if (mode === "reh"){ clearInterval(tick); ShowClick.stop(); rehearse(app, id, gap, rid, slotsOf(id, setNo).filter(s => s["Entry ID"])); return; }
   const box = el("div", { class:"card" });
   if (cur) box.append(el("div", { class:"stg-now" }, cur.title), el("div", { class:"stg-meta" }, [list[curIdx]["Key here"] || cur.d.Key, cur.d.Tempo ? cur.d.Tempo + " bpm" : "", cur.d.Meter, cur.d.Feel, list[curIdx].Note].filter(Boolean).join(" · ")),
     el("div", { style:"margin:8px 0" }, stageRes(cur)));
+  if (cur) box.append(...ShowClick.parts({ id:list[curIdx]["Entry ID"], tempo:num(cur.d.Tempo, 0), meter:cur.d.Meter, grouping:cur.d.Grouping, pulse:cur.d.Pulse }));
   else box.append(el("div", { class:"stg-now" }, ended ? setName(view.id, no) + " done" : list.length ? "Ready: " + (BYKEY.get(list[0]["Entry ID"]) || {}).title : "No songs in " + setName(view.id, no)));
   box.append(el("div", { class:"stg-meta" }, clock, " ", drift != null ? el("b", { style:"color:" + (Math.abs(drift) < 60 ? "#7c9" : "#e9a") }, drift > 0 ? mmss(drift) + " behind" : mmss(-drift) + " ahead") : "",
     target && t0 && !ended ? el("span", null, " · planned finish " + mmss((Date.now() - t0) / 1000 + remain - (startedAt ? (Date.now() - startedAt) / 1000 : 0)) + " / " + mmss(target)) : ""));
