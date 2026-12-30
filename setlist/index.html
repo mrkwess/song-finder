@@ -164,34 +164,34 @@ body.wt.wsbar main#app{padding-bottom:calc(var(--sheet-bottom,0px) + 62px)}body.
 <dialog id="dlg" autofocus tabindex="-1"></dialog>
 <!-- ?v= is the release number, the same as the cache name in sw.js (setbuilder-vNN): a new number means new file addresses,
      so no cache can serve an old copy. Bump both on every change (lab/tests/sw_fresh.py checks they match). -->
-<script src="../nofill.js?v=99"></script>
-<script src="../watch.js?v=99"></script>
-<script src="../filter.js?v=99"></script>
-<script src="../gestures.js?v=99"></script>
-<script src="../roller.js?v=99"></script>
-<script src="../box.js?v=99"></script>
-<script src="../layout.js?v=99"></script>
-<script src="../icons.js?v=99"></script>
-<script src="../tempo.js?v=99"></script>
-<script src="../select.js?v=99"></script>
-<script src="../tone.js?v=99"></script>
-<script src="../takes.js?v=99"></script>
-<script src="../rhythm.js?v=99"></script>
-<script src="../clicks.js?v=99"></script>
-<script src="../metronome.js?v=99"></script>
-<script src="../mic.js?v=99"></script>
-<script src="../listen.js?v=99"></script>
-<script src="../rehearse.js?v=99"></script>
-<script src="../pitch.js?v=99"></script>
-<script src="../tonegen.js?v=99"></script>
-<script src="../tonescreen.js?v=99"></script>
-<script src="../metroscreen.js?v=99"></script>
-<script src="../spectrum.js?v=99"></script>
-<script src="../tuner.js?v=99"></script>
-<script src="../tunerscreen.js?v=99"></script>
-<script src="../keyear.js?v=99"></script>
-<script src="../meter.js?v=99"></script>
-<script src="../meterscreen.js?v=99"></script>
+<script src="../nofill.js?v=100"></script>
+<script src="../watch.js?v=100"></script>
+<script src="../filter.js?v=100"></script>
+<script src="../gestures.js?v=100"></script>
+<script src="../roller.js?v=100"></script>
+<script src="../box.js?v=100"></script>
+<script src="../layout.js?v=100"></script>
+<script src="../icons.js?v=100"></script>
+<script src="../tempo.js?v=100"></script>
+<script src="../select.js?v=100"></script>
+<script src="../tone.js?v=100"></script>
+<script src="../takes.js?v=100"></script>
+<script src="../rhythm.js?v=100"></script>
+<script src="../clicks.js?v=100"></script>
+<script src="../metronome.js?v=100"></script>
+<script src="../mic.js?v=100"></script>
+<script src="../listen.js?v=100"></script>
+<script src="../rehearse.js?v=100"></script>
+<script src="../pitch.js?v=100"></script>
+<script src="../tonegen.js?v=100"></script>
+<script src="../tonescreen.js?v=100"></script>
+<script src="../metroscreen.js?v=100"></script>
+<script src="../spectrum.js?v=100"></script>
+<script src="../tuner.js?v=100"></script>
+<script src="../tunerscreen.js?v=100"></script>
+<script src="../keyear.js?v=100"></script>
+<script src="../meter.js?v=100"></script>
+<script src="../meterscreen.js?v=100"></script>
 <script>
 "use strict";
 /* ======================================================================================================
@@ -808,12 +808,25 @@ function song(app){
     change({ action:"upsert", tab:"Details", key:["Entry ID"], rows:[row] }, "det:" + s.key); reindex(); };
   let energy = d.Energy || ""; const eseg = el("span", { class:"seg" }); const paintE = () => { eseg.replaceChildren(...[1, 2, 3, 4, 5].map(n => el("button", { type:"button", class:String(n) === String(energy) ? "on" : "", onclick:() => { energy = String(energy) === String(n) ? "" : String(n); paintE(); save(); } }, n))); }; paintE();
   // tap tempo: tap along; tempo.js averages the last 8 taps and starts over after a 3.5-second pause (20 bpm is 3 s a beat; Dec 16, Yes: slow tempos never registered at 2 s); a tempo shows from the 2nd tap. The same estimator as Rehearse's Tap and Listen (Dec 17)
-  const tapEst = Tempo.estimator(); let tempoPick = null; const tapb = el("button", { type:"button", onclick:() => { const bpm = tapEst.hit();
+  const tapEst = Tempo.estimator(); let tempoPick = null, keyEar = null, tempoEar = null; const tapb = el("button", { type:"button", onclick:() => { tempoEar?.stop(); const bpm = tapEst.hit();
     if (bpm != null){
       if (tempoPick){ tempoPick.set(bpm); tapb.textContent = "Tap " + "•".repeat(Math.min(tapEst.count, 4)); return; }   // the wheel follows and saves once the taps stop
       f.Tempo.value = bpm; tapb.textContent = "Tap (" + f.Tempo.value + ")"; save(); } else tapb.textContent = tempoPick ? "Tap •" : "Tap…"; } }, "Tap");
   /* Tempo and Meter as pickers (Dec 16). Tempo: unset until touched, the roll starts at 90. Meter: beats (1–32, or N/A below 1)
      over a note value (1–64); no text box left for the phone to autofill. Text in the sheet that isn't a meter is shown, never overwritten unasked. */
+  // Listen (release 100), as in Rehearse: claps or sticks set the tempo; listen.js hears them, the wheel follows and saves
+  const heardEst = Tempo.estimator(), hearNote = el("p", { class:"hint", role:"status", "data-temponote":"" }); let hits = 0, hearWatch = null; hearNote.hidden = true;
+  const paintEar = () => { const on = !!tempoEar && tempoEar.running; hearb.textContent = on ? "Listening " + "•".repeat(Math.min(hits, 4)) : "Listen"; hearb.setAttribute("aria-pressed", String(on)); };
+  const hearAway = () => { if (document.hidden || !hearb.isConnected) tempoEar.stop(); };
+  const hearb = el("button", { type:"button", "data-tempolisten":"", "aria-label":"Listen for claps or sticks to set the tempo", onclick:() => {
+    if (tempoEar && tempoEar.running) return tempoEar.stop();
+    tempoEar = tempoEar || Listen.mic({ onHit:ms => { hits++; paintEar(); const bpm = heardEst.hit(ms); if (bpm != null && bpm >= 20 && bpm <= 300) tempoPick.set(bpm); },
+      onEnd:why => { clearInterval(hearWatch); document.removeEventListener("visibilitychange", hearAway);
+        hearNote.textContent = why === "denied" ? "The microphone isn't allowed for this page." : why === "unsupported" ? "This browser can't listen."
+          : why === "idle" && !hits ? "Heard nothing: clap or tap sticks near the phone, then press Listen again." : ""; hearNote.hidden = !hearNote.textContent; paintEar(); } });
+    keyEar?.stop(); for (const t of document.querySelectorAll(".tonebtn")) t.stop?.();
+    heardEst.reset(); hits = 0; hearNote.hidden = true; tempoEar.start(); paintEar();
+    if (tempoEar.running){ hearWatch = setInterval(hearAway, 200); document.addEventListener("visibilitychange", hearAway); } } }, "Listen");
   let pickRow = null;
   f.Tempo = el("input", { type:"hidden", value:d.Tempo || "" }); f.Meter = el("input", { type:"hidden", value:d.Meter || "" });
   const tv = parseFloat(d.Tempo);
@@ -839,8 +852,8 @@ function song(app){
     feelRow.lastChild.replaceChildren("Pulse", roll(fits ? f.Pulse.value : "off", { values:ps, format:v => PULSES[v], width:4.6, label:"Pulse: subdivision clicks", onChange:v => { f.Pulse.value = v === "off" ? "" : v; save(); } })); }
   if (feelCols) for (const k of ["Grouping", "Pulse"]) f[k] = el("input", { type:"hidden", value:d[k] || "" });
   drawFeel();
-  pickRow = el("div", null, el("div", { class:"setnums" }, el("div", { class:"pk", "data-pick":"tempo" }, "Tempo", tempoPick, el("span", { class:"mut unit" }, "bpm"), tapb),
-    el("div", { class:"pk sep", "data-pick":"meter" }, "Meter", frac)), feelCols ? feelRow : null, odd);
+  pickRow = el("div", null, el("div", { class:"setnums" }, el("div", { class:"pk", "data-pick":"tempo" }, "Tempo", tempoPick, el("span", { class:"mut unit" }, "bpm"), tapb, hearb),
+    el("div", { class:"pk sep", "data-pick":"meter" }, "Meter", frac)), hearNote, feelCols ? feelRow : null, odd);
   // Key and its pitch pipe (tone.js): hold ♪ to hear the root of what the box says now
   const keyFld = () => { const i = inp("Key", { placeholder:"E, or C / G" }), b = Tone.button({ key:() => i.value }); i.addEventListener("input", b.refresh);
     // Listen (release 99): sing the home note, keyear.js names it; ♪ checks it, Add puts it after what's there
@@ -851,13 +864,14 @@ function song(app){
       say(pipe,
         there ? el("span", { class:"mut" }, "is already there") : el("button", { type:"button", "data-keyadd":"", onclick:() => { pipe.stop(); const v = KeyEar.add(i.value, name); if (v !== null){ i.value = v; b.refresh(); save(); } say(); } }, "Add"),
         el("button", { type:"button", "data-keydrop":"", "aria-label":"Dismiss", onclick:() => { pipe.stop(); say(); } }, "✕")); };
+    keyEar = { stop:() => ear.stop() };
     let watch = null; const away = () => { if (document.hidden || !line.isConnected) ear.stop(); };
     const ear = KeyEar.mic({ a4:() => Tone.a4(), onNote:found, onEnd:why => { clearInterval(watch); document.removeEventListener("visibilitychange", away); lb.textContent = "Listen"; if (why !== "heard") say(...(WHY[why] ? [el("span", { class:"hint" }, WHY[why])] : [])); } });
     const lb = el("button", { type:"button", "data-keylisten":"", "aria-label":"Listen for the note you sing", onclick:() => { if (ear.running) return ear.stop();
-      for (const t of document.querySelectorAll(".tonebtn")) t.stop?.();
+      tempoEar?.stop(); for (const t of document.querySelectorAll(".tonebtn")) t.stop?.();
       lb.textContent = "Stop"; say(el("span", { class:"hint" }, "Sing the home note and hold it…")); ear.start();
       if (ear.running){ watch = setInterval(away, 200); document.addEventListener("visibilitychange", away); } } }, "Listen");
-    b.addEventListener("pointerdown", () => ear.stop(), true);
+    b.addEventListener("pointerdown", () => { ear.stop(); tempoEar?.stop(); }, true);
     return fld("Key(s)", el("div", null, el("div", { class:"top", style:"flex-wrap:nowrap", "data-keyrow":"" }, i, b), el("div", { style:"margin-top:6px" }, lb), line)); };
   const meas = MEAS.get(s.key);
   const fld = (label, node, hint) => el("div", null, el("label", null, label), node, hint ? el("p", { class:"hint" }, hint) : null);

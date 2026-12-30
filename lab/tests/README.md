@@ -24,6 +24,7 @@ A fix ships with a test that fails on the commit before it (notion 50).
 
 | Script | Checks |
 |---|---|
+| sb_tempo_listen.py | Song details tempo Listen (release 100): a fake mic playing clicks every 500 ms sets 120 and saves it, Stop stops, Key Listen and tempo Listen never run together, fits a phone |
 | sb_keyear.py | Key by ear (release 99): the steady-note rule (vibrato, scoop, slide, broken sound), add() never replaces or repeats; Song details with a fake mic playing a real tone: suggest, Add, save, give up, Stop, fits a phone |
 | sb_tools_wt.py | Home as portal (releases 83–86): tool row above Shows; Finder, tone generator and metronome (open silent, run until Stop across screens; tap tempo, grouping, pulse, count-in, remembered) from it; ⌂ on every screen but home, press and hold on Stage, a tap there says "hold for home"; ⌂ in Finder however it is opened |
 | sb_finder_song_wt.py | Release 89: a kept song's Finder page has Song details ›; ‹ there returns to that page, also after Rehearse or a reload; no link until Set Builder has the song |
