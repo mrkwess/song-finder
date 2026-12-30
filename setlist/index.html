@@ -164,34 +164,34 @@ body.wt.wsbar main#app{padding-bottom:calc(var(--sheet-bottom,0px) + 62px)}body.
 <dialog id="dlg" autofocus tabindex="-1"></dialog>
 <!-- ?v= is the release number, the same as the cache name in sw.js (setbuilder-vNN): a new number means new file addresses,
      so no cache can serve an old copy. Bump both on every change (lab/tests/sw_fresh.py checks they match). -->
-<script src="../nofill.js?v=101"></script>
-<script src="../watch.js?v=101"></script>
-<script src="../filter.js?v=101"></script>
-<script src="../gestures.js?v=101"></script>
-<script src="../roller.js?v=101"></script>
-<script src="../box.js?v=101"></script>
-<script src="../layout.js?v=101"></script>
-<script src="../icons.js?v=101"></script>
-<script src="../tempo.js?v=101"></script>
-<script src="../select.js?v=101"></script>
-<script src="../tone.js?v=101"></script>
-<script src="../takes.js?v=101"></script>
-<script src="../rhythm.js?v=101"></script>
-<script src="../clicks.js?v=101"></script>
-<script src="../metronome.js?v=101"></script>
-<script src="../mic.js?v=101"></script>
-<script src="../listen.js?v=101"></script>
-<script src="../rehearse.js?v=101"></script>
-<script src="../pitch.js?v=101"></script>
-<script src="../tonegen.js?v=101"></script>
-<script src="../tonescreen.js?v=101"></script>
-<script src="../metroscreen.js?v=101"></script>
-<script src="../spectrum.js?v=101"></script>
-<script src="../tuner.js?v=101"></script>
-<script src="../tunerscreen.js?v=101"></script>
-<script src="../keyear.js?v=101"></script>
-<script src="../meter.js?v=101"></script>
-<script src="../meterscreen.js?v=101"></script>
+<script src="../nofill.js?v=102"></script>
+<script src="../watch.js?v=102"></script>
+<script src="../filter.js?v=102"></script>
+<script src="../gestures.js?v=102"></script>
+<script src="../roller.js?v=102"></script>
+<script src="../box.js?v=102"></script>
+<script src="../layout.js?v=102"></script>
+<script src="../icons.js?v=102"></script>
+<script src="../tempo.js?v=102"></script>
+<script src="../select.js?v=102"></script>
+<script src="../tone.js?v=102"></script>
+<script src="../takes.js?v=102"></script>
+<script src="../rhythm.js?v=102"></script>
+<script src="../clicks.js?v=102"></script>
+<script src="../metronome.js?v=102"></script>
+<script src="../mic.js?v=102"></script>
+<script src="../listen.js?v=102"></script>
+<script src="../rehearse.js?v=102"></script>
+<script src="../pitch.js?v=102"></script>
+<script src="../tonegen.js?v=102"></script>
+<script src="../tonescreen.js?v=102"></script>
+<script src="../metroscreen.js?v=102"></script>
+<script src="../spectrum.js?v=102"></script>
+<script src="../tuner.js?v=102"></script>
+<script src="../tunerscreen.js?v=102"></script>
+<script src="../keyear.js?v=102"></script>
+<script src="../meter.js?v=102"></script>
+<script src="../meterscreen.js?v=102"></script>
 <script>
 "use strict";
 /* ======================================================================================================
@@ -1503,12 +1503,32 @@ function stage(app){
   box.append(btns); app.append(box);
   if (cur && cur.d.Chart && !/^https?:/.test(cur.d.Chart.trim())) app.append(el("details", { class:"card" }, el("summary", null, "Chart"), el("pre", { class:"chart", style:"font-size:18px;margin-top:8px" }, cur.d.Chart)));
   const L = el("div", { class:"card stg-list" });
-  list.forEach((s, i) => { const sg = BYKEY.get(s["Entry ID"]); L.append(el("div", { class:"slot" + (i < curIdx || ended ? " done" : "") + (i === curIdx ? " cur" : "") + (s.Optional === "yes" ? " opt" : "") },
+  list.forEach((s, i) => { const sg = BYKEY.get(s["Entry ID"]); L.append(el("div", { class:"slot" + (i < curIdx || ended ? " done" : "") + (i === curIdx ? " cur" : "") + (s.Optional === "yes" ? " opt" : ""),
+    ...(i > curIdx && !ended ? { "data-show":s.Pos, "data-set":no, "data-key":s["Entry ID"] } : {}) },
     el("span", { class:"n" }, i + 1), el("div", { class:"t" }, el("b", null, sg ? sg.title : "?"), el("small", null, [s["Key here"] || (sg && sg.d.Key), sg && sg.d.Tempo ? sg.d.Tempo + " bpm" : "", songTime(s["Entry ID"], gap).label, s.Optional === "yes" ? "optional" : "", s.Note].filter(Boolean).join(" · "))),
     sg ? (stageRes(sg)) : null, i > curIdx && !ended ? el("button", { type:"button", onclick:() => pickFor(id, no, s, () => go({ ...view })) }, "Swap") : null)); });
-  app.append(L, el("p", { class:"mut" }, "Next is the stopwatch: each tap marks when a song started. Undo takes back the last tap. Swap pulls from this show's shortlist and sends the old song back there."));
+  showDrag();
+  app.append(L, el("p", { class:"mut" }, "Next is the stopwatch: each tap marks when a song started. Undo takes back the last tap. Swap pulls from this show's shortlist and sends the old song back there. Hold and drag a song still to come to change the order."));
   if (run) app.append(el("p", null, el("button", { type:"button", class:"sm", onclick:() => { if (confirm("Finish this run? The next Start begins a new one.")) { localStorage.removeItem("sb.run." + id); render(); } } }, "Finish this run")));
 }
+// Reorder during a show (release 102): the same hold and drag as the Work Bench, on the songs still to come only. It changes
+// the show's set, as Swap does. Played songs and the current one carry no data-show, so they can't be lifted or passed.
+let showDragOn = false;
+function showDrag(){ if (showDragOn || !window.Gestures) return; showDragOn = true;
+  Gestures.attach({ profile:"construct", gestures:{ swipeLeft:null }, item:"[data-show]", enabled:() => view.v === "stage", actions:{},
+    drag:{ clear:() => DRAG.line.remove(),
+      aim(row, x, y){ DRAG.line.remove(); const L = document.querySelector("[data-show]")?.parentElement; if (!L) return null;
+        const rows = [...L.querySelectorAll(":scope > [data-show]")].filter(r => r !== row);
+        const next = rows.find(r => { const b = r.getBoundingClientRect(); return y < b.top + b.height / 2; });
+        if (next) L.insertBefore(DRAG.line, next); else L.append(DRAG.line);
+        return { before:next ? next.dataset.show : null }; },
+      drop(row, to){ showMove(+row.dataset.set, row.dataset.show, to.before); } } }); }
+function showMove(set, pos, before){ const key = (slotsOf(view.id, set).find(x => String(x.Pos) === String(pos)) || {})["Entry ID"];
+  editIndex(view.id, (S, L) => {
+    const all = L.filter(x => +x.Set === set).sort((a, b) => (+a.Pos || 0) - (+b.Pos || 0)), row = all.find(x => String(x.Pos) === String(pos)); if (!row) return false;
+    const list = all.filter(x => x !== row), i = before == null ? list.length : list.findIndex(x => String(x.Pos) === String(before)); if (i < 0) return false;
+    list.splice(i, 0, row); if (list.every((x, k) => x === all[k])) return false; list.forEach((x, k) => { x.Pos = k + 1; });
+  }, ((BYKEY.get(key) || {}).title || "Song") + " moved"); }
 let wake = null; async function setWake(on){ try { if (on && !wake && navigator.wakeLock) { wake = await navigator.wakeLock.request("screen"); wake.addEventListener("release", () => { wake = null; }); } else if (!on && wake) { await wake.release(); wake = null; } } catch {} }
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && view.v === "stage") setWake(true); });
 
