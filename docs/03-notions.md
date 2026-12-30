@@ -1143,3 +1143,9 @@ From the column picker (roller.js as a wheel), pickers everywhere behind `?wt`, 
 - **Came from:** Dec 29: Show found the current song by place number, so a reorder mid-run marked the wrong song (fixed in release 101, before reorder was added).
 - **Test:** Before adding reorder to a list, find everything that stores a position in it.
 - **Pass if:** Each one survives a reorder, with a test.
+
+### 160. Trying the buttons is not using the tool
+- **Notion:** Before calling something finished, look in its own records for one real use from start to finish. A phone check shows that the controls work, not that the tool does its job.
+- **Came from:** Dec 29, the evolution review: at release 103 the Runs tab held 88 events, and no song in it ran longer than about 45 seconds.
+- **Test:** At each milestone, name the real job and find the record of it being done.
+- **Pass if:** The record exists, or the first real use has a date.
