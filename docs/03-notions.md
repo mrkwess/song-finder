@@ -1131,3 +1131,9 @@ From the column picker (roller.js as a wheel), pickers everywhere behind `?wt`, 
 - **Came from:** Dec 29: with keyear.js's "still sliding" check switched off, the slow-slide test still passed; a semitone-a-second slide was needed.
 - **Test:** Switch off each condition in turn.
 - **Pass if:** A test fails every time.
+
+### 158. A value's ways of being set follow it to every screen
+- **Notion:** If one screen can set a value by tapping, typing or listening, people expect the same ways wherever else they can set it.
+- **Came from:** Dec 29: Yes looked for tempo Listen in Song details; it was only in Rehearse, though Tap was in both (added as release 100).
+- **Test:** For each value set on two screens, compare the ways offered.
+- **Pass if:** They match, or the difference was chosen on purpose.
